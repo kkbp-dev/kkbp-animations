@@ -25,7 +25,6 @@
     "cf_m_hair_f_14_00_i",
     "cf_m_hair_f_14_00_i_2",
     "cf_m_shoes_tennis",
-    "cf_m_shoes_uwabaki01",
     "cf_m_shorts_01",
     "cf_m_shorts_01_2",
     "cf_m_socks_ankle01",
@@ -35,7 +34,7 @@
    "meshes": {
     "body": 2,
     "outfit 00": 8,
-    "outfit 01": 6
+    "outfit 01": 5
    }
   },
   "character_male": {
@@ -75,11 +74,11 @@
   },
   "characters": [
    {
-    "card_sha256": "208567af9761cc67a7ca12200a24204cb58720cef98d1732d3203d8499a5f8bb",
+    "card_sha256": "11ba8e883b795867c75bb780621fbf95aec7d79783de611b6aae379aec0973bc",
     "sex": "female"
    },
    {
-    "card_sha256": "9bf81046325f4852da36b05c3342de8cd141a2ab8126ea54d7886907a6cd05b6",
+    "card_sha256": "7a89621554570f29fba70354674a0fdf0c603307884c08de3cc43c468f2245f6",
     "sex": "male"
    }
   ],
