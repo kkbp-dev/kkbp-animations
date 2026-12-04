@@ -1,4 +1,4 @@
-"""Puts the contract on the path."""
+"""Puts the contract and the extension on the path."""
 
 import sys
 from pathlib import Path
@@ -8,7 +8,7 @@ EXTENSION = REPO / "extension"
 PACKAGE_PARENT = EXTENSION / "kkbp_animations"
 SCHEMAS = PACKAGE_PARENT / "bundle" / "schema"
 
-# bundle/ is imported as a top-level package, as the tools do.
-for folder in (PACKAGE_PARENT, Path(__file__).resolve().parent):
+# bundle/ is imported as a top-level package, as the tools do; the rest as kkbp_animations.<module>.
+for folder in (PACKAGE_PARENT, EXTENSION, Path(__file__).resolve().parent):
     if str(folder) not in sys.path:
         sys.path.insert(0, str(folder))
