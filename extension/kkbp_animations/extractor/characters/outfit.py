@@ -4,9 +4,11 @@ which SFW assets are shown in; Outfit 01 its second, which NSFW assets are shown
 
 - Hair: each of the card's hair parts is its list item's prefab, under the head bone the game hangs
   hair from; its bones come along (group `hair`) and its meshes are skinned to them.
-- Clothes: each worn item's prefab skinned to the body's bones
-  by name, as the game does. A composite school top is its sub-parts (games.py). The outer shoes are
-  worn, as in the maker. The top's body mask hides the skin under it (`body_textures`).
+- Clothes: each worn item's prefab skinned to the body's bones by name, as the game does. A composite
+  school top is its sub-parts (games.py). The outer shoes are worn, as in the maker. The top's masks
+  cut what is under it, as the game sets them: its body mask the skin (`body_textures`), its bra mask
+  the bra and a jacket's inner mask the shirt under it (`alpha_mask` on their materials). A top worn
+  without a bra hides the bra, and a bottom that says so hides the shorts.
 - Colours: skin.py; every material gets its main texture with light and dark variants (ADR 0010).
 Only GameObjects active in the prefab are taken: the others are the game's alternate clothing states.
 """
@@ -25,6 +27,8 @@ from .export import Pass, add_tree, mesh_from
 
 MAX_TEXTURE = 1024
 DUMMY = "p_dummy"
+# The game's clothes parts, in the card's order (games.py, clothes_categories).
+TOP, BOTTOM, BRA, SHORTS = 0, 1, 2, 3
 
 
 def add_outfits(install, reader, card, items, bundle, parts):
@@ -57,34 +61,81 @@ def add_outfit(install, reader, card, items, bundle, parts, coordinate, hair_roo
     shoes = clothes["parts"][len(g.clothes_categories)] if len(clothes["parts"]) > len(g.clothes_categories) else None
     if shoes is not None and int(shoes["id"]) != 0:
         worn[-1] = (g.clothes_categories[-1], shoes)   # the outer shoes, as the maker shows them
+    top_rows = _rows(items, g, worn[TOP][0], worn[TOP][1], clothes)
+    bottom_rows = _rows(items, g, worn[BOTTOM][0], worn[BOTTOM][1], clothes)
+    hidden = set()
+    if any(r.get("NotBra") == "1" for r in top_rows):
+        hidden.add(BRA)       # the top is worn without a bra
+    if any(r.get("HideShorts") == "1" for r in bottom_rows):
+        hidden.add(SHORTS)    # the bottom hides the shorts under it
+    bra_mask = None
     for index, (cat, part) in enumerate(worn):
-        row = items.get(cat, {}).get(int(part["id"]))
-        if row is None:
-            raise CharacterError(f"{card.path.name}: clothes item {part['id']} (list {cat}) isn't in the base game's lists")
-        rows = [row]
-        if row["MainData"] == DUMMY and index == 0:
-            subs = g.top_sub_parts.get(int(row.get("Kind", 0)), ())
-            rows = [items[c][int(i)] for c, i in zip(subs, clothes.get("subPartsId", []))
-                    if int(i) in items.get(c, {}) and items[c][int(i)]["MainData"] != DUMMY]
+        if index in hidden:
+            continue
+        rows = _rows(items, g, cat, part, clothes)
         colors = [c["baseColor"] for c in part["colorInfo"][:3]]
-        for r in rows:
+        inner = None
+        for n, r in enumerate(rows):
             if r["MainData"] == DUMMY:
                 continue
-            _prefab(reader, r, bundle, outfit, rig, parts["root"], "accessory",
-                    {"_Color": colors[0], "_Color2": colors[1], "_Color3": colors[2]}, colors, r, hair_roots)
+            mats = _prefab(reader, r, bundle, outfit, rig, parts["root"], "accessory",
+                           {"_Color": colors[0], "_Color2": colors[1], "_Color3": colors[2]}, colors, r, hair_roots)
             wears = True
-            if index == 0 and r.get("OverBodyMask", "0") not in ("0", ""):
-                mask = _texture(reader, r.get("OverBodyMaskAB"), r["OverBodyMask"])
+            if index == TOP and n == 0 and len(rows) > 1:
+                inner = mats   # a composite top's inner part, which the jacket's inner mask cuts
+            if index == TOP:
+                mask = _mask(reader, r, "OverBodyMask")
                 if mask is not None:
                     outfit.body_textures.append({"material": "cf_m_body" if card.sex == "female" else "cm_m_body",
-                                                 "texture": {"role": "alpha_mask", "raw": "_AlphaMask",
-                                                             "file": bundle.texture(mask), "offset": [0.0, 0.0],
-                                                             "scale": [1.0, 1.0]}})
+                                                 "texture": _alpha(bundle, mask)})
+                bra_mask = bra_mask if bra_mask is not None else _mask(reader, r, "OverBraMask")
+                inner_mask = _mask(reader, r, "OverInnerMask")
+                if inner_mask is not None and inner:
+                    _add_alpha(bundle, inner, _alpha(bundle, inner_mask))
+            if index == BRA and bra_mask is not None:
+                # The game lays the top's bra mask over the bra's UVs, or over their lower half for a bra
+                # whose list says so (ChaControl.ChangeClothesTop).
+                half = r["MabUV"] == "1" if "MabUV" in r else r.get("Coordinate") == "2"
+                _add_alpha(bundle, mats, _alpha(bundle, bra_mask, offset=[0.0, -1.0] if half else [0.0, 0.0],
+                                                scale=[1.0, 2.0] if half else [1.0, 1.0]))
     if wears:
         bundle.passes.append(outfit)
 
 
-def _prefab(reader, row, bundle, outfit, rig, parent, group, color_values, colors, list_row, hair_roots):
+def _rows(items, g, cat, part, clothes) -> list[dict]:
+    """A worn item's list rows: its own, or a composite school top's sub-parts (games.py)."""
+    row = items.get(cat, {}).get(int(part["id"]))
+    if row is None:
+        raise CharacterError(f"clothes item {part['id']} (list {cat}) isn't in the base game's lists")
+    if row["MainData"] == DUMMY and cat == g.clothes_categories[TOP]:
+        subs = g.top_sub_parts.get(int(row.get("Kind", 0)), ())
+        return [items[c][int(i)] for c, i in zip(subs, clothes.get("subPartsId", []))
+                if int(i) in items.get(c, {}) and items[c][int(i)]["MainData"] != DUMMY]
+    return [row]
+
+
+def _mask(reader, row, key):
+    name = row.get(key, "0")
+    if name in ("0", ""):
+        return None
+    return _texture(reader, row.get(f"{key}AB", "0") if row.get(f"{key}AB", "0") != "0" else row["MainAB"], name)
+
+
+def _alpha(bundle, pixels, offset=(0.0, 0.0), scale=(1.0, 1.0)) -> dict:
+    return {"role": "alpha_mask", "raw": "_AlphaMask", "file": bundle.texture(pixels), "offset": list(offset),
+            "scale": list(scale)}
+
+
+def _add_alpha(bundle, material_ids, texture):
+    """The mask on each of an item's materials, as the game sets it on the item's renderers."""
+    for m in bundle.materials:
+        if m["id"] in material_ids and not any(t.get("role") == "alpha_mask" for t in m["textures"]):
+            m["textures"].append(dict(texture))
+
+
+def _prefab(reader, row, bundle, outfit, rig, parent, group, color_values, colors, list_row, hair_roots) -> list[str]:
+    """Adds an item's prefab to the Pass; returns the ids of the materials it made."""
+    made: list[str] = []
     store = reader.store(row["MainAB"])
     root = game_object(store, row["MainData"])
     root_t = component(store, root, "Transform")
@@ -121,9 +172,11 @@ def _prefab(reader, row, bundle, outfit, rig, parent, group, color_values, color
         for slot, m in enumerate(store.tree(renderer)["m_Materials"][:len(mesh.submeshes)]):
             mref = store.resolve(renderer, m)
             mats.append(_material(reader, store, mref, bundle, color_values, colors, list_row))
+        made += mats
         name = store.tree(go)["m_Name"]
         outfit.meshes.append(mesh_from(mesh, bones, rig, _unique(name, {x.id for x in outfit.meshes} | _body_mesh_ids(bundle)),
                                        name, mats))
+    return made
 
 
 def install_alternates(reader):

@@ -45,3 +45,20 @@ def test_kkbp_opens_them(characters):
     out, _ = characters
     for sex in ("female", "male"):
         assert module.open_bundle(out / sex).warnings == ()
+
+
+def test_the_top_masks_what_is_under_it(characters):
+    """The female's SFW top cuts her skin (the body's mask) and her bra (the bra's alpha_mask), as the
+    game sets them; her NSFW outfit has no top, so neither is cut there."""
+    out, _ = characters
+    folder = out / "female"
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    passes = {p["outfit"]: json.loads((folder / p["data"]).read_text(encoding="utf-8")) for p in manifest["passes"]}
+    materials = {m["id"]: m for m in json.loads((folder / "materials.json").read_text(encoding="utf-8"))["materials"]}
+    masked = {m for m, x in materials.items() if any(t.get("role") == "alpha_mask" for t in x["textures"])}
+
+    def outfit_materials(n):
+        return {m for mesh in passes[n]["meshes"] for m in mesh["materials"]}
+    assert passes[0].get("body_textures") and not passes[1].get("body_textures")
+    assert any("bra" in m for m in masked & outfit_materials(0))
+    assert not masked & outfit_materials(1)
