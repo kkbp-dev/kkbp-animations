@@ -1,6 +1,5 @@
-"""The Reference Characters from the developer's install: two outfits on one body, read back by KKBP's
-own open_bundle where KKBP's repository sits beside this one. Uses KKBP's sample card and the game's
-stock male card, standing in for the Built-in Cards."""
+"""The Reference Characters from the developer's install and the Built-in Cards: two outfits on one
+body, read back by KKBP's own open_bundle where KKBP's repository sits beside this one."""
 
 import importlib.util
 import json
@@ -9,20 +8,15 @@ from collections import Counter
 
 import pytest
 
-from conftest import GAMES, REPO
-
-FEMALE = REPO.parent / "kkbp" / "contract" / "sample-cards" / "kk.png"
-MALE = GAMES / "Koikatsu" / "UserData" / "chara" / "male" / "ill_male_01.png"
+from conftest import REPO
 
 
 @pytest.fixture(scope="module")
 def characters(kk, tmp_path_factory):
-    if not FEMALE.is_file() or not MALE.is_file():
-        pytest.skip("KKBP's sample card or the game's stock male card isn't there")
     from kkbp_animations.extractor.characters import writer
 
     out = tmp_path_factory.mktemp("characters")
-    entries, files = writer({"female": FEMALE, "male": MALE})(kk, out, lambda text: None)
+    entries, files = writer()(kk, out, lambda text: None)
     return out, entries
 
 

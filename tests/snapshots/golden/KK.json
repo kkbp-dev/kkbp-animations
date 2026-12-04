@@ -16,34 +16,26 @@
    },
    "materials": [
     "cf_m_body",
-    "cf_m_bot_skirt01",
-    "cf_m_bot_skirt01_2",
+    "cf_m_bot_spants",
     "cf_m_bra_01",
     "cf_m_bra_01_2",
-    "cf_m_emblem",
-    "cf_m_emblem_2",
     "cf_m_face_00",
     "cf_m_hair_b_08_00",
     "cf_m_hair_b_08_00_2",
     "cf_m_hair_f_14_00_i",
     "cf_m_hair_f_14_00_i_2",
-    "cf_m_shoes_roafer01",
-    "cf_m_shoes_roafer01_2",
+    "cf_m_shoes_tennis",
+    "cf_m_shoes_uwabaki01",
     "cf_m_shorts_01",
     "cf_m_shorts_01_2",
-    "cf_m_socks_high01",
-    "cf_m_socks_high01_2",
-    "cf_m_top_deco01",
-    "cf_m_top_deco01_2",
-    "cf_m_top_inner01",
-    "cf_m_top_inner01_2",
-    "cf_m_top_jacket06",
-    "cf_m_top_jacket06_2"
+    "cf_m_socks_ankle01",
+    "cf_m_socks_ankle01_2",
+    "cf_m_top_tsyatu01_a"
    ],
    "meshes": {
     "body": 2,
-    "outfit 00": 11,
-    "outfit 01": 11
+    "outfit 00": 8,
+    "outfit 01": 6
    }
   },
   "character_male": {
@@ -61,36 +53,33 @@
     "skirt": 57
    },
    "materials": [
-    "cf_m_bot_pants03",
-    "cf_m_bot_pants03_2",
-    "cf_m_emblem",
-    "cf_m_emblem_2",
+    "cf_m_bot_pants02",
+    "cf_m_bot_pumpkin",
     "cf_m_face_00",
     "cf_m_hair_b_33_00",
     "cf_m_hair_b_33_00_2",
     "cf_m_hair_f_05_00",
     "cf_m_hair_f_05_00_2",
-    "cf_m_shoes_roafer01",
-    "cf_m_shoes_roafer01_2",
-    "cf_m_socks_high02",
-    "cf_m_socks_high02_2",
-    "cm_m_body",
-    "cm_m_top_jacket01",
-    "cm_m_top_jacket01_2"
+    "cf_m_shoes_tennis",
+    "cf_m_shoes_uwabaki01",
+    "cf_m_socks_ankle01",
+    "cf_m_socks_ankle01_2",
+    "cf_m_top_tsyatu_cm",
+    "cm_m_body"
    ],
    "meshes": {
     "body": 2,
-    "outfit 00": 7,
-    "outfit 01": 7
+    "outfit 00": 6,
+    "outfit 01": 5
    }
   },
   "characters": [
    {
-    "card_sha256": "82aa50810fff335398505e06154cc4e81649a6e2516cfc3221553e70e488825b",
+    "card_sha256": "208567af9761cc67a7ca12200a24204cb58720cef98d1732d3203d8499a5f8bb",
     "sex": "female"
    },
    {
-    "card_sha256": "be09af3ed12fce82313837e7418c988600a6d297348d66f23da9660739814fc8",
+    "card_sha256": "9bf81046325f4852da36b05c3342de8cd141a2ab8126ea54d7886907a6cd05b6",
     "sex": "male"
    }
   ],
