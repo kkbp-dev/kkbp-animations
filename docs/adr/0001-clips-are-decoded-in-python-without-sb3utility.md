@@ -1,0 +1,3 @@
+# Clips are decoded in Python, without SB3Utility
+
+The first extractor drove SB3Utility under Wine Mono to write one FBX per Clip, which KKBP's Import Animation then read. kkbp-animations instead decodes the game's AnimationClips itself, with UnityPy (as kkbp-maps reads maps) and a port of AssetStudio's clip converter. The user points only to the game folder and the library folder; nothing needs Wine, Mono or .NET, so the build runs the same on Windows, macOS and Linux, and no FBX is written in between. The SB3Utility harness stays a development reference: the decoder's output is checked against it.

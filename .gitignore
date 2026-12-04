@@ -1,0 +1,32 @@
+# Game content never enters the repository (ADR 0005): no game installs, no Bundle Folders, no
+# built libraries, no Golden Clips.
+/games/
+/golden/
+/out/
+/tests/.work/
+*.unity3d
+*.zipmod
+
+# A Build's Bundle Folder and libraries, wherever a developer points them.
+Clip Bundles/
+KKBP Poses/
+KKBP Animations/
+KK Poses/
+KK Animations/
+KKS Poses/
+KKS Animations/
+SVS Poses/
+SVS Animations/
+
+# Python and tooling state.
+__pycache__/
+*.pyc
+.pytest_cache/
+/.venv/
+/extension/kkbp_animations/wheels/
+/dist/
+
+.DS_Store
+._*
+__MACOSX/
+/.claude/

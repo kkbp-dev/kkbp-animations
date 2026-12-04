@@ -1,0 +1,103 @@
+# kkbp-animations
+
+Reads the animations of a user's own game install and builds Blender asset libraries from them, for characters imported with KKBP: either a Pose Library or an Animation Library.
+
+## Language
+
+### Games and clips
+
+**Game**:
+One supported Illusion title, identified by a fixed id: `KK`, `KKS` or `SVS`; the same ids as KKBP and kkbp-maps.
+_Avoid_: title, game name
+
+**Clip**:
+One animation as the game stores it: a Unity AnimationClip on the game's body skeleton.
+_Avoid_: motion, anime, animation file
+
+**Source List**:
+One of the game's own lists that names Clips: the Studio List, the maker's poses, or story mode's actions. A Clip in several Source Lists is one asset.
+_Avoid_: catalog, index
+
+**Studio List**:
+The Source List a Game's Studio uses to offer its Clips, giving each one a group, a category and a display name.
+_Avoid_: anime list, info table
+
+**Partner**:
+The other character's Clip in an H pair: the male Clip that plays with a female Clip, or the reverse.
+_Avoid_: pair clip, counterpart
+
+**Height Blend**:
+The game's mix of a Clip's three versions (`_S`, `_M`, `_L`) by the character's height, so hands reach a chair or a table at any size. It is one asset, not three.
+_Avoid_: size variant, height variant
+
+### What a library holds
+
+**Pose**:
+An asset holding one frame of a Clip: its middle frame.
+_Avoid_: pose asset, still, snapshot
+
+**Animation**:
+An asset holding a whole Clip, frame for frame.
+_Avoid_: action asset, motion asset, clip asset
+
+**Pose Library**:
+An asset library of Poses built from one Game.
+_Avoid_: pose pack
+
+**Animation Library**:
+An asset library of Animations built from one Game.
+_Avoid_: action library, motion library
+
+**Rig**:
+The Rigify control rig KKBP gives a character it imports; the bones every Pose and Animation drives.
+_Avoid_: armature, skeleton, control rig
+
+**Posture**:
+What a Pose's body is doing as a whole, such as standing, sitting, kneeling or lying; the catalog an SFW asset goes in.
+_Avoid_: stance, position
+
+**Reference Character**:
+The character the Builder puts every Clip on and renders the thumbnails with. One female and one male, so each Clip is shown on a body of its own sex.
+_Avoid_: preview model, mannequin, sample character
+
+**Built-in Card**:
+A character card that ships with the extension, made with the base game's own items only; the recipe a Reference Character is made from. There is one female and one male.
+_Avoid_: default card, sample card, preset
+
+**Apply**:
+Putting a Pose or Animation from a library onto the selected KKBP character's Rig, fitted to that character's height.
+_Avoid_: import, load, assign
+
+### The tool
+
+**Extractor**:
+The stage that reads a Game install and fills the Bundle Folder: the Clip Bundle and the Reference Characters' Export Bundles. It never needs Blender, SB3Utility or a running game.
+_Avoid_: ripper, exporter
+
+**Builder**:
+The stage that turns the Bundle Folder into a Pose Library or an Animation Library in Blender, with KKBP.
+_Avoid_: importer, generator
+
+**Clip Bundle**:
+What the Extractor writes for the Builder: the decoded Clips with their Source List entries, Height Blends and Partners. The only Clip data the Builder reads.
+_Avoid_: export, cache, intermediate
+
+**Export Bundle**:
+KKBP's term: the folder KKBP imports a character from. The Extractor writes one per Reference Character.
+_Avoid_: character export, KKBP export
+
+**Bundle Folder**:
+The folder beside a library where a Build keeps the Clip Bundle and the Reference Characters' Export Bundles between Builds, so the next Build decodes only what changed.
+_Avoid_: cache, work folder
+
+**Name Tables**:
+The curated English names, tag words in every language, Posture corrections and camera angles that give assets their names, catalogs and tags.
+_Avoid_: translations, dictionary
+
+**Build**:
+One run that turns a Game install into a Pose Library or an Animation Library. It can be cancelled and resumed.
+_Avoid_: job, export
+
+**Build Report**:
+What a Build tells its user afterwards: what was built and skipped, and which names the Name Tables didn't know.
+_Avoid_: log

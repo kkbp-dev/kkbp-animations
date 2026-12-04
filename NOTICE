@@ -1,0 +1,29 @@
+kkbp-animations
+
+kkbp-animations is licensed under the MIT License (LICENSE). It is a sister project of KKBP and
+kkbp-maps and follows their patterns; the credits below are for the work it adapts or depends on.
+
+KKBP
+  https://github.com/kkbp-dev/kkbp
+  Copyright (c) 2026 KKBP developers. MIT License.
+  Required at run time. kkbp-animations imports its Reference Characters with KKBP, retargets
+  through KKBP's public API, and writes KKBP's Export Bundle contract.
+
+kkbp-maps
+  https://github.com/kkbp-dev/kkbp-maps
+  Copyright (c) 2026 kkbp-maps developers. MIT License.
+  Adapted: the per-platform wheel installer and packaging, the Build driver and its memory
+  watchdog, bundle reading a block at a time, the contract's checker style, library registration.
+
+UnityPy
+  https://github.com/K0lb3/UnityPy
+  MIT License. Shipped as a wheel inside each platform's zip; not modified.
+
+AssetStudio
+  https://github.com/Perfare/AssetStudio
+  MIT License. The Clip decoder will be a Python port of its AnimationClip converter; its copyright
+  notice is added here with the port.
+
+kkbp-animations ships no game content. Every library is built by its user from their own game
+install. The Built-in Cards are character cards made in the game's maker, holding item ids,
+colours and slider values only.
