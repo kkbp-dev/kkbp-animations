@@ -1,0 +1,380 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kkbp-animations.invalid/0.1/entries.schema.json",
+  "title": "entries.json",
+  "description": "The Source List entries, each naming what it plays. An entry's index is its position in the list.",
+  "type": "object",
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/studio"
+          },
+          {
+            "$ref": "#/$defs/studio_h"
+          },
+          {
+            "$ref": "#/$defs/studio_hand"
+          },
+          {
+            "$ref": "#/$defs/maker"
+          },
+          {
+            "$ref": "#/$defs/story"
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "entries"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "plays": {
+      "description": "What the entry plays: one item with no variant, or one item per Variant of one parameter, lowest value first.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/play"
+      }
+    },
+    "play": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "variant": {
+              "$ref": "#/$defs/variant"
+            },
+            "clip": {
+              "$ref": "common.schema.json#/$defs/hash"
+            }
+          },
+          "required": [
+            "variant",
+            "clip"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "variant": {
+              "$ref": "#/$defs/variant"
+            },
+            "height_blend": {
+              "$ref": "common.schema.json#/$defs/hash"
+            }
+          },
+          "required": [
+            "variant",
+            "height_blend"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "variant": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "parameter": {
+              "$ref": "sets/variant-parameter.schema.json"
+            },
+            "value": {
+              "description": "The parameter's value the member sits at in the game's blend tree.",
+              "type": "number"
+            }
+          },
+          "required": [
+            "parameter",
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "studio": {
+      "description": "A row of the Studio List's animations (Anime_<group>_<category>_*).",
+      "type": "object",
+      "properties": {
+        "source": {
+          "const": "studio"
+        },
+        "group": {
+          "description": "The Studio group's number.",
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "group_name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "category": {
+          "description": "The Studio category's number in its group.",
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "category_name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "no": {
+          "description": "The entry's number in its list.",
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "name": {
+          "description": "The display name, in the game's language.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "nsfw": {
+          "description": "Whether the entry is NSFW.",
+          "const": false
+        },
+        "controller": {
+          "description": "The Animator Controller (or override controller) whose state the entry plays.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "state": {
+          "description": "The controller's state, as the Source List names it.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "plays": {
+          "$ref": "#/$defs/plays"
+        }
+      },
+      "required": [
+        "source",
+        "group",
+        "group_name",
+        "category",
+        "category_name",
+        "no",
+        "name",
+        "nsfw",
+        "controller",
+        "state",
+        "plays"
+      ],
+      "additionalProperties": false
+    },
+    "studio_h": {
+      "description": "A row of the Studio List's H animations (HAnime_*): one state of one character of an H Position.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "const": "studio_h"
+        },
+        "list": {
+          "description": "The HAnime list the row is in, one per H Position and sex.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "group": {
+          "description": "The Studio H group's number.",
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "group_name": {
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "position": {
+          "description": "The H Position's number, <no> in the list's name.",
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "row": {
+          "description": "The row's position in its list, counted from 0.",
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "name": {
+          "description": "The display name, in the game's language.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "nsfw": {
+          "description": "Whether the entry is NSFW.",
+          "const": true
+        },
+        "controller": {
+          "description": "The Animator Controller (or override controller) whose state the entry plays.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "state": {
+          "description": "The controller's state, as the Source List names it.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "plays": {
+          "$ref": "#/$defs/plays"
+        }
+      },
+      "required": [
+        "source",
+        "list",
+        "group",
+        "group_name",
+        "position",
+        "row",
+        "name",
+        "nsfw",
+        "controller",
+        "state",
+        "plays"
+      ],
+      "additionalProperties": false
+    },
+    "studio_hand": {
+      "description": "A Studio hand pose (HandAnime_*).",
+      "type": "object",
+      "properties": {
+        "source": {
+          "const": "studio_hand"
+        },
+        "hand": {
+          "$ref": "sets/hand.schema.json"
+        },
+        "no": {
+          "description": "The entry's number in its list.",
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "name": {
+          "description": "The display name, in the game's language.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "nsfw": {
+          "description": "Whether the entry is NSFW.",
+          "const": false
+        },
+        "controller": {
+          "description": "The Animator Controller (or override controller) whose state the entry plays.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "state": {
+          "description": "The controller's state, as the Source List names it.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "plays": {
+          "$ref": "#/$defs/plays"
+        }
+      },
+      "required": [
+        "source",
+        "hand",
+        "no",
+        "name",
+        "nsfw",
+        "controller",
+        "state",
+        "plays"
+      ],
+      "additionalProperties": false
+    },
+    "maker": {
+      "description": "A pose in the maker's pose list.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "const": "maker"
+        },
+        "no": {
+          "description": "The entry's number in its list.",
+          "$ref": "common.schema.json#/$defs/count"
+        },
+        "name": {
+          "description": "The display name, in the game's language.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "nsfw": {
+          "description": "Whether the entry is NSFW.",
+          "const": false
+        },
+        "controller": {
+          "description": "The Animator Controller (or override controller) whose state the entry plays.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "state": {
+          "description": "The controller's state, as the Source List names it.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "plays": {
+          "$ref": "#/$defs/plays"
+        }
+      },
+      "required": [
+        "source",
+        "no",
+        "name",
+        "nsfw",
+        "controller",
+        "state",
+        "plays"
+      ],
+      "additionalProperties": false
+    },
+    "story": {
+      "description": "A state of story mode's controllers that plays a Clip.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "const": "story"
+        },
+        "personality": {
+          "description": "The personality whose override controller swaps in this state's Clip, or null for the shared controllers.",
+          "oneOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actions": {
+          "description": "The actions (actiontime) that play this state, by id.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "label": {
+                "description": "The action's label, in the game's language.",
+                "$ref": "common.schema.json#/$defs/name"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "nsfw": {
+          "description": "Whether the entry is NSFW, from the Game's list of NSFW story states.",
+          "type": "boolean"
+        },
+        "controller": {
+          "description": "The Animator Controller (or override controller) whose state the entry plays.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "state": {
+          "description": "The controller's state, as the Source List names it.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "plays": {
+          "$ref": "#/$defs/plays"
+        }
+      },
+      "required": [
+        "source",
+        "personality",
+        "actions",
+        "nsfw",
+        "controller",
+        "state",
+        "plays"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kkbp-animations.invalid/0.1/sets/dropped-binding.schema.json",
+  "title": "Dropped binding",
+  "description": "Why the Extractor dropped a Clip's binding: a path only the low-poly skeleton has (ADR 0007), a path no bone of the skeleton has, or a binding to something other than a Transform.",
+  "type": "string",
+  "enum": [
+    "low_poly_binding",
+    "unresolved_binding",
+    "not_transform"
+  ]
+}

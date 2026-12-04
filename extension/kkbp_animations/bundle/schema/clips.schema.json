@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kkbp-animations.invalid/0.1/clips.schema.json",
+  "title": "clips.json",
+  "description": "One record per distinct Clip (ADR 0006); its frames are in clips/<id>.bin.",
+  "type": "object",
+  "properties": {
+    "clips": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "The Content Hash of the clip file.",
+            "$ref": "common.schema.json#/$defs/hash"
+          },
+          "name": {
+            "description": "The game's name of the first origin.",
+            "$ref": "common.schema.json#/$defs/name"
+          },
+          "sex": { "$ref": "sets/sex.schema.json" },
+          "frames": {
+            "description": "The Clip's length in frames at 30 fps, rounded: it holds frames + 1 samples.",
+            "$ref": "common.schema.json#/$defs/count"
+          },
+          "loop": {
+            "description": "Whether the game loops the Clip.",
+            "type": "boolean"
+          },
+          "tracks": {
+            "description": "How many tracks the clip file holds.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "floats": {
+            "description": "How many float32 values the clip file holds.",
+            "$ref": "common.schema.json#/$defs/count"
+          },
+          "origins": {
+            "description": "Every game Clip this one stands for: the one decoded first, then those that move the same.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "bundle": { "$ref": "common.schema.json#/$defs/game_path" },
+                "path_id": {
+                  "description": "The Clip's object id in its bundle, as a decimal string (it is 64-bit).",
+                  "type": "string",
+                  "pattern": "^-?(0|[1-9][0-9]*)$"
+                },
+                "name": { "$ref": "common.schema.json#/$defs/name" }
+              },
+              "required": ["bundle", "path_id", "name"],
+              "additionalProperties": false
+            }
+          },
+          "dropped": {
+            "description": "The bindings left out, by reason.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reason": { "$ref": "sets/dropped-binding.schema.json" },
+                "count": { "type": "integer", "minimum": 1 }
+              },
+              "required": ["reason", "count"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["id", "name", "sex", "frames", "loop", "tracks", "floats", "origins", "dropped"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["clips"],
+  "additionalProperties": false
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kkbp-animations.invalid/0.1/blends.schema.json",
+  "title": "blends.json",
+  "description": "The Height Blends: Clips the game mixes by the character's height (ADR 0004).",
+  "type": "object",
+  "properties": {
+    "height_blends": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "The Content Hash of its members and other height.",
+            "$ref": "common.schema.json#/$defs/hash"
+          },
+          "members": {
+            "description": "Each Clip at its height threshold, as the game's blend tree sets it, lowest first.",
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "properties": {
+                "clip": { "$ref": "common.schema.json#/$defs/hash" },
+                "threshold": { "$ref": "common.schema.json#/$defs/unit" }
+              },
+              "required": ["clip", "threshold"],
+              "additionalProperties": false
+            }
+          },
+          "other_height": {
+            "description": "Present when the game blends by both characters' heights: the other character's height the members were taken at.",
+            "$ref": "common.schema.json#/$defs/unit"
+          }
+        },
+        "required": ["id", "members"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["height_blends"],
+  "additionalProperties": false
+}

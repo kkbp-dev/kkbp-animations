@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kkbp-animations.invalid/0.1/manifest.schema.json",
+  "title": "manifest.json",
+  "description": "Identifies a Bundle Folder. Written last; a folder without one holds an unfinished Clip Bundle.",
+  "type": "object",
+  "properties": {
+    "game": { "$ref": "common.schema.json#/$defs/game" },
+    "schema_version": { "$ref": "common.schema.json#/$defs/schema_version" },
+    "extractor": {
+      "description": "Informational only; never used to accept or reject a bundle.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      },
+      "required": ["name", "version"],
+      "additionalProperties": false
+    },
+    "extracted_at": {
+      "description": "RFC 3339 time in UTC.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "options": {
+      "description": "The extraction options used.",
+      "type": "object",
+      "properties": {
+        "nsfw": {
+          "description": "Whether NSFW entries and H Positions were extracted (D3).",
+          "type": "boolean"
+        }
+      },
+      "required": ["nsfw"],
+      "additionalProperties": false
+    },
+    "sources": {
+      "description": "The game files the bundle was made from, so the next Build can tell what changed.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": { "$ref": "common.schema.json#/$defs/game_path" },
+          "bytes": { "$ref": "common.schema.json#/$defs/count" },
+          "sha256": { "$ref": "common.schema.json#/$defs/sha256" }
+        },
+        "required": ["path", "bytes", "sha256"],
+        "additionalProperties": false
+      }
+    },
+    "characters": {
+      "description": "The Reference Characters, female then male. Each is a KKBP Export Bundle in characters/<sex>/.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "properties": {
+          "sex": { "$ref": "sets/sex.schema.json" },
+          "card_sha256": {
+            "description": "The SHA-256 of the Built-in Card the Reference Character was written from.",
+            "$ref": "common.schema.json#/$defs/sha256"
+          },
+          "schema_version": {
+            "description": "The Export Bundle's own Schema Version, as its manifest.json gives it.",
+            "$ref": "common.schema.json#/$defs/schema_version"
+          }
+        },
+        "required": ["sex", "card_sha256", "schema_version"],
+        "additionalProperties": false
+      }
+    },
+    "contents": {
+      "description": "What the Clip Bundle holds, for the Build Report and estimates.",
+      "type": "object",
+      "properties": {
+        "bones": { "$ref": "common.schema.json#/$defs/count" },
+        "clips": { "$ref": "common.schema.json#/$defs/count" },
+        "height_blends": { "$ref": "common.schema.json#/$defs/count" },
+        "entries": { "$ref": "common.schema.json#/$defs/count" },
+        "positions": { "$ref": "common.schema.json#/$defs/count" },
+        "bytes": {
+          "description": "The size of every file of the folder outside characters/, except manifest.json.",
+          "$ref": "common.schema.json#/$defs/count"
+        }
+      },
+      "required": ["bones", "clips", "height_blends", "entries", "positions", "bytes"],
+      "additionalProperties": false
+    },
+    "skipped": {
+      "description": "What the Extractor left out, by reason, for the Build Report. A Clip's dropped bindings are counted on the Clip.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "reason": { "$ref": "sets/skip-reason.schema.json" },
+          "count": { "type": "integer", "minimum": 1 }
+        },
+        "required": ["reason", "count"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["game", "schema_version", "extractor", "extracted_at", "options", "sources", "characters", "contents", "skipped"],
+  "additionalProperties": false
+}

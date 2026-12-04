@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kkbp-animations.invalid/0.1/skeleton.schema.json",
+  "title": "skeleton.json",
+  "description": "The body skeleton every Clip binds to, at rest: every Transform below its root, parents first. A bone's index is its position in the list.",
+  "type": "object",
+  "properties": {
+    "root": {
+      "description": "The skeleton's root object, such as p_cf_body_bone. It stands at the origin, and bone paths are below it.",
+      "$ref": "common.schema.json#/$defs/name"
+    },
+    "bones": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "$ref": "common.schema.json#/$defs/name" },
+          "parent": {
+            "description": "The parent bone's index, or null for a bone directly below the root.",
+            "oneOf": [
+              { "$ref": "common.schema.json#/$defs/index" },
+              { "type": "null" }
+            ]
+          },
+          "path": {
+            "description": "The bone's path below the root: its ancestors' names and its own, joined by '/'.",
+            "type": "string",
+            "minLength": 1
+          },
+          "crc32": {
+            "description": "The CRC-32 of the path's UTF-8: the hash a Clip binds the bone by.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "translation": { "$ref": "common.schema.json#/$defs/vec3" },
+          "rotation": { "$ref": "common.schema.json#/$defs/quat" },
+          "scale": { "$ref": "common.schema.json#/$defs/vec3" }
+        },
+        "required": ["name", "parent", "path", "crc32", "translation", "rotation", "scale"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["root", "bones"],
+  "additionalProperties": false
+}

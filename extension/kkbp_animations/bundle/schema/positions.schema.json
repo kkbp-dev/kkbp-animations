@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kkbp-animations.invalid/0.1/positions.schema.json",
+  "title": "positions.json",
+  "description": "The H Positions: who takes part and which entries play each state. An entry's Partners are the other entries of its state.",
+  "type": "object",
+  "properties": {
+    "positions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "The H Position's name in the game's language, from the H scene's lists, or null where they don't name it.",
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/name"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "group": {
+            "$ref": "sets/h-group.schema.json"
+          },
+          "characters": {
+            "description": "The characters taking part, each with the HAnime list that holds their rows.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "properties": {
+                "sex": {
+                  "$ref": "sets/sex.schema.json"
+                },
+                "list": {
+                  "$ref": "common.schema.json#/$defs/name"
+                }
+              },
+              "required": [
+                "sex",
+                "list"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "states": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "$ref": "common.schema.json#/$defs/name"
+                },
+                "entries": {
+                  "description": "One studio_h entry's index per character, in the characters' order.",
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 3,
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/index"
+                  }
+                }
+              },
+              "required": [
+                "state",
+                "entries"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "name",
+          "group",
+          "characters",
+          "states"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "positions"
+  ],
+  "additionalProperties": false
+}

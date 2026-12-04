@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kkbp-animations.invalid/0.1/sets/h-group.schema.json",
+  "title": "H group",
+  "description": "The group of an H Position, as the Studio List groups them.",
+  "type": "string",
+  "enum": [
+    "caress",
+    "female_service",
+    "male_service",
+    "female_insertion",
+    "male_insertion",
+    "special",
+    "lesbian",
+    "multiple_girls",
+    "darkness"
+  ]
+}

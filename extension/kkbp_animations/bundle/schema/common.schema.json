@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.kkbp-animations.invalid/0.1/common.schema.json",
+  "title": "Shared definitions",
+  "description": "Every translation, rotation and scale is in Blender's space: right-handed, +Z up, metres.",
+  "$defs": {
+    "game": {
+      "type": "string",
+      "enum": ["KK", "KKS", "SVS"]
+    },
+    "hash": {
+      "description": "A Content Hash: the first 32 hex digits of a SHA-256.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "sha256": {
+      "description": "A whole SHA-256, in lower-case hex.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "index": {
+      "description": "A position in a list of the bundle, counted from 0.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "name": {
+      "description": "A name as the game writes it.",
+      "type": "string",
+      "minLength": 1
+    },
+    "game_path": {
+      "description": "A file's path relative to the game folder, with forward slashes, such as abdata/studio/anime/00.unity3d.",
+      "type": "string",
+      "pattern": "^(?!/)(?!.*[\\\\:])(?!(.*/)?\\.\\.(/|$)).+$"
+    },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "vec3": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "quat": {
+      "description": "A unit quaternion as [w, x, y, z], Blender's order.",
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "unit": {
+      "description": "A blend parameter's value, 0 to 1.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  }
+}
