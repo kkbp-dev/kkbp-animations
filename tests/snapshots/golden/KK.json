@@ -60,7 +60,6 @@
     "cf_m_hair_f_05_00",
     "cf_m_hair_f_05_00_2",
     "cf_m_shoes_tennis",
-    "cf_m_shoes_uwabaki01",
     "cf_m_socks_ankle01",
     "cf_m_socks_ankle01_2",
     "cf_m_top_tsyatu_cm",
@@ -69,7 +68,7 @@
    "meshes": {
     "body": 2,
     "outfit 00": 6,
-    "outfit 01": 5
+    "outfit 01": 4
    }
   },
   "characters": [
@@ -78,7 +77,7 @@
     "sex": "female"
    },
    {
-    "card_sha256": "7a89621554570f29fba70354674a0fdf0c603307884c08de3cc43c468f2245f6",
+    "card_sha256": "aeb267548a41a8008cb6187ba5bf970906fc60da6d9519a9a588176395003ac1",
     "sex": "male"
    }
   ],
