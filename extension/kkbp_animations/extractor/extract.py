@@ -111,11 +111,14 @@ def extract(game_folder, bundle_folder, options: Options = Options(), *, log: Ca
         shared = [d for d in tale.shared if options.nsfw or not d.record["nsfw"]]
         candidates = [d for d in tale.candidates if options.nsfw or not d.record["nsfw"]]
         drafts += shared + candidates
+        reference: list[Draft] = []   # shared states a kept personality entry is compared with, not written
         if options.select is not None:
             keep = {id(d) for d in drafts if options.select(d.record)}
             positions = [p for p in positions if any(id(d) in keep for _, ds in p.states for d in ds)]
             keep |= {id(d) for p in positions for _, ds in p.states for d in ds}
             drafts = [d for d in drafts if id(d) in keep]
+            states = {d.record["state"] for d in candidates if id(d) in keep}
+            reference = [d for d in shared if id(d) not in keep and d.record["state"] in states]
             shared = [d for d in shared if id(d) in keep]
             candidates = [d for d in candidates if id(d) in keep]
         if layers:
@@ -125,7 +128,7 @@ def extract(game_folder, bundle_folder, options: Options = Options(), *, log: Ca
         # --- decode ---------------------------------------------------------------------------------
         sexes: dict[Origin, str] = {}
         conflicts = 0
-        for d in drafts:
+        for d in drafts + reference:
             for o in d.origins():
                 if o not in sexes:
                     sexes[o] = d.sex
@@ -227,7 +230,7 @@ def extract(game_folder, bundle_folder, options: Options = Options(), *, log: Ca
             ps = [play(*p) for p in d.plays]
             return None if any(p is None for p in ps) else ps
 
-        shared_plays = {(d.record["state"]): plays_of(d) for d in shared
+        shared_plays = {(d.record["state"]): plays_of(d) for d in shared + reference
                         if d.record["controller"] == game.story_controllers[0][0]}
         entries, index_of = [], {}
         dropped_candidates = 0
