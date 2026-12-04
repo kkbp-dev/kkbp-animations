@@ -4,13 +4,14 @@ Instructions for an AI agent (or anyone) changing this repository. Read this fir
 
 kkbp-animations reads the animations of a user's own KK, KKS or SVS install and builds Blender asset libraries from them, for characters imported with KKBP: a **Pose Library** or an **Animation Library**, plus **Apply**, which puts an asset on the selected character. It is one Blender extension in two stages: the **Extractor** decodes **Clips** into the **Bundle Folder**, and the **Builder** turns them into a library with KKBP's help. It is a sister project of KKBP (`../kkbp`) and kkbp-maps (`../kkbp-maps`), which sit beside this repository on the development machine.
 
-Status: Phase 0 of [docs/design/roadmap.md](docs/design/roadmap.md). The design is settled; there is no code yet.
+Status: Phase 1 of [docs/design/roadmap.md](docs/design/roadmap.md) is done: the KK spike's findings and decisions are in [docs/design/kk-spike.md](docs/design/kk-spike.md). There is no extension code yet; next is Phase 2, the Clip Bundle contract.
 
 ## Read before changing anything
 
 - [CONTEXT.md](CONTEXT.md): the glossary. Use its terms, not the ones it lists under "Avoid".
 - [docs/design/README.md](docs/design/README.md): the shape of the tool and every numbered decision (D1 onwards).
 - [docs/design/games.md](docs/design/games.md): what each Game's animation data looks like.
+- [docs/design/kk-spike.md](docs/design/kk-spike.md): how KK's Clips, lists and controllers work, measured, and how a faceless Reference Character imports into KKBP.
 - [docs/adr/](docs/adr/): decisions that look wrong without context. Check them before "fixing" something that seems odd.
 
 ## How to work
