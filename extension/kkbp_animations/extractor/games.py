@@ -46,6 +46,12 @@ class CharacterData:
     hair_categories: tuple[int, ...] = ()    # back, front, side, extension, in the card's order
     hair_parent: str = ""                 # the head bone the hair sits under
     clothes_categories: tuple[int, ...] = ()  # top, bottom, bra, shorts, gloves, pantyhose, socks, shoes
+    # A composite school top (its list item is a placeholder): its Kind to the lists of its three
+    # sub-parts, which the card's subPartsId picks from.
+    top_sub_parts: dict = field(default_factory=dict)
+    # The nodes a clothes prefab keeps its half-off states under (the game's NUGE objects); the fully
+    # worn state is under the `_a` node.
+    alternate_state_nodes: str = ""
 
 
 @dataclass(frozen=True)
@@ -170,6 +176,8 @@ KK = Game(
         hair_categories=(101, 102, 103, 104),
         hair_parent="cf_J_FaceUp_ty",
         clothes_categories=(105, 106, 107, 108, 109, 110, 111, 112),
+        top_sub_parts={1: (200, 201, 202), 2: (210, 211, 212)},
+        alternate_state_nodes=r"^n_[a-z]+_[b-z]$",
     ),
 )
 

@@ -176,7 +176,11 @@ def extract(game_folder, bundle_folder, options: Options = Options(), *, log: Ca
         merger = Merger(rest, load)
         kept: dict[str, dict] = {}         # clip id -> its clips.json record
         clip_of: dict[Origin, str] = {}
-        for o, sex in sexes.items():
+        for n, (o, sex) in enumerate(sexes.items()):
+            if n and n % 2000 == 0:
+                log(f"  {n}/{len(sexes)} game Clips: {len(kept)} kept, {merger.compared} full comparisons")
+                if cancel():
+                    raise Cancelled()
             r = records[o]
             if r.get("skip"):
                 continue
