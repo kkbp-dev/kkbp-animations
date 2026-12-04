@@ -4,7 +4,7 @@ Instructions for an AI agent (or anyone) changing this repository. Read this fir
 
 kkbp-animations reads the animations of a user's own KK, KKS or SVS install and builds Blender asset libraries from them, for characters imported with KKBP: a **Pose Library** or an **Animation Library**, plus **Apply**, which puts an asset on the selected character. It is one Blender extension in two stages: the **Extractor** decodes **Clips** into the **Bundle Folder**, and the **Builder** turns them into a library with KKBP's help. It is a sister project of KKBP (`../kkbp`) and kkbp-maps (`../kkbp-maps`), which sit beside this repository on the development machine.
 
-Status: Phase 2 of [docs/design/roadmap.md](docs/design/roadmap.md), the Clip Bundle contract, is written: it is in `extension/kkbp_animations/bundle/`, explained in [docs/design/clip-bundle.md](docs/design/clip-bundle.md). Next is Phase 3, the KK Extractor.
+Status: Phase 2 of [docs/design/roadmap.md](docs/design/roadmap.md), the Clip Bundle contract, is done: it is in `extension/kkbp_animations/bundle/`, explained in [docs/design/clip-bundle.md](docs/design/clip-bundle.md). Next is Phase 3, the KK Extractor.
 
 ## Read before changing anything
 
