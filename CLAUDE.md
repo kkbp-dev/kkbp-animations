@@ -4,7 +4,7 @@ Instructions for an AI agent (or anyone) changing this repository. Read this fir
 
 kkbp-animations reads the animations of a user's own KK, KKS or SVS install and builds Blender asset libraries from them, for characters imported with KKBP: a **Pose Library** or an **Animation Library**, plus **Apply**, which puts an asset on the selected character. It is one Blender extension in two stages: the **Extractor** decodes **Clips** into the **Bundle Folder**, and the **Builder** turns them into a library with KKBP's help. It is a sister project of KKBP (`../kkbp`) and kkbp-maps (`../kkbp-maps`), which sit beside this repository on the development machine.
 
-Status: Phase 2 of [docs/design/roadmap.md](docs/design/roadmap.md), the Clip Bundle contract, is done: it is in `extension/kkbp_animations/bundle/`, explained in [docs/design/clip-bundle.md](docs/design/clip-bundle.md). Next is Phase 3, the KK Extractor.
+Status: Phase 3 of [docs/design/roadmap.md](docs/design/roadmap.md), the KK Extractor, is in review: `extension/kkbp_animations/extractor/` (the Reference Characters in `extractor/characters/`), with `tools/extract.py`, `tools/golden.py` (Golden Clips, snapshot in `tests/snapshots/golden/`), `tools/kkbp_import.py` and `tools/harness_compare.py`. The contract is at Schema Version 0.2. Next is Phase 4, the KK Builder.
 
 ## Read before changing anything
 
@@ -24,7 +24,7 @@ Status: Phase 2 of [docs/design/roadmap.md](docs/design/roadmap.md), the Clip Bu
 - **KKBP changes:** the one planned change is the public retarget (D9), made in `../kkbp` under its own CLAUDE.md. A change to KKBP's import needs the user's OK first, even when the spike shows it is needed.
 - Nothing gets installed into Blender's own Python or the user's Blender profile without their OK, and each OK covers that one install. Follow "Installing the extension into a real Blender profile" in `../kkbp-maps/CLAUDE.md`, step by step, with this extension's id.
 - Long runs (decoding or building many Clips, the full test suite) run in the background.
-- Host tests: `../kkbp/importer/.venv/bin/python -I -m pytest tests`. Every contract rule has a test in `tests/host/test_check.py` that fails without it; `tests/bundle_builder.py` writes the bundles they break.
+- Host tests: `../kkbp/importer/.venv/bin/python -I -m pytest tests` (`tests/game` reads your own KK install and is skipped without one). Every contract rule has a test in `tests/host/test_check.py` that fails without it; `tests/bundle_builder.py` writes the bundles they break.
 
 ## Rules the code follows
 

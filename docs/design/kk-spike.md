@@ -1,6 +1,6 @@
 # KK spike (Phase 1)
 
-What the throwaway scripts in [`spike/`](../../spike/) found in the developer's KK install, and the decisions it settles. Terms are in [CONTEXT.md](../../CONTEXT.md); paths are under the Game's `abdata/`. Counts are from one install (base game plus the official DLC the HF Patch adds).
+What the throwaway scripts in `spike/` (deleted with Phase 3; see git history before it) found in the developer's KK install, and the decisions it settles. Terms are in [CONTEXT.md](../../CONTEXT.md); paths are under the Game's `abdata/`. Counts are from one install (base game plus the official DLC the HF Patch adds).
 
 Status: done; the user accepted the decisions at the end on 2026-12-03.
 
@@ -104,4 +104,4 @@ Male bodies use `p_cf_body_bone` unchanged. The game's code names no other body 
 6. **Story mode's Source List** (D3) is every Clip `base`, `player` and the personalities' override controllers use, tagged with `actiontime`'s label where it names the state and with the personality for a personality's own Clip (point 5).
 7. **KKBP's public retarget** (D9) takes any source armature whose bones carry the game's names; the Builder builds it from the Clip Bundle with world transforms composed as Unity does (point 4).
 8. **Tolerances** (D25): the retarget matches KKBP's Import Animation fed the harness's FBX within 0.25° on the body and 1.5° on the hands and fingers (points 1 and 4).
-9. **The spike's scripts** stay in [`spike/`](../../spike/) until the Phase 3 Extractor replaces them, then are deleted.
+9. **The spike's scripts** stayed in `spike/` until the Phase 3 Extractor replaced them; they are deleted, and git history keeps them.
