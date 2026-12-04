@@ -34,6 +34,10 @@ _Avoid_: pair clip, counterpart
 The game's mix of a Clip's three versions (`_S`, `_M`, `_L`) by the character's height, so hands reach a chair or a table at any size. It is one asset, not three.
 _Avoid_: size variant, height variant
 
+**Variant**:
+One member of a blend that isn't a Height Blend, such as an H loop's second motion pattern or story mode's run in a walk-to-run blend; an asset of its own, named after its entry plus what the blend means.
+_Avoid_: pattern, sub-clip
+
 ### What a library holds
 
 **Pose**:

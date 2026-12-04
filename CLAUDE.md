@@ -4,7 +4,7 @@ Instructions for an AI agent (or anyone) changing this repository. Read this fir
 
 kkbp-animations reads the animations of a user's own KK, KKS or SVS install and builds Blender asset libraries from them, for characters imported with KKBP: a **Pose Library** or an **Animation Library**, plus **Apply**, which puts an asset on the selected character. It is one Blender extension in two stages: the **Extractor** decodes **Clips** into the **Bundle Folder**, and the **Builder** turns them into a library with KKBP's help. It is a sister project of KKBP (`../kkbp`) and kkbp-maps (`../kkbp-maps`), which sit beside this repository on the development machine.
 
-Status: Phase 1 of [docs/design/roadmap.md](docs/design/roadmap.md) is done: the KK spike's findings and decisions are in [docs/design/kk-spike.md](docs/design/kk-spike.md). There is no extension code yet; next is Phase 2, the Clip Bundle contract.
+Status: Phase 2 of [docs/design/roadmap.md](docs/design/roadmap.md), the Clip Bundle contract, is written: it is in `extension/kkbp_animations/bundle/`, explained in [docs/design/clip-bundle.md](docs/design/clip-bundle.md). Next is Phase 3, the KK Extractor.
 
 ## Read before changing anything
 
@@ -12,6 +12,7 @@ Status: Phase 1 of [docs/design/roadmap.md](docs/design/roadmap.md) is done: the
 - [docs/design/README.md](docs/design/README.md): the shape of the tool and every numbered decision (D1 onwards).
 - [docs/design/games.md](docs/design/games.md): what each Game's animation data looks like.
 - [docs/design/kk-spike.md](docs/design/kk-spike.md): how KK's Clips, lists and controllers work, measured, and how a faceless Reference Character imports into KKBP.
+- [docs/design/clip-bundle.md](docs/design/clip-bundle.md) and [extension/kkbp_animations/bundle/README.md](extension/kkbp_animations/bundle/README.md): the Clip Bundle contract between the Extractor and the Builder.
 - [docs/adr/](docs/adr/): decisions that look wrong without context. Check them before "fixing" something that seems odd.
 
 ## How to work
@@ -23,6 +24,7 @@ Status: Phase 1 of [docs/design/roadmap.md](docs/design/roadmap.md) is done: the
 - **KKBP changes:** the one planned change is the public retarget (D9), made in `../kkbp` under its own CLAUDE.md. A change to KKBP's import needs the user's OK first, even when the spike shows it is needed.
 - Nothing gets installed into Blender's own Python or the user's Blender profile without their OK, and each OK covers that one install. Follow "Installing the extension into a real Blender profile" in `../kkbp-maps/CLAUDE.md`, step by step, with this extension's id.
 - Long runs (decoding or building many Clips, the full test suite) run in the background.
+- Host tests: `../kkbp/importer/.venv/bin/python -I -m pytest tests`. Every contract rule has a test in `tests/host/test_check.py` that fails without it; `tests/bundle_builder.py` writes the bundles they break.
 
 ## Rules the code follows
 

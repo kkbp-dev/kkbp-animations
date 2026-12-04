@@ -2,7 +2,7 @@
 
 How kkbp-animations is meant to work. Terms are defined in [CONTEXT.md](../../CONTEXT.md). Decisions that would be surprising without context are in [docs/adr/](../adr/). What each Game's animation data looks like is in [games.md](games.md), and the order of work is in [roadmap.md](roadmap.md).
 
-Status: designed, KK spike done ([kk-spike.md](kk-spike.md)), no code yet.
+Status: designed, KK spike done ([kk-spike.md](kk-spike.md)), the Clip Bundle contract written ([clip-bundle.md](clip-bundle.md)); no Extractor or Builder yet.
 
 ## Shape
 
@@ -17,7 +17,7 @@ game install ──Extractor──▶ Bundle Folder ─────────�
 ```
 
 - The **Extractor** reads a Game install from disk and never starts the game (ADR 0001, ADR 0003). It decodes the Clips the Source Lists name into the Clip Bundle, and writes one faceless KKBP Export Bundle per Built-in Card. It never imports `bpy`, and runs in its own process, never inside Blender.
-- The **Clip Bundle** is a contract in kkbp-maps' style: JSON Schemas with `additionalProperties: false`, closed sets, a Manifest written last and a `major.minor` Schema Version.
+- The **Clip Bundle** is a contract in kkbp-maps' style: JSON Schemas with `additionalProperties: false`, closed sets, a Manifest written last and a `major.minor` Schema Version ([clip-bundle.md](clip-bundle.md)). It holds each Clip as sampled frames (ADR 0009).
 - The **Builder** has KKBP import the Reference Characters, retargets every Clip onto their Rig with KKBP's public retarget, and writes the assets with catalogs, tags and thumbnails.
 - **Apply** puts a library asset on the selected KKBP character.
 - Planned package layout: `extension/kkbp_animations/` with `extractor/` and `bundle/` (both bpy-free), `builder/`, `apply/`, `ui/`, `jobs/` and `deps/` (standard library only), and `compat/` (the only place that checks Blender's version).
@@ -30,9 +30,9 @@ Numbered so code and reviews can point at them. Each says what holds now.
 
 - **D1 Files only.** Clips are decoded in Python from the game's files, with no SB3Utility, Wine or FBX in between (ADR 0001), and the Reference Characters are written from the files too (ADR 0003). The user picks the game folder and the library folder, nothing else. Developers run the games only to investigate.
 - **D2 Order.** KK first, then KKS, then SVS. The base game's `abdata` first; Sideloader animation mods later; Apply to an H pair of characters after that.
-- **D3 Source Lists.** The Studio List (its animations, its hand poses and its H animations), the maker's poses and story mode's actions: every Clip story mode's `base` and `player` controllers and its personalities' override controllers use, tagged with the action's label where `actiontime` names the state and with the personality for a personality's own Clip ([kk-spike.md](kk-spike.md) 5). Male Clips are included. The Studio List's H animations are NSFW and come only when the Build's NSFW option is on, which it isn't by default.
+- **D3 Source Lists.** The Studio List (its animations, its hand poses and its H animations), the maker's poses and story mode's actions: every Clip story mode's `base` and `player` controllers and its personalities' override controllers use, tagged with the action's label where `actiontime` names the state and with the personality for a personality's own Clip ([kk-spike.md](kk-spike.md) 5). Male Clips are included. The Studio List's H animations are NSFW, and so are the story states the Game's data lists (KK: the lesbian states); they come only when the Build's NSFW option is on, which it isn't by default.
 - **D4 One asset per distinct Clip.** Clips are told apart by their decoded content, not their names (ADR 0006). A Clip in several Source Lists is one asset carrying the tags of all of them; its catalog follows the first in the order Studio List, maker, story mode.
-- **D5 Height Blends** are one asset, fitted to the character on Apply (ADR 0004). A blend by both characters' heights (`height` and `height1`) is a Height Blend with the other character's height fixed at `M`. A Clip in any other blend is an asset of its own, named after its Studio entry plus what the blend parameter means: the H loops' two `motion` patterns, the members of story mode's `Speed` blend. The H controllers' other layers (breast size, the caress touches) are left out.
+- **D5 Height Blends** are one asset, fitted to the character on Apply (ADR 0004). A blend by both characters' heights (`height` and `height1`) is a Height Blend with the other character's height fixed at `M`. A Clip in any other blend is a Variant, an asset of its own, named after its entry plus what the blend parameter means: the H loops' two `motion` patterns, the members of story mode's `Speed` blend. The H controllers' other layers (breast size, the caress touches) are left out.
 - **D6 H Clips** are single-character assets. Each is tagged with its Partners' names: the other characters' Clips in the same H Position and state, from the H scene's own position lists (`h/list/*`'s `AnimationInfo`), rows paired by state name. A three-character position gives two Partners.
 
 ### The libraries
@@ -78,3 +78,4 @@ Numbered so code and reviews can point at them. Each says what holds now.
 - [0006 Clips are identified by their decoded content, not their names](../adr/0006-clips-are-identified-by-their-decoded-content.md)
 - [0007 Bone paths resolve through the skeleton's Transform tree, not the Avatar](../adr/0007-bone-paths-resolve-through-the-skeleton-not-the-avatar.md)
 - [0008 A faceless Reference Character keeps its head skeleton and face mesh](../adr/0008-a-faceless-reference-character-keeps-its-head-and-face-mesh.md)
+- [0009 The Clip Bundle holds sampled frames, not the game's curves](../adr/0009-the-clip-bundle-holds-sampled-frames.md)
