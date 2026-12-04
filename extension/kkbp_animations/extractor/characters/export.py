@@ -25,6 +25,7 @@ from . import roles
 from .glb import ELEMENT_ARRAY_BUFFER, FLOAT, UINT16, UINT32, Glb
 
 SCHEMA_VERSION = "1.3"
+FACE_ROOT = "cf_J_FaceRoot"   # KKBP's face groups are the bones at or below it (BoneRules.BodyGroup)
 
 
 @dataclass
@@ -101,9 +102,8 @@ def add_tree(rig: Rig, store: Store, transform: Ref, parent: int | None, *, loca
     from ..transforms import trs
 
     out = {}
-    face_root = rig.find("cf_J_FaceRoot")
 
-    def walk(t: Ref, parent: int | None):
+    def walk(t: Ref, parent: int | None, under: bool):
         tree = store.tree(t)
         name = name_of(store, t)
         if skip(name):
@@ -114,19 +114,26 @@ def add_tree(rig: Rig, store: Store, transform: Ref, parent: int | None, *, loca
             p = [tree["m_LocalPosition"][c] for c in "xyz"]
             q = [tree["m_LocalRotation"][c] for c in "xyzw"]
             s = [tree["m_LocalScale"][c] for c in "xyz"]
-        under = face_root is not None and parent is not None and rig.is_below(parent, face_root)
-        g = group(name, under or name == "cf_J_FaceRoot") if group else "helper"
+        under = under or name == FACE_ROOT
+        g = group(name, under) if group else "helper"
         i = rig.add(name, parent, trs(p, q, s), g, roles.ROLES.get(name))
         out.setdefault(name, i)
         for c in tree["m_Children"]:
-            walk(store.resolve(t, c), i)
+            walk(store.resolve(t, c), i, under)
 
+    start_under = parent is not None and any(rig.bones[a].name == FACE_ROOT for a in _ancestors(rig, parent))
     if include_self:
-        walk(transform, parent)
+        walk(transform, parent, start_under)
     else:
         for c in store.tree(transform)["m_Children"]:
-            walk(store.resolve(transform, c), parent)
+            walk(store.resolve(transform, c), parent, start_under)
     return out
+
+
+def _ancestors(rig: Rig, i: int | None):
+    while i is not None:
+        yield i
+        i = rig.bones[i].parent
 
 
 @dataclass

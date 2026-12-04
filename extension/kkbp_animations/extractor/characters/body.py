@@ -17,7 +17,7 @@ from ..reader import Reader
 from ..skeleton import component, game_object, read_skeleton
 from ..unity import Ref, Store
 from . import roles, shape, skin
-from .export import ExportBundle, Mesh, Pass, Rig, add_tree, mesh_from
+from .export import FACE_ROOT, ExportBundle, Mesh, Pass, Rig, _ancestors, add_tree, mesh_from
 from .lists import text_bytes
 
 
@@ -163,8 +163,8 @@ def settle_groups(rig: Rig, meshes: list[Mesh]):
         while i is not None and i not in needed:
             needed.add(i)
             i = rig.bones[i].parent
-    face_root = rig.find("cf_J_FaceRoot")
     for i in needed:
         b = rig.bones[i]
         if b.group == "helper":
-            b.group = "face" if face_root is not None and rig.is_below(i, face_root) else "deform"
+            below = any(rig.bones[a].name == FACE_ROOT for a in _ancestors(rig, i))
+            b.group = "face" if below else "deform"
