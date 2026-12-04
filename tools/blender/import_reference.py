@@ -23,14 +23,11 @@ pillow = importlib.import_module(f"{MODULE}.pillow")
 if not pillow.available():
     pillow.use_wheel(wheel)
     pillow.install_from_manifest()
-kkbp = importlib.import_module(MODULE)
-steps = importlib.import_module(f"{MODULE}.pipeline.steps")
-registry = importlib.import_module(f"{MODULE}.pipeline.hooks")
-hooks = [h.name for h in registry.builtin_in_order(steps.BUILTIN_HOOKS)]
+kkbp = importlib.import_module(MODULE)   # its public API is kkbp.api; Pillow's setup above is the test's
 out = {"blender": bpy.app.version_string, "characters": []}
 for n, bundle in enumerate(bundles):
     try:
-        r = kkbp.api.import_bundle(bundle, hooks=hooks)
+        r = kkbp.api.import_bundle(bundle)   # the built-in Hooks; a fresh profile has no user Hooks
         item = {"bundle": bundle, "ok": r.ok, "failed_step": r.failed_step, "error": str(r.error) if r.error else None,
                 "steps": {s.name: s.status for s in r.steps},
                 "hooks": {h.name: [h.status, getattr(h, "reason", None)] for h in r.hooks},
