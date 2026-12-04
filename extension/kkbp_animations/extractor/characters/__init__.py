@@ -1,5 +1,6 @@
 """The Reference Characters (ADR 0003, D10): faceless KKBP Export Bundles written from the Built-in
-Cards and the user's game files, body first (body.py), then hair and clothes (outfit.py).
+Cards and the user's game files, body first (body.py), then hair and clothes (outfit.py): the card's first outfit for SFW
+assets and its second for NSFW ones.
 
     characters = writer()                     # the extension's Built-in Cards for the Game
     entries, files = characters(install, bundle_folder / "characters", log)
@@ -27,7 +28,7 @@ def writer(cards: dict[str, Path] | None = None):
         from ..reader import Reader
         from .body import CharacterError, build_body, settle_groups
         from .lists import read_lists
-        from .outfit import add_outfit
+        from .outfit import add_outfits
 
         paths = cards or builtin_cards(install.game.characters.cards)
         reader = Reader(install, cabs=cab_index([install.asset("chara")]))
@@ -43,7 +44,7 @@ def writer(cards: dict[str, Path] | None = None):
                 log(f"writing the {sex} Reference Character from {paths[sex].name}")
                 name = f"Reference {sex}"
                 bundle, parts = build_body(install, reader, card, items, name)
-                add_outfit(install, reader, card, items, bundle, parts)
+                add_outfits(install, reader, card, items, bundle, parts)
                 settle_groups(bundle.rig, [m for p in bundle.passes for m in p.meshes])
                 bundle.write(Path(folder) / sex, card.png)
                 out.append({"sex": sex, "card_sha256": card.sha256, "schema_version": "1.3"})

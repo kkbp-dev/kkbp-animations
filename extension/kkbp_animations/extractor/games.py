@@ -46,6 +46,9 @@ class CharacterData:
     hair_categories: tuple[int, ...] = ()    # back, front, side, extension, in the card's order
     hair_parent: str = ""                 # the head bone the hair sits under
     clothes_categories: tuple[int, ...] = ()  # top, bottom, bra, shorts, gloves, pantyhose, socks, shoes
+    # The card's outfit slots the Reference Characters wear: SFW assets are shown in the first, NSFW
+    # ones in the second (D10).
+    outfits: tuple[int, ...] = (0, 1)
     # A composite school top (its list item is a placeholder): its Kind to the lists of its three
     # sub-parts, which the card's subPartsId picks from.
     top_sub_parts: dict = field(default_factory=dict)

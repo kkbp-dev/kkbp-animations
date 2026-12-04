@@ -236,7 +236,7 @@ class ExportBundle:
             "game": self.game, "schema_version": SCHEMA_VERSION, "exporter": {"name": f"{NAME} Extractor", "version": VERSION},
             "exported_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "character_name": self.name, "card": "card.png" if card_png is not None else None,
-            "options": {"all_outfits": False, "all_variations": False, "physics": False, "enabled_shape_keys": False,
+            "options": {"all_outfits": sum(p.kind == "outfit" for p in self.passes) > 1, "all_variations": False, "physics": False, "enabled_shape_keys": False,
                         "current_pose": False},
             "passes": passes}, compact=False)
 

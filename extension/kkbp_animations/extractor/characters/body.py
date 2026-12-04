@@ -1,7 +1,8 @@
 """A faceless Reference Character's body (ADR 0003, ADR 0008): the body skeleton shaped by the card,
 the head skeleton under it, the body mesh and the face mesh with no face (a blank skin material).
 
-Hair and clothes go in Outfit Pass 00 (outfit.py), as KKBP's exporter puts them.
+Hair and clothes go in Outfit Passes, one per outfit the character wears (outfit.py), as KKBP's
+exporter puts them.
 """
 
 from __future__ import annotations

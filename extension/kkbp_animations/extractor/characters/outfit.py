@@ -1,9 +1,10 @@
-"""Hair and clothes: Outfit Pass 00 (D10: body first, then hair, then clothes), as KKBP's exporter
-puts both in an Outfit's Pass.
+"""Hair and clothes: an Outfit Pass per outfit the Reference Character wears (D10: body first, then hair,
+then clothes), as KKBP's exporter puts both in each Outfit's Pass. Outfit 00 is the card's first outfit,
+which SFW assets are shown in; Outfit 01 its second, which NSFW assets are shown in.
 
 - Hair: each of the card's hair parts is its list item's prefab, under the head bone the game hangs
   hair from; its bones come along (group `hair`) and its meshes are skinned to them.
-- Clothes: the card's first outfit (coordinate 0), each worn item's prefab skinned to the body's bones
+- Clothes: each worn item's prefab skinned to the body's bones
   by name, as the game does. A composite school top is its sub-parts (games.py). The outer shoes are
   worn, as in the maker. The top's body mask hides the skin under it (`body_textures`).
 - Colours: skin.py; every material gets its main texture with light and dark variants (ADR 0010).
@@ -26,11 +27,21 @@ MAX_TEXTURE = 1024
 DUMMY = "p_dummy"
 
 
-def add_outfit(install, reader, card, items, bundle, parts):
+def add_outfits(install, reader, card, items, bundle, parts):
+    """An Outfit Pass for each of the card's outfits the Game's data names (the SFW one, then the one
+    NSFW assets are shown in, D10); an outfit slot the card leaves without clothes gives no Pass."""
+    hair_roots: dict[str, int] = {}
+    for coordinate in install.game.characters.outfits:
+        if coordinate < len(card.coordinates):
+            add_outfit(install, reader, card, items, bundle, parts, coordinate, hair_roots)
+
+
+def add_outfit(install, reader, card, items, bundle, parts, coordinate, hair_roots):
     g = install.game.characters
     rig = bundle.rig
-    outfit = Pass("outfit", 0)
+    outfit = Pass("outfit", coordinate)
     head_parent = rig.find(g.hair_parent, below=parts["head_root"])
+    wears = False
     for cat, part in zip(g.hair_categories, card.hair["parts"]):
         row = items.get(cat, {}).get(int(part["id"]))
         if row is None:
@@ -40,8 +51,8 @@ def add_outfit(install, reader, card, items, bundle, parts):
         colors = {"_Color": part["baseColor"], "_Color2": part["startColor"], "_Color3": part["endColor"],
                   "_LineColor": part.get("outlineColor", [0, 0, 0, 1])}
         _prefab(reader, row, bundle, outfit, rig, head_parent, "hair", colors,
-                [part["baseColor"], part["startColor"], part["endColor"]], None)
-    clothes = card.coordinates[0]["clothes"]
+                [part["baseColor"], part["startColor"], part["endColor"]], None, hair_roots)
+    clothes = card.coordinates[coordinate]["clothes"]
     worn = list(zip(g.clothes_categories, clothes["parts"]))
     shoes = clothes["parts"][len(g.clothes_categories)] if len(clothes["parts"]) > len(g.clothes_categories) else None
     if shoes is not None and int(shoes["id"]) != 0:
@@ -60,7 +71,8 @@ def add_outfit(install, reader, card, items, bundle, parts):
             if r["MainData"] == DUMMY:
                 continue
             _prefab(reader, r, bundle, outfit, rig, parts["root"], "accessory",
-                    {"_Color": colors[0], "_Color2": colors[1], "_Color3": colors[2]}, colors, r)
+                    {"_Color": colors[0], "_Color2": colors[1], "_Color3": colors[2]}, colors, r, hair_roots)
+            wears = True
             if index == 0 and r.get("OverBodyMask", "0") not in ("0", ""):
                 mask = _texture(reader, r.get("OverBodyMaskAB"), r["OverBodyMask"])
                 if mask is not None:
@@ -68,18 +80,22 @@ def add_outfit(install, reader, card, items, bundle, parts):
                                                  "texture": {"role": "alpha_mask", "raw": "_AlphaMask",
                                                              "file": bundle.texture(mask), "offset": [0.0, 0.0],
                                                              "scale": [1.0, 1.0]}})
-    if outfit.meshes:
+    if wears:
         bundle.passes.append(outfit)
 
 
-def _prefab(reader, row, bundle, outfit, rig, parent, group, color_values, colors, list_row):
+def _prefab(reader, row, bundle, outfit, rig, parent, group, color_values, colors, list_row, hair_roots):
     store = reader.store(row["MainAB"])
     root = game_object(store, row["MainData"])
     root_t = component(store, root, "Transform")
     own, prefab_root = {}, None
     if group == "hair":   # clothes bring no bones of their own: the game skins them to the body's
-        own = add_tree(rig, store, root_t, parent, group=lambda name, under: group, skip=lambda name: False)
-        prefab_root = own[name_of(store, root_t)]
+        if row["MainData"] in hair_roots:   # the same hair in every outfit: its bones are added once
+            prefab_root = hair_roots[row["MainData"]]
+            own = {rig.bones[i].name: i for i in range(len(rig.bones)) if rig.is_below(i, prefab_root)}
+        else:
+            own = add_tree(rig, store, root_t, parent, group=lambda name, under: group, skip=lambda name: False)
+            prefab_root = hair_roots[row["MainData"]] = own[name_of(store, root_t)]
     for go, renderer, skinned in _renderers(store, root, install_alternates(reader)):
         if not skinned and store.tree(go)["m_Name"] not in own:
             continue   # a rigid clothes part: none in the base game's lists as far as measured
