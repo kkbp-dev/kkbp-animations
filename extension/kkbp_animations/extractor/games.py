@@ -29,6 +29,26 @@ class Columns:
 
 
 @dataclass(frozen=True)
+class CharacterData:
+    """Where a Game keeps what the Reference Characters are made from (ADR 0003, 0008)."""
+    cards: str = ""                       # the Built-in Cards' folder in the extension's cards/
+    body_bundle: str = ""                 # the body skeletons, body prefabs and shape keys
+    body_prefabs: tuple[tuple[str, str], ...] = ()   # sex -> body prefab
+    body_mesh: str = ""
+    head_skeleton: str = ""
+    head_parent: str = ""                 # the body bone the head skeleton sits under, at identity
+    face_mesh: str = ""
+    shape_keys: str = ""                  # TextAsset in body_bundle
+    shape_list_bundle: str = ""
+    shape_categories: str = ""            # TextAsset in shape_list_bundle
+    item_lists: str = ""                  # folder of the character item lists
+    head_category: int = 0
+    hair_categories: tuple[int, ...] = ()    # back, front, side, extension, in the card's order
+    hair_parent: str = ""                 # the head bone the hair sits under
+    clothes_categories: tuple[int, ...] = ()  # top, bottom, bra, shorts, gloves, pantyhose, socks, shoes
+
+
+@dataclass(frozen=True)
 class Game:
     id: str
     data_folder: str                  # the player's <Name>_Data folder, which marks an install
@@ -85,6 +105,8 @@ class Game:
     story_controllers: tuple[tuple[str, str], ...] = ()   # shared controller name to its Clips' sex
     story_nsfw_states: frozenset = frozenset()
 
+    characters: CharacterData = CharacterData()
+
 
 KK_ANIME = Columns((("no", "管理番号", 0), ("group", "大きい項目", 0), ("category", "中間項目", 0),
                     ("name", "表示名", 0), ("bundle", "バンドルパス", 0), ("controller", "ファイル名", 0),
@@ -132,6 +154,23 @@ KK = Game(
     # The lesbian states. Lesbian3 and Lesbian3_sub blend by both characters' heights (kk-spike.md 5);
     # tests/game checks every state that does is listed here.
     story_nsfw_states=frozenset({"Lesbian", "Lesbian_sub", "Lesbian2", "Lesbian2_sub", "Lesbian3", "Lesbian3_sub"}),
+    characters=CharacterData(
+        cards="KK",
+        body_bundle="chara/oo_base.unity3d",
+        body_prefabs=(("female", "p_cf_body_00"), ("male", "p_cm_body_00")),
+        body_mesh="o_body_a",
+        head_skeleton="p_cf_head_bone",
+        head_parent="cf_s_head",
+        face_mesh="cf_O_face",
+        shape_keys="cf_anmShapeBody",
+        shape_list_bundle="list/customshape.unity3d",
+        shape_categories="cf_custombody",
+        item_lists="list/characustom",
+        head_category=100,
+        hair_categories=(101, 102, 103, 104),
+        hair_parent="cf_J_FaceUp_ty",
+        clothes_categories=(105, 106, 107, 108, 109, 110, 111, 112),
+    ),
 )
 
 KKS = Game(id="KKS", data_folder="KoikatsuSunshine_Data")
