@@ -11,7 +11,7 @@ One supported Illusion title, identified by a fixed id: `KK`, `KKS` or `SVS`; th
 _Avoid_: title, game name
 
 **Clip**:
-One animation as the game stores it: a Unity AnimationClip on the game's body skeleton.
+One animation as the game stores it: a Unity AnimationClip on the game's body skeleton. Two Clips are the same Clip when they move the same, whatever their names.
 _Avoid_: motion, anime, animation file
 
 **Source List**:
@@ -22,8 +22,12 @@ _Avoid_: catalog, index
 The Source List a Game's Studio uses to offer its Clips, giving each one a group, a category and a display name.
 _Avoid_: anime list, info table
 
+**H Position**:
+One H act as the game lists it, such as missionary: a Clip for each character taking part, two or three, in each of its states (idle, weak loop, strong loop and so on).
+_Avoid_: H pair, H scene, position pair
+
 **Partner**:
-The other character's Clip in an H pair: the male Clip that plays with a female Clip, or the reverse.
+Another character's Clip in the same H Position and state: the male Clip that plays with a female Clip, or the reverse. A three-character H Position gives a Clip two Partners.
 _Avoid_: pair clip, counterpart
 
 **Height Blend**:
