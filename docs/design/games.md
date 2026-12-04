@@ -1,18 +1,19 @@
 # What each Game's animation data looks like
 
-Facts read from the developer's own install, to design against. Paths are under the Game's `abdata/`. Anything marked _spike_ is still to be confirmed in Phase 1.
+Facts read from the developer's own install, to design against. Paths are under the Game's `abdata/`. The KK spike's evidence for each is in [kk-spike.md](kk-spike.md).
 
 ## KK
 
 ### The skeleton
 
-- `chara/oo_base.unity3d` holds the body skeleton `p_cf_body_bone`, its Avatar `cf_body_00Avatar`, the female body `p_cf_body_00`, the male body `p_cm_body_00` and the head skeleton `p_cf_head_bone`. Whether male bodies use `p_cf_body_bone` unchanged: _spike_.
+- `chara/oo_base.unity3d` holds the body skeleton `p_cf_body_bone`, its Avatar `cf_body_00Avatar`, the female body `p_cf_body_00`, the male body `p_cm_body_00` and the head skeleton `p_cf_head_bone`. Male bodies use `p_cf_body_bone` unchanged; male proportions come from the card's shape values through the same shape tables (`cf_anmShapeBody`, `cf_custombody`). The low-poly `p_cf_body_bone_low` (story mode's crowds) has extra `cf_dd_*` nodes.
 - The SB3Utility harness exports Clips on `p_cf_body_bone`: 580 bones, which KKBP's Import Animation reads.
 
 ### Clips
 
 - Every Clip read so far is a Generic Mecanim clip: not legacy, not compressed, 30 fps. Its curves are in the muscle clip's streamed, dense and constant parts; the plain rotation and position curve lists are empty.
-- Curves are bound to Transforms (`typeID` 4) by a hash of the bone's path, with attribute 1, 2 or 3 for position, rotation or scale. The Avatar and the skeleton give the paths to hash.
+- Curves are bound to Transforms (`typeID` 4) by the CRC32 of the bone's path below `p_cf_body_bone`, with attribute 1, 2 or 3 for position, rotation or scale. The skeleton's Transform tree gives the paths to hash; the Avatar's table lacks the 17 `cf_pv_*` IK pivots, which Clips animate (ADR 0007).
+- Every one of the 20,305 Clips under `studio/anime/`, `custom/`, `h/anim/` and `action/` decodes: none is legacy or compressed, all but 17 are 30 fps. Some forearm and hand curves scale unevenly.
 - A typical Studio Clip binds 321 bones (963 bindings); a maker pose binds 343.
 
 ### The Studio List
@@ -21,7 +22,7 @@ Facts read from the developer's own install, to design against. Paths are under 
   - `AnimeGroup_*`: group number and name.
   - `AnimeCategory_<group>_*`: category number and name.
   - `Anime_<group>_<category>_*`: number, group, category, display name, bundle path, Animator Controller and state name, such as `歩く1`, `studio/anime/00.unity3d`, `walk_run`, `f_aruki_00_00_01`.
-  - `HAnime_*`: the H animations. Each row names two bundle and controller pairs, a state name and the game's breast and hand settings for it. Each row is for one sex; how a female row and a male row pair up into Partners: _spike_.
+  - `HAnime_<bundle>_<group>_<no>`: the H animations, one list per H Position and sex, one row per state. A row names a base controller and a position controller (or only one controller), a state name and the game's breast, motion-pattern and IK settings for it. Studio plays the position controller over the base, replacing base Clips by name. The female list (group 2 or 4) and the male list (3 or 5) with the same `<no>` hold one H Position's Partners, state for state; the three-character groups (13 multiple girls, 16 darkness) and lesbian (9) pair by controller name. The H scene's own lists, `h/list/*.unity3d`'s `AnimationInfo_NN`, name each H Position's controllers in one row and agree with all 71 two-character pairs.
   - `HandAnime_*`: the hand poses, as a hand controller (`cf_hand_L_00` and its right-hand twin in `studio/base/00.unity3d`) and a state such as `goo` or `scissors`.
 - The Clips themselves are in `studio/anime/*.unity3d` (14 bundles, 840 Clips, 168 MB) and, for H, in `h/anim/{female,male,parts}/` (963 MB).
 - Groups and their entries in the developer's install:
@@ -42,7 +43,8 @@ Facts read from the developer's own install, to design against. Paths are under 
 
 - A Studio entry such as `f_eat_00_00` is an Animator Controller state whose 1D blend tree mixes `f_eat_00_00_S`, `_M` and `_L` by the parameter `height`, at thresholds 0, 0.5 and 1 (ADR 0004).
 - `studio/anime/` has 62 such sets (sitting, eating, lying beside someone) and 11 Clips that exist only as `_M`.
-- What other blend trees blend by, such as the H Clips' speed or strength: _spike_.
+- H controllers blend on their base layer by `height` and, in the loops, by `motion`: two patterns `…1` and `…2`, Studio's pattern slider. Other layers blend by `Breast` (breast size, 3 or 5 steps) and, in caress, by 2D touch positions. `speed` and `speedHand` set playback speed only.
+- Story mode's `base` also blends by `Speed` (walk to run) and, in the lesbian states, by `height1`, the other character's height, as a two-height blend of nine Clips (`SS_` to `LL_`).
 
 ### The maker's poses
 
@@ -50,7 +52,10 @@ Facts read from the developer's own install, to design against. Paths are under 
 
 ### Story mode
 
-- `action/` (64 bundles, 378 MB): `animator/`, `playeraction/`, `mobchara/`, `fixchara/`, `list/` and others. Which lists name which Clips: _spike_.
+- `action/` (64 bundles, 378 MB): `animator/`, `playeraction/`, `mobchara/`, `fixchara/`, `list/` and others.
+- `action/animator/NN.unity3d` holds the female controller `base` (147 states, 320 Clips), the protagonist's `player` (15 states) and one override controller per personality (`c-10` to `c38`), each swapping up to 11 of `base`'s Clips. `action/list/chara/NN.unity3d` names each personality's override controller.
+- `action/actioncontrol/00.unity3d`'s `actiontime_00` lists 176 actions with a Japanese label and the `base` state each plays; it names 78 states, and the rest follow them by transition.
+- Story Clips are copies of their own: of 275 names shared with Studio or the maker, 18 hold the same bytes and 43 move differently (ADR 0006).
 
 ## KKS
 
