@@ -108,8 +108,13 @@ def summary(path: Path, counts_only: bool) -> dict:
     for c in manifest["characters"]:
         skel = json.loads((path / "characters" / c["sex"] / "skeleton.json").read_text(encoding="utf-8"))
         mats = json.loads((path / "characters" / c["sex"] / "materials.json").read_text(encoding="utf-8"))
+        manifest_c = json.loads((path / "characters" / c["sex"] / "manifest.json").read_text(encoding="utf-8"))
+        outfits = {}
+        for p in manifest_c["passes"]:
+            data = json.loads((path / "characters" / c["sex"] / p["data"]).read_text(encoding="utf-8"))
+            outfits["body" if p["outfit"] is None else f"outfit {p['outfit']:02d}"] = len(data["meshes"])
         out[f"character_{c['sex']}"] = {"bones": len(skel["bones"]), "groups": dict(sorted(Counter(b["group"] for b in skel["bones"]).items())),
-                                        "materials": sorted(m["id"] for m in mats["materials"])}
+                                        "materials": sorted(m["id"] for m in mats["materials"]), "meshes": outfits}
     if counts_only:
         return out
     out["clips"] = {c["id"]: {"name": c["name"], "sex": c["sex"], "frames": c["frames"], "loop": c["loop"],

@@ -60,6 +60,7 @@ def main(argv: list[str]) -> int:
             ok = c.get("ok") and not c.get("exception")
             failed |= not ok
             print(f"{build} {Path(c['bundle']).name}: {'imported' if ok else 'FAILED'}, rig {c.get('rig_bones')} bones, "
+                  f"{c.get('outfits')} outfits, "
                   f"warnings {c.get('warnings')}, hooks {({k: v[0] for k, v in c.get('hooks', {}).items()})}")
             if not ok:
                 print(c.get("error") or c.get("exception"))

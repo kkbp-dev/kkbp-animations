@@ -17,18 +17,34 @@
    "materials": [
     "cf_m_body",
     "cf_m_bot_skirt01",
+    "cf_m_bot_skirt01_2",
     "cf_m_bra_01",
+    "cf_m_bra_01_2",
     "cf_m_emblem",
+    "cf_m_emblem_2",
     "cf_m_face_00",
     "cf_m_hair_b_08_00",
+    "cf_m_hair_b_08_00_2",
     "cf_m_hair_f_14_00_i",
+    "cf_m_hair_f_14_00_i_2",
     "cf_m_shoes_roafer01",
+    "cf_m_shoes_roafer01_2",
     "cf_m_shorts_01",
+    "cf_m_shorts_01_2",
     "cf_m_socks_high01",
+    "cf_m_socks_high01_2",
     "cf_m_top_deco01",
+    "cf_m_top_deco01_2",
     "cf_m_top_inner01",
-    "cf_m_top_jacket06"
-   ]
+    "cf_m_top_inner01_2",
+    "cf_m_top_jacket06",
+    "cf_m_top_jacket06_2"
+   ],
+   "meshes": {
+    "body": 2,
+    "outfit 00": 11,
+    "outfit 01": 11
+   }
   },
   "character_male": {
    "bones": 663,
@@ -46,15 +62,27 @@
    },
    "materials": [
     "cf_m_bot_pants03",
+    "cf_m_bot_pants03_2",
     "cf_m_emblem",
+    "cf_m_emblem_2",
     "cf_m_face_00",
     "cf_m_hair_b_33_00",
+    "cf_m_hair_b_33_00_2",
     "cf_m_hair_f_05_00",
+    "cf_m_hair_f_05_00_2",
     "cf_m_shoes_roafer01",
+    "cf_m_shoes_roafer01_2",
     "cf_m_socks_high02",
+    "cf_m_socks_high02_2",
     "cm_m_body",
-    "cm_m_top_jacket01"
-   ]
+    "cm_m_top_jacket01",
+    "cm_m_top_jacket01_2"
+   ],
+   "meshes": {
+    "body": 2,
+    "outfit 00": 7,
+    "outfit 01": 7
+   }
   },
   "characters": [
    {

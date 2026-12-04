@@ -34,6 +34,7 @@ for n, bundle in enumerate(bundles):
                 "warnings": list(r.warnings)}
         ch = kkbp.api.Character(r.character_key)
         item["rig_bones"] = len(ch.rig.data.bones) if ch.rig else 0
+        item["outfits"] = len(ch.outfits)
         for o in ch.parts():
             o.location.x += 1.2 * n
         if ch.rig:
