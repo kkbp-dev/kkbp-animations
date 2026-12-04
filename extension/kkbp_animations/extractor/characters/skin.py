@@ -3,7 +3,8 @@
 
 - Skin: the card's main and sub skin colours mixed half and half, which is how the game's composited
   body texture averages out (measured on KKBP's KK Golden Sample, within 1%).
-- Clothes: each item's colour mask picks the card's three colours over the item's own texture.
+- Clothes: each item's colour mask paints the card's three colours over the item's own texture, one
+  over the other in mask order.
 - Light is the colour itself; dark is the colour times the material's `_ShadowColor`, as the toon
   shaders darken a shadowed side (within about 10% of the game's bakes for skin and plain clothes).
 """
@@ -37,7 +38,9 @@ def light_dark(main: np.ndarray, shadow) -> tuple[np.ndarray, np.ndarray]:
 
 
 def colored(texture: np.ndarray | None, mask: np.ndarray | None, colors: list) -> np.ndarray:
-    """An item's main texture with its colour mask's red, green and blue picking the three colours."""
+    """An item's main texture coloured by its colour mask: red paints the first colour, green the second
+    over it and blue the third over that, each as strongly as its channel (ADR 0010). Where channels
+    overlap the later colour wins, so overlapping channels of one colour never darken it."""
     if texture is None:
         size = mask.shape[:2] if mask is not None else (FLAT, FLAT)
         texture = np.full(size + (4,), 255, dtype=np.uint8)
@@ -51,7 +54,7 @@ def colored(texture: np.ndarray | None, mask: np.ndarray | None, colors: list) -
         m = mask.astype(np.float64)[..., :3] / 255
         tint = np.ones(tex.shape[:2] + (3,))
         for c in range(3):
-            tint += m[..., c:c + 1] * (rgba(colors[c])[:3] - 1.0)
+            tint = tint * (1 - m[..., c:c + 1]) + rgba(colors[c])[:3] * m[..., c:c + 1]
     out = tex.copy()
     out[..., :3] *= np.clip(tint, 0, 1)
     return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)

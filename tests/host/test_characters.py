@@ -39,6 +39,20 @@ def test_a_colour_mask_picks_the_colours():
     assert out[0, 0, :3].tolist() == [255, 0, 0] and out[0, 1, :3].tolist() == [0, 0, 255]
 
 
+def test_overlapping_channels_of_one_colour_dont_darken_it():
+    tex = np.full((1, 1, 4), 255, dtype=np.uint8)
+    mask = np.array([[[255, 255, 0, 255]]], dtype=np.uint8)
+    pink = [0.937, 0.318, 0.596, 1]
+    out = skin.colored(tex, mask, [pink, pink, pink])
+    assert out[0, 0, :3].tolist() == [239, 81, 152]
+
+
+def test_the_later_channel_wins_where_they_overlap():
+    tex = np.full((1, 1, 4), 255, dtype=np.uint8)
+    mask = np.array([[[255, 255, 0, 255]]], dtype=np.uint8)
+    assert skin.colored(tex, mask, [[1, 0, 0, 1], [0, 0, 1, 1], [0, 1, 0, 1]])[0, 0, :3].tolist() == [0, 0, 255]
+
+
 def test_glb_layout():
     g = Glb()
     g.vec([[0, 0, 0], [1, 2, 3]], 3, bounds=True)
