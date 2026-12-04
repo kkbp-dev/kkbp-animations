@@ -79,3 +79,4 @@ Numbered so code and reviews can point at them. Each says what holds now.
 - [0007 Bone paths resolve through the skeleton's Transform tree, not the Avatar](../adr/0007-bone-paths-resolve-through-the-skeleton-not-the-avatar.md)
 - [0008 A faceless Reference Character keeps its head skeleton and face mesh](../adr/0008-a-faceless-reference-character-keeps-its-head-and-face-mesh.md)
 - [0009 The Clip Bundle holds sampled frames, not the game's curves](../adr/0009-the-clip-bundle-holds-sampled-frames.md)
+- [0010 The Reference Characters take flat colours, and their light and dark textures are made, not baked](../adr/0010-reference-characters-take-flat-colours-and-made-light-dark.md)

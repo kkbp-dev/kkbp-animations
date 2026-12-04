@@ -23,7 +23,10 @@ Facts read from the developer's own install, to design against. Paths are under 
   - `AnimeCategory_<group>_*`: category number and name.
   - `Anime_<group>_<category>_*`: number, group, category, display name, bundle path, Animator Controller and state name, such as `歩く1`, `studio/anime/00.unity3d`, `walk_run`, `f_aruki_00_00_01`.
   - `HAnime_<bundle>_<group>_<no>`: the H animations, one list per H Position and sex, one row per state. A row names a base controller and a position controller (or only one controller), a state name and the game's breast, motion-pattern and IK settings for it. Studio plays the position controller over the base, replacing base Clips by name. The female list (group 2 or 4) and the male list (3 or 5) with the same `<no>` hold one H Position's Partners, state for state; the three-character groups (13 multiple girls, 16 darkness) and lesbian (9) pair by controller name. The H scene's own lists, `h/list/*.unity3d`'s `AnimationInfo_NN`, name each H Position's controllers in one row and agree with all 71 two-character pairs.
-  - `HandAnime_*`: the hand poses, as a hand controller (`cf_hand_L_00` and its right-hand twin in `studio/base/00.unity3d`) and a state such as `goo` or `scissors`.
+  - `HandAnime_*`: the hand poses, as a hand controller (`cf_hand_L_00` and its right-hand twin in `studio/base/00.unity3d`) and a state such as `goo` or `scissors`. The list's first number is the hand (0 left, 1 right) and its display names are empty. A hand pose's Clip binds paths below the hand, not below `p_cf_body_bone`: Studio plays it on the hand.
+  - The Studio List has no sex column: male Clips are in Character › 男 and Battle's male sets, and Summer › Action mixes both, telling them apart only by the Clip's `m_` prefix.
+  - A row's "category" (中間項目) is, for `HAnime` lists, the H Position's number; `AnimeCategory_<bundle>_<group>` names a group's categories, its group only in its own name.
+  - The pre-wait position (前待機, list 111) lists the Idle state of four sub-positions, all named `Idle`, each from another position controller; its fifth male row names a base controller (`khh_f_base`) its bundle doesn't hold.
 - The Clips themselves are in `studio/anime/*.unity3d` (14 bundles, 840 Clips, 168 MB) and, for H, in `h/anim/{female,male,parts}/` (963 MB).
 - Groups and their entries in the developer's install:
 
@@ -43,17 +46,17 @@ Facts read from the developer's own install, to design against. Paths are under 
 
 - A Studio entry such as `f_eat_00_00` is an Animator Controller state whose 1D blend tree mixes `f_eat_00_00_S`, `_M` and `_L` by the parameter `height`, at thresholds 0, 0.5 and 1 (ADR 0004).
 - `studio/anime/` has 62 such sets (sitting, eating, lying beside someone) and 11 Clips that exist only as `_M`.
-- H controllers blend on their base layer by `height` and, in the loops, by `motion`: two patterns `…1` and `…2`, Studio's pattern slider. Other layers blend by `Breast` (breast size, 3 or 5 steps) and, in caress, by 2D touch positions. `speed` and `speedHand` set playback speed only.
+- H controllers blend on their base layer by `height` and, in the loops, by `motion` (`motion1` for the lesbian positions' second girl): two patterns `…1` and `…2`, Studio's pattern slider. In this Unity version a blend node names its parameter by the parameter's name hash, not by an index. Other layers blend by `Breast` (breast size, 3 or 5 steps) and, in caress, by 2D touch positions. `speed` and `speedHand` set playback speed only.
 - Story mode's `base` also blends by `Speed` (walk to run) and, in the lesbian states, by `height1`, the other character's height, as a two-height blend of nine Clips (`SS_` to `LL_`).
 
 ### The maker's poses
 
-- `custom/custompose.unity3d`: 59 Clips under one controller, `custom_pose`. Their list is in `custom/customscenelist.unity3d`. The default female pose, 0 "基本", is `Stand_D_00`.
+- `custom/custompose.unity3d` (and `custompose_14` to `_17` from the DLC): Clips under one controller, `custom_pose`. Their lists, one `cus_pose` per DLC with no header row, are in `custom/customscenelist.unity3d`: number, bundle, controller, name, state; 61 rows. The default female pose, 0 "基本", is `Stand_D_00`.
 
 ### Story mode
 
 - `action/` (64 bundles, 378 MB): `animator/`, `playeraction/`, `mobchara/`, `fixchara/`, `list/` and others.
-- `action/animator/NN.unity3d` holds the female controller `base` (147 states, 320 Clips), the protagonist's `player` (15 states) and one override controller per personality (`c-10` to `c38`), each swapping up to 11 of `base`'s Clips. `action/list/chara/NN.unity3d` names each personality's override controller.
+- `action/animator/NN.unity3d` holds the female controller `base` (147 states, 320 Clips), the protagonist's `player` (15 states) and one override controller per personality (`c-10` to `c38`), each swapping up to 11 of `base`'s Clips. The DLC bundles (14 to 50) carry a copy of `base` of their own beside their personalities' override controllers; their Clips are byte for byte `00`'s. `action/list/chara/NN.unity3d` names each personality's override controller. Six states are lesbian (`Lesbian`, `Lesbian2`, `Lesbian3` and their `_sub`); only `Lesbian3` and `Lesbian3_sub` blend by both heights.
 - `action/actioncontrol/00.unity3d`'s `actiontime_00` lists 176 actions with a Japanese label and the `base` state each plays; it names 78 states, and the rest follow them by transition.
 - Story Clips are copies of their own: of 275 names shared with Studio or the maker, 18 hold the same bytes and 43 move differently (ADR 0006).
 
