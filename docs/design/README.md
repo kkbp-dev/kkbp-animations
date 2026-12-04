@@ -2,7 +2,7 @@
 
 How kkbp-animations is meant to work. Terms are defined in [CONTEXT.md](../../CONTEXT.md). Decisions that would be surprising without context are in [docs/adr/](../adr/). What each Game's animation data looks like is in [games.md](games.md), and the order of work is in [roadmap.md](roadmap.md).
 
-Status: designed, no code yet.
+Status: designed, KK spike done ([kk-spike.md](kk-spike.md)), no code yet.
 
 ## Shape
 
@@ -30,10 +30,10 @@ Numbered so code and reviews can point at them. Each says what holds now.
 
 - **D1 Files only.** Clips are decoded in Python from the game's files, with no SB3Utility, Wine or FBX in between (ADR 0001), and the Reference Characters are written from the files too (ADR 0003). The user picks the game folder and the library folder, nothing else. Developers run the games only to investigate.
 - **D2 Order.** KK first, then KKS, then SVS. The base game's `abdata` first; Sideloader animation mods later; Apply to an H pair of characters after that.
-- **D3 Source Lists.** The Studio List (its animations, its hand poses and its H animations), the maker's poses and story mode's actions. Male Clips are included. The Studio List's H animations are NSFW and come only when the Build's NSFW option is on, which it isn't by default.
-- **D4 One asset per distinct Clip.** A Clip in several Source Lists is one asset carrying the tags of all of them; its catalog follows the first in the order Studio List, maker, story mode.
-- **D5 Height Blends** are one asset, fitted to the character on Apply (ADR 0004). A Clip in any other blend is an asset of its own, named after its Studio entry plus what the blend parameter means (such as "weak" or "strong").
-- **D6 H Clips** are single-character assets. Each is tagged with its Partner's name.
+- **D3 Source Lists.** The Studio List (its animations, its hand poses and its H animations), the maker's poses and story mode's actions: every Clip story mode's `base` and `player` controllers and its personalities' override controllers use, tagged with the action's label where `actiontime` names the state and with the personality for a personality's own Clip ([kk-spike.md](kk-spike.md) 5). Male Clips are included. The Studio List's H animations are NSFW and come only when the Build's NSFW option is on, which it isn't by default.
+- **D4 One asset per distinct Clip.** Clips are told apart by their decoded content, not their names (ADR 0006). A Clip in several Source Lists is one asset carrying the tags of all of them; its catalog follows the first in the order Studio List, maker, story mode.
+- **D5 Height Blends** are one asset, fitted to the character on Apply (ADR 0004). A blend by both characters' heights (`height` and `height1`) is a Height Blend with the other character's height fixed at `M`. A Clip in any other blend is an asset of its own, named after its Studio entry plus what the blend parameter means: the H loops' two `motion` patterns, the members of story mode's `Speed` blend. The H controllers' other layers (breast size, the caress touches) are left out.
+- **D6 H Clips** are single-character assets. Each is tagged with its Partners' names: the other characters' Clips in the same H Position and state, from the H scene's own position lists (`h/list/*`'s `AnimationInfo`), rows paired by state name. A three-character position gives two Partners.
 
 ### The libraries
 
@@ -42,8 +42,8 @@ Numbered so code and reviews can point at them. Each says what holds now.
   - An **Animation** is the whole Clip at its own 30 fps, a key on every frame.
   - Studio's hand poses are in both kinds.
 - **D8 The Rig.** Keyframes are on the controls of KKBP's Rigify rig (ADR 0002): every control the retarget drives.
-- **D9 The retarget is KKBP's.** The Builder uses KKBP's Import Animation retarget, made public in KKBP's API so it takes decoded Clips as well as an FBX. That is the one planned change to KKBP. KKBP's import stays as it is; if the spike finds the faceless Export Bundle needs an import change, it is put to the user then.
-- **D10 Reference Characters** (ADR 0003): one female and one male, written from the two Built-in Cards, with no face (a blank head in skin colour, hair kept) and no expressions. Each Clip is shown on the Reference Character of its own sex. They are built up body first, then hair, then clothes.
+- **D9 The retarget is KKBP's.** The Builder uses KKBP's Import Animation retarget, made public in KKBP's API so it takes decoded Clips as well as an FBX. It takes any source armature whose bones carry the game's names; the Builder builds one from the Clip Bundle, with each bone's world transforms composed as Unity does ([kk-spike.md](kk-spike.md) 4). That is the one planned change to KKBP. KKBP's import stays as it is: the spike imported a faceless Export Bundle with no change to it.
+- **D10 Reference Characters** (ADR 0003): one female and one male, written from the two Built-in Cards, with no face (a blank head in skin colour, hair kept) and no expressions: the head skeleton and the face mesh's shape stay, as KKBP's Rigify Hook needs them (ADR 0008). Each Clip is shown on the Reference Character of its own sex. They are built up body first, then hair, then clothes.
 - **D11 Thumbnails.** EEVEE with KKBP's shading, a light grey background with a soft floor shadow, a three-quarter front camera fitted to the body's bounds, at Blender's preview size (256 px). Hand poses get a close-up of the hand. A Pose's thumbnail shows the Pose; an Animation's shows its middle frame. The Name Tables can give an asset another camera angle.
 - **D12 Catalogs.** `KKBP Poses` or `KKBP Animations`, then `SFW` or `NSFW`. Under `SFW`: the Posture, worked out from the pose (hip height and torso angle) with corrections in the Name Tables, plus `Hands`. Under `NSFW`: the Studio List's H groups. Catalog UUIDs are uuid5 of the catalog path, so they stay the same across rebuilds.
 - **D13 Names and tags.** Asset names are English, from the Name Tables. Tags: Posture, SFW or NSFW, female or male, loop or still, the hands' state, the Studio category, the Source Lists, the Partner, the original Clip name and the Studio List's Japanese display name. Blender's asset search matches only names and tags, so everything searchable is a tag. Tag words come in English plus the languages ticked for the Build (by default Blender's interface language), out of KKBP's ten. The description holds the readable details: source, Studio path, length, whether it loops. A name the tables don't know is listed in the Build Report.
@@ -64,7 +64,7 @@ Numbered so code and reviews can point at them. Each says what holds now.
 - **D22 Dependencies** are wheels shipped inside a zip per platform, as in kkbp-maps (its ADR 0029). UnityPy is never imported in Blender's own process.
 - **D23 Versions.** Blender 5.2 LTS is the minimum; every check runs on it and on the latest release. A minimum KKBP version is required, and without KKBP the panel says so instead of building.
 - **D24 Game content is never committed** (ADR 0005); the Built-in Cards are not game content.
-- **D25 Tests are local.** Golden Clips are made from the developer's own install. The decoder is checked against the old SB3Utility harness's FBX output, and the retarget against KKBP's Import Animation fed the same FBX. Snapshots hold counts, names, hashes and tags. A release checklist covers Windows and macOS arm64.
+- **D25 Tests are local.** Golden Clips are made from the developer's own install. The decoder is checked against the old SB3Utility harness's FBX output, and the retarget against KKBP's Import Animation fed the same FBX, within 0.25° on the body and 1.5° on the hands and fingers (the FBX can't carry the Clips' uneven forearm and hand scale). Snapshots hold counts, names, hashes and tags. A release checklist covers Windows and macOS arm64.
 - **D26 Developer tools are Python**, not shell scripts, so they run on all three platforms.
 - **D27 Licence.** MIT, with a NOTICE crediting what the code adapts or ships.
 
@@ -75,3 +75,6 @@ Numbered so code and reviews can point at them. Each says what holds now.
 - [0003 The Reference Characters are written from the game files, not exported in the game](../adr/0003-the-reference-characters-are-written-from-the-game-files.md)
 - [0004 A Height Blend is one asset, fitted to the character on Apply](../adr/0004-a-height-blend-is-one-asset-fitted-on-apply.md)
 - [0005 Game content is never committed](../adr/0005-game-content-is-never-committed.md)
+- [0006 Clips are identified by their decoded content, not their names](../adr/0006-clips-are-identified-by-their-decoded-content.md)
+- [0007 Bone paths resolve through the skeleton's Transform tree, not the Avatar](../adr/0007-bone-paths-resolve-through-the-skeleton-not-the-avatar.md)
+- [0008 A faceless Reference Character keeps its head skeleton and face mesh](../adr/0008-a-faceless-reference-character-keeps-its-head-and-face-mesh.md)
