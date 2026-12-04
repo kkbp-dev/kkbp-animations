@@ -221,7 +221,6 @@ class _Context:
         placed = Counter()
         for n, pos in enumerate(positions):
             chars = pos["characters"]
-            self.unique("positions", f"position {n}: state", (s["state"] for s in pos["states"]))
             for s in pos["states"]:
                 where = f"position {n}, state {s['state']}"
                 if len(s["entries"]) != len(chars):

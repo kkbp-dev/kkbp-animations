@@ -13,11 +13,16 @@ The contract between the Extractor and the Builder: the JSON Schemas in `schema/
 | `clips/<id>.bin` | "Clip files" below |
 | `characters/female/`, `characters/male/` | KKBP's Export Bundle contract |
 
-Every schema has an `$id` under `https://schemas.kkbp-animations.invalid/0.1/`. The host doesn't exist; the checker loads the files from this folder and resolves the relative `$ref`s. The schemas are strict (`additionalProperties: false`) and use only the keywords the checker's validator knows.
+Every schema has an `$id` under `https://schemas.kkbp-animations.invalid/0.2/`. The host doesn't exist; the checker loads the files from this folder and resolves the relative `$ref`s. The schemas are strict (`additionalProperties: false`) and use only the keywords the checker's validator knows.
 
 ## Schema Version
 
-`major.minor`. While the major is 0, a Builder accepts only bundles of exactly its own version, and every contract change raises the minor. From `1.0`, at the first release, a Builder accepts every bundle of its own major and ignores unknown fields; an additive change raises the minor and any other the major. Changing what a Content Hash covers, or the clip file layout, is never additive. This is version `0.1`.
+`major.minor`. While the major is 0, a Builder accepts only bundles of exactly its own version, and every contract change raises the minor. From `1.0`, at the first release, a Builder accepts every bundle of its own major and ignores unknown fields; an additive change raises the minor and any other the major. Changing what a Content Hash covers, or the clip file layout, is never additive. This is version `0.2`.
+
+| Version | Change |
+|---|---|
+| `0.1` | The first contract. |
+| `0.2` | A position's states may share a name (KK's pre-wait position lists one Idle per sub-position); the H group set holds the positions' kinds (`service`, `insertion`) instead of the Studio groups of their female and male lists. |
 
 ## Conventions
 
@@ -104,7 +109,7 @@ Every schema has an `$id` under `https://schemas.kkbp-animations.invalid/0.1/`. 
 
 ### H Positions
 
-- A state lists one entry per character, in the characters' order. State names are unique in a position.
+- A state lists one entry per character, in the characters' order. A position's states are its rows, in order; two may share a name.
 - Each HAnime list belongs to one character of one H Position.
 - Every entry a state names exists, is a `studio_h` entry from that character's list and of that state, and plays Clips of that character's sex.
 - Every `studio_h` entry is in exactly one state of one H Position.

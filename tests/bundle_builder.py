@@ -256,7 +256,7 @@ def _default(b: ClipBundleBuilder):
         _h("HAnime_00_01_00", 1, 0, "待機", "kha_f_00", "Idle", one(clip="kha_f_00_Idle")),
     ]
     b.positions = [
-        {"name": "正常位", "group": "female_insertion",
+        {"name": "正常位", "group": "insertion",
          "characters": [{"sex": "female", "list": "HAnime_00_04_00"}, {"sex": "male", "list": "HAnime_00_05_00"}],
          "states": [{"state": "Idle", "entries": [6, 8]}, {"state": "WLoop", "entries": [7, 9]}]},
         {"name": None, "group": "caress", "characters": [{"sex": "female", "list": "HAnime_00_01_00"}],

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.kkbp-animations.invalid/0.1/clips.schema.json",
+  "$id": "https://schemas.kkbp-animations.invalid/0.2/clips.schema.json",
   "title": "clips.json",
   "description": "One record per distinct Clip (ADR 0006); its frames are in clips/<id>.bin.",
   "type": "object",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.kkbp-animations.invalid/0.1/skeleton.schema.json",
+  "$id": "https://schemas.kkbp-animations.invalid/0.2/skeleton.schema.json",
   "title": "skeleton.json",
   "description": "The body skeleton every Clip binds to, at rest: every Transform below its root, parents first. A bone's index is its position in the list.",
   "type": "object",

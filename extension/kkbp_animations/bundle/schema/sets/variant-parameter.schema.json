@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.kkbp-animations.invalid/0.1/sets/variant-parameter.schema.json",
+  "$id": "https://schemas.kkbp-animations.invalid/0.2/sets/variant-parameter.schema.json",
   "title": "Variant parameter",
   "description": "The blend parameter whose members are Variants: an H loop's motion pattern (`motion`) or story mode's walk-to-run blend (`speed`).",
   "type": "string",

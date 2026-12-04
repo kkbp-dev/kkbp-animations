@@ -91,8 +91,8 @@ def test_without_manifest_it_is_unfinished(bundle):
 
 
 def test_another_schema_version_is_refused(bundle):
-    edit_json(bundle, "manifest", lambda m: m.update(schema_version="0.2"))
-    assert check(bundle) == ["manifest.json: the bundle is Schema Version 0.2; this checker reads only 0.1, "
+    edit_json(bundle, "manifest", lambda m: m.update(schema_version="0.1"))
+    assert check(bundle) == ["manifest.json: the bundle is Schema Version 0.1; this checker reads only 0.2, "
                              "so extract the Game again"]
 
 
@@ -503,9 +503,13 @@ def test_a_state_lists_one_entry_per_character(bundle):
     assert_problem(bundle, "position 0, state Idle: lists 1 entries for 2 characters")
 
 
-def test_state_names_are_unique(bundle):
+def test_states_may_share_a_name(bundle):
+    """Contract 0.2: KK's pre-wait position lists an Idle state per sub-position."""
+    def edit(d):
+        d["entries"][7]["state"] = d["entries"][9]["state"] = "Idle"
+    edit_json(bundle, "entries", edit)
     edit_json(bundle, "positions", lambda d: d["positions"][0]["states"][1].update(state="Idle"))
-    assert_problem(bundle, "position 0: state Idle appears 2 times")
+    assert check(bundle, deep=True) == []
 
 
 def test_a_list_belongs_to_one_position(bundle):

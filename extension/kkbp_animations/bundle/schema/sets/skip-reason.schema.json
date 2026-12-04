@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.kkbp-animations.invalid/0.1/sets/skip-reason.schema.json",
+  "$id": "https://schemas.kkbp-animations.invalid/0.2/sets/skip-reason.schema.json",
   "title": "Skip reason",
   "description": "Something a Source List named that the Extractor couldn't carry into the bundle, counted for the Build Report: a Clip that moves no body (`not_body`), a legacy or compressed Clip, a state whose Clip isn't in the game files (`missing_clip`), a controller layer other than the base layer (`layer`).",
   "type": "string",

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.kkbp-animations.invalid/0.1/blends.schema.json",
+  "$id": "https://schemas.kkbp-animations.invalid/0.2/blends.schema.json",
   "title": "blends.json",
   "description": "The Height Blends: Clips the game mixes by the character's height (ADR 0004).",
   "type": "object",
