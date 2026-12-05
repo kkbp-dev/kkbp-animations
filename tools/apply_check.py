@@ -35,7 +35,8 @@ from kkbp_animations.jobs.memory import BUILD, run_watched  # noqa: E402
 SCRIPT = REPO / "tools" / "blender" / "apply_check.py"
 TURN_DEGREES = 0.1     # D25: every control's world turn
 HIPS_MM = 1.0          # the hips joint's place
-RESAMPLE = 1e-4        # a resampled key against the 30 fps action's curve at the same moment
+RESAMPLE = 0.01        # degrees and mm: a resampled key against the 30 fps action's curve at the same moment
+SAMPLE = 12            # assets of each kind on the characters that aren't checked with every asset
 FBX = ("Stand_D_00", "S_Idle", "f_eat_00_00_S")
 
 
@@ -46,16 +47,17 @@ def targets(golden: Path, game: str) -> list[dict]:
         bundle = heights / h / "female"
         if not bundle.is_dir():
             sys.exit(f"no {bundle}: run tools/height_characters.py first")
-        out.append({"name": f"female {h}", "bundle": str(bundle), "sex": "female", "resample": h == "0.5"})
+        out.append({"name": f"female {h}", "bundle": str(bundle), "sex": "female", "resample": h == "0.5",
+                    "every": h in ("0.25", "0.8")})
     sample = heights / "sample"
     if not sample.is_dir():
         shutil.copytree(REPO.parent / "kkbp" / "contract" / "samples" / game.lower(), sample,
                         ignore=shutil.ignore_patterns("kkbp_cache"))
-    out.append({"name": "KKBP sample", "bundle": str(sample), "sex": "female"})
+    out.append({"name": "KKBP sample", "bundle": str(sample), "sex": "female", "every": True})
     male = heights / "male"
     if not male.is_dir():
         shutil.copytree(golden / "golden" / "characters" / "male", male, ignore=shutil.ignore_patterns("kkbp_cache"))
-    out.append({"name": "male", "bundle": str(male), "sex": "male"})
+    out.append({"name": "male", "bundle": str(male), "sex": "male", "every": True})
     nocard = heights / "nocard"   # the card is gone: the height is estimated from the hips
     if not nocard.is_dir():
         shutil.copytree(heights / "0.25" / "female", nocard, ignore=shutil.ignore_patterns("kkbp_cache"))
@@ -78,11 +80,18 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--blender", action="append", choices=sorted(build_library.BLENDERS))
     parser.add_argument("--kind", action="append", choices=["pose", "animation"])
     parser.add_argument("--asset", action="append", help="only these assets, by name")
-    parser.add_argument("--limit", type=int, help="at most this many assets of each kind per character")
+    parser.add_argument("--limit", type=int, default=SAMPLE,
+                        help="at most this many assets of each kind on the characters not checked with every asset")
+    parser.add_argument("--every", action="store_true", help="every asset on every character (hours)")
     parser.add_argument("--hips", action="store_true", help="only measure the hips heights")
+    parser.add_argument("--library", type=Path, help="another library than the Golden one, with <build>/<kind>/ in it")
+    parser.add_argument("--clips", type=Path, help="the Bundle Folder that library was built from")
     args = parser.parse_args(argv)
     golden = REPO / "golden" / args.game
     all_targets = targets(golden, args.game)
+    if args.every:
+        for t in all_targets:
+            t["every"] = True
     failed = False
     for build in args.blender or ["min", "latest"]:   # one build at a time (the machine froze with two)
         work = golden / "apply" / build
@@ -90,10 +99,10 @@ def main(argv: list[str]) -> int:
         shutil.rmtree(profile, ignore_errors=True)
         shutil.copytree(build_library.KKBP, profile / "extensions" / "user_default" / "kkbp",
                         ignore=shutil.ignore_patterns("__pycache__", "wheels"))
-        library = golden / "libraries" / build
+        library = (args.library or golden / "libraries") / build
         harness = golden / "harness"
         spec = {"mode": "hips" if args.hips else "check", "targets": all_targets, "library": str(library),
-                "clips": str(golden / "golden"), "kinds": args.kind or ["pose", "animation"],
+                "clips": str(args.clips or golden / "golden"), "kinds": args.kind or ["pose", "animation"],
                 "assets": args.asset, "limit": args.limit, "fps": [24, 25, 60],
                 "fbx": {} if args.hips else {n: str(harness / f"{n}.fbx") for n in FBX if (harness / f"{n}.fbx").is_file()}}
         spec_path, report = work / "args.json", work / ("hips.json" if args.hips else "check.json")
@@ -137,7 +146,7 @@ def judge(build: str, result: dict) -> bool:
         if r["hips_mm"] > HIPS_MM:
             problems.append(f"hips {r['hips_mm']:.2f} mm")
         for fps, s in (r.get("resample") or {}).items():
-            if s["max_component"] > RESAMPLE or s["location_mm"] > RESAMPLE * 1000:
+            if s["max_deg"] > RESAMPLE or s["location_mm"] > RESAMPLE:
                 problems.append(f"resample {fps} fps {s}")
         if problems:
             bad = True

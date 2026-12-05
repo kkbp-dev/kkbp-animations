@@ -66,11 +66,16 @@ def import_target(t):
 
 
 def show_only(ch, chars):
+    """Only `ch` in the view layer, its meshes disabled in viewports: the checks pose only its Rig, and
+    every frame would otherwise deform all its meshes again (KKBP's retarget sets them aside too)."""
     layer = bpy.context.view_layer
     for other in chars:
         lc = _layer(layer.layer_collection, other.collection)
         if lc is not None:
             lc.exclude = other != ch
+    for o in ch.parts():
+        if o.type == "MESH":
+            o.hide_viewport = True
     layer.update()
 
 
@@ -88,9 +93,9 @@ def _layer(lc, collection):
 
 def locals_at(cb, bones, tracks, frames, t):
     """Every bone's local [translation, rotation, scale] at time `t` (Clip frames, may be fractional)."""
-    lo = max(0, min(frames, math.floor(t)))
+    lo = max(0, min(frames, math.floor(t + 1e-9)))
     hi = min(frames, lo + 1)
-    share = t - lo
+    share = max(0.0, t - lo)
     a = pose.frame_locals(bones, tracks, lo)
     if share < 1e-9 or hi == lo:
         return a
@@ -106,6 +111,7 @@ def blended_source(cb, members, weights, times, name):
     used = [(cid, w) for cid, w in zip(members, weights) if w > 0]
     tracks = {cid: cb.tracks(cid) for cid, _ in used}
     keep = sorted(set().union(*(source.moved_bones(bones, tracks[cid]) for cid, _ in used)))
+    tracked = {tr.bone for cid, _ in used for tr in tracks[cid]}
     obj = _armature(bones, keep, name)   # every bone any member moves
     action = bpy.data.actions.new(name)
     obj.animation_data_create()
@@ -115,8 +121,11 @@ def blended_source(cb, members, weights, times, name):
     for key_times in times:
         per = [locals_at(cb, bones, tracks[cid], cb.clips[cid]["frames"], tt) for (cid, _), tt in zip(used, key_times)]
         ws = [w for _, w in used]
-        mixed = [[fit.v_blend([p[i][0] for p in per], ws), fit.q_blend([p[i][1] for p in per], ws),
-                  fit.v_blend([p[i][2] for p in per], ws)] for i in range(len(bones))]
+        if len(per) == 1:
+            mixed = per[0]
+        else:
+            mixed = [[fit.v_blend([p[i][0] for p in per], ws), fit.q_blend([p[i][1] for p in per], ws),
+                      fit.v_blend([p[i][2] for p in per], ws)] if i in tracked else per[0][i] for i in range(len(bones))]
         world = source._worlds(bones, mixed)
         for name_ in samples:
             w = world[index[name_]].to_quaternion().to_matrix().to_4x4()
@@ -243,16 +252,17 @@ def check(chars, targets, cb):
         show_only(ch, chars)
         rig = ch.rig
         joint = applying.hips_joint(ch)
-        done = 0
+        done = {k: 0 for k in args["kinds"]}
+        limit = None if t.get("every") else args.get("limit")
         for kind, path, name in assets:
-            if args.get("limit") and done >= args["limit"] * len(args["kinds"]):
-                break
+            if limit and done[kind] >= limit:
+                continue
             action, appended = load_asset(path, name)
             try:
                 data = applying.meta(action)
                 if data["sex"] != t["sex"]:
                     continue
-                done += 1
+                done[kind] += 1
                 started = time.perf_counter()
                 applied = applying.apply(scene, ch, action)
                 took = time.perf_counter() - started
@@ -300,25 +310,36 @@ def check(chars, targets, cb):
 
 
 def resample(scene, ch, asset, at30, joint):
-    """Apply again at other frame rates; each key against the 30 fps action at the same moment."""
+    """Apply again at other frame rates; each key against the 30 fps action at the same moment: rotations
+    by the angle between them (a curve between keys isn't a unit quaternion; Blender normalises it, and so
+    does Apply), the torso's location by distance."""
     out = {}
     rig = ch.rig
     start, end = at30.frame_range
+
+    def by_channel(action):
+        found = {}
+        for fc in applying.fcurves(action):
+            found.setdefault(fc.data_path, {})[fc.array_index] = fc
+        return found
+
+    reference = by_channel(at30)
     for fps in args.get("fps", []):
         scene.render.fps = fps
         other = applying.apply(scene, ch, asset).action
         n = int(other.frame_range[1] - other.frame_range[0])
         worst, hips = 0.0, 0.0
-        curves = {(fc.data_path, fc.array_index): fc for fc in applying.fcurves(at30)}
-        for fc in applying.fcurves(other):
-            ref = curves[(fc.data_path, fc.array_index)]
-            for k, kp in enumerate(fc.keyframe_points):
-                expect = ref.evaluate(start + (end - start) * k / n)
-                if fc.data_path.endswith("location"):
-                    hips = max(hips, abs(kp.co.y - expect))
-                else:
-                    worst = max(worst, abs(kp.co.y - expect))
-        out[str(fps)] = {"frames": n, "max_component": round(worst, 6), "location_mm": round(hips * 1000, 4),
+        for path, curves in by_channel(other).items():
+            ref = reference[path]
+            for k in range(n + 1):
+                at = start + (end - start) * k / n
+                got = [curves[i].keyframe_points[k].co.y for i in sorted(curves)]
+                want = [ref[i].evaluate(at) for i in sorted(curves)]
+                if path.endswith("rotation_quaternion"):
+                    worst = max(worst, fit.q_angle(tuple(got), tuple(want)))
+                elif path.endswith("location"):
+                    hips = max(hips, sum((a - b) ** 2 for a, b in zip(got, want)) ** 0.5)
+        out[str(fps)] = {"frames": n, "max_deg": round(worst, 6), "location_mm": round(hips * 1000, 4),
                          "range": [scene.frame_start, scene.frame_end]}
         rig.animation_data.action = None
         bpy.data.actions.remove(other)
