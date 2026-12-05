@@ -9840,60 +9840,10 @@
    },
    "NSFW/Service.blend": {
     "assets": {
-     "Pre-service Idle - Idle (Female) (Studio H)": {
+     "Service Standby - Chair (Female)": {
       "catalog": "KKBP Animations/NSFW/Service",
       "controls": 69,
-      "description_sha": "3bc3ac366e3982b7",
-      "frames": [
-       1.0,
-       41.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 40,
-       "kind": "animation",
-       "loop": true,
-       "motion": "loop",
-       "sex": "female",
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "KK",
-       "Kneeling",
-       "L_Idle",
-       "M_Idle",
-       "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Male) (Studio H)",
-       "S_Idle",
-       "Service",
-       "Studio H",
-       "female",
-       "hands open",
-       "loop",
-       "ひざまずき",
-       "スタジオH",
-       "ループ",
-       "両手を開く",
-       "奉仕",
-       "女性",
-       "床",
-       "成人向け"
-      ]
-     },
-     "Pre-service Idle - Idle (Female) (Studio H) 2": {
-      "catalog": "KKBP Animations/NSFW/Service",
-      "controls": 69,
-      "description_sha": "68c69d065f3cebca",
+      "description_sha": "dfc5035117af8569",
       "frames": [
        1.0,
        41.0
@@ -9930,10 +9880,10 @@
        "L_Idle",
        "M_Idle",
        "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Male) (Studio H) 2",
        "S_Idle",
        "Service",
+       "Service Standby",
+       "Service Standby - Chair (Male)",
        "Studio H",
        "female",
        "hands open",
@@ -9948,126 +9898,10 @@
        "椅子"
       ]
      },
-     "Pre-service Idle - Idle (Female) (Studio H) 3": {
-      "catalog": "KKBP Animations/NSFW/Service",
-      "controls": 69,
-      "description_sha": "638bb6481f8326c5",
-      "frames": [
-       1.0,
-       41.0
-      ],
-      "height_blend_members": [
-       "0",
-       "0.5",
-       "1"
-      ],
-      "meta": {
-       "fps": 30,
-       "frames": 40,
-       "kind": "animation",
-       "loop": true,
-       "motion": "loop",
-       "sex": "female",
-       "thresholds": [
-        0.0,
-        0.5,
-        1.0
-       ]
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "KK",
-       "Kneeling",
-       "L_Idle",
-       "M_Idle",
-       "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Male) (Studio H) 3",
-       "S_Idle",
-       "Service",
-       "Studio H",
-       "female",
-       "hands open",
-       "loop",
-       "ひざまずき",
-       "スタジオH",
-       "ループ",
-       "両手を開く",
-       "奉仕",
-       "女性",
-       "成人向け",
-       "立ち"
-      ]
-     },
-     "Pre-service Idle - Idle (Female) (Studio H) 4": {
-      "catalog": "KKBP Animations/NSFW/Service",
-      "controls": 69,
-      "description_sha": "1f9dc49e73791a96",
-      "frames": [
-       1.0,
-       41.0
-      ],
-      "height_blend_members": [
-       "0",
-       "0.5",
-       "1"
-      ],
-      "meta": {
-       "fps": 30,
-       "frames": 40,
-       "kind": "animation",
-       "loop": true,
-       "motion": "loop",
-       "sex": "female",
-       "thresholds": [
-        0.0,
-        0.5,
-        1.0
-       ]
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "KK",
-       "L_Idle",
-       "M_Idle",
-       "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Male) (Studio H) 4",
-       "S_Idle",
-       "Service",
-       "Standing",
-       "Studio H",
-       "female",
-       "hands open",
-       "loop",
-       "スタジオH",
-       "プール",
-       "ループ",
-       "両手を開く",
-       "奉仕",
-       "女性",
-       "成人向け",
-       "立ち"
-      ]
-     },
-     "Pre-service Idle - Idle (Male) (Studio H)": {
+     "Service Standby - Chair (Male)": {
       "catalog": "KKBP Animations/NSFW/Service",
       "controls": 66,
-      "description_sha": "7508d430940f82e8",
+      "description_sha": "705f1c7a895ba774",
       "frames": [
        1.0,
        41.0
@@ -10095,60 +9929,10 @@
        "L_Idle",
        "M_Idle",
        "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Female) (Studio H)",
        "S_Idle",
        "Service",
-       "Sitting",
-       "Studio H",
-       "hands open",
-       "loop",
-       "male",
-       "スタジオH",
-       "ループ",
-       "両手を開く",
-       "奉仕",
-       "床",
-       "座り",
-       "成人向け",
-       "男性"
-      ]
-     },
-     "Pre-service Idle - Idle (Male) (Studio H) 2": {
-      "catalog": "KKBP Animations/NSFW/Service",
-      "controls": 66,
-      "description_sha": "e7ac1d604fd3e626",
-      "frames": [
-       1.0,
-       41.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 40,
-       "kind": "animation",
-       "loop": true,
-       "motion": "loop",
-       "sex": "male",
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "KK",
-       "L_Idle",
-       "M_Idle",
-       "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Female) (Studio H) 2",
-       "S_Idle",
-       "Service",
+       "Service Standby",
+       "Service Standby - Chair (Female)",
        "Sitting",
        "Studio H",
        "hands open",
@@ -10164,10 +9948,60 @@
        "男性"
       ]
      },
-     "Pre-service Idle - Idle (Male) (Studio H) 3": {
+     "Service Standby - Floor (Female)": {
+      "catalog": "KKBP Animations/NSFW/Service",
+      "controls": 69,
+      "description_sha": "e43dfd1fa74240d5",
+      "frames": [
+       1.0,
+       41.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 40,
+       "kind": "animation",
+       "loop": true,
+       "motion": "loop",
+       "sex": "female",
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "KK",
+       "Kneeling",
+       "L_Idle",
+       "M_Idle",
+       "NSFW",
+       "S_Idle",
+       "Service",
+       "Service Standby",
+       "Service Standby - Floor (Male)",
+       "Studio H",
+       "female",
+       "hands open",
+       "loop",
+       "ひざまずき",
+       "スタジオH",
+       "ループ",
+       "両手を開く",
+       "奉仕",
+       "女性",
+       "床",
+       "成人向け"
+      ]
+     },
+     "Service Standby - Floor (Male)": {
       "catalog": "KKBP Animations/NSFW/Service",
       "controls": 66,
-      "description_sha": "69e6514d0ba487ff",
+      "description_sha": "c46aa2724c2f3bb0",
       "frames": [
        1.0,
        41.0
@@ -10195,28 +10029,87 @@
        "L_Idle",
        "M_Idle",
        "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Female) (Studio H) 3",
        "S_Idle",
        "Service",
-       "Standing",
+       "Service Standby",
+       "Service Standby - Floor (Female)",
+       "Sitting",
        "Studio H",
-       "hands relaxed",
+       "hands open",
        "loop",
        "male",
        "スタジオH",
        "ループ",
-       "両手リラックス",
+       "両手を開く",
        "奉仕",
+       "床",
+       "座り",
        "成人向け",
-       "男性",
+       "男性"
+      ]
+     },
+     "Service Standby - Pool (Female)": {
+      "catalog": "KKBP Animations/NSFW/Service",
+      "controls": 69,
+      "description_sha": "7f0b12869f02d36d",
+      "frames": [
+       1.0,
+       41.0
+      ],
+      "height_blend_members": [
+       "0",
+       "0.5",
+       "1"
+      ],
+      "meta": {
+       "fps": 30,
+       "frames": 40,
+       "kind": "animation",
+       "loop": true,
+       "motion": "loop",
+       "sex": "female",
+       "thresholds": [
+        0.0,
+        0.5,
+        1.0
+       ]
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "KK",
+       "L_Idle",
+       "M_Idle",
+       "NSFW",
+       "S_Idle",
+       "Service",
+       "Service Standby",
+       "Service Standby - Pool (Male)",
+       "Standing",
+       "Studio H",
+       "female",
+       "hands open",
+       "loop",
+       "スタジオH",
+       "プール",
+       "ループ",
+       "両手を開く",
+       "奉仕",
+       "女性",
+       "成人向け",
        "立ち"
       ]
      },
-     "Pre-service Idle - Idle (Male) (Studio H) 4": {
+     "Service Standby - Pool (Male)": {
       "catalog": "KKBP Animations/NSFW/Service",
       "controls": 66,
-      "description_sha": "48d01c442ae7115c",
+      "description_sha": "d42c7efb2ad07a12",
       "frames": [
        1.0,
        41.0
@@ -10252,10 +10145,10 @@
        "L_Idle",
        "M_Idle",
        "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Female) (Studio H) 4",
        "S_Idle",
        "Service",
+       "Service Standby",
+       "Service Standby - Pool (Female)",
        "Sitting",
        "Studio H",
        "hands open",
@@ -10270,6 +10163,113 @@
        "成人向け",
        "男性"
       ]
+     },
+     "Service Standby - Standing (Female)": {
+      "catalog": "KKBP Animations/NSFW/Service",
+      "controls": 69,
+      "description_sha": "e20adede47c0f2e2",
+      "frames": [
+       1.0,
+       41.0
+      ],
+      "height_blend_members": [
+       "0",
+       "0.5",
+       "1"
+      ],
+      "meta": {
+       "fps": 30,
+       "frames": 40,
+       "kind": "animation",
+       "loop": true,
+       "motion": "loop",
+       "sex": "female",
+       "thresholds": [
+        0.0,
+        0.5,
+        1.0
+       ]
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "KK",
+       "Kneeling",
+       "L_Idle",
+       "M_Idle",
+       "NSFW",
+       "S_Idle",
+       "Service",
+       "Service Standby",
+       "Service Standby - Standing (Male)",
+       "Studio H",
+       "female",
+       "hands open",
+       "loop",
+       "ひざまずき",
+       "スタジオH",
+       "ループ",
+       "両手を開く",
+       "奉仕",
+       "女性",
+       "成人向け",
+       "立ち"
+      ]
+     },
+     "Service Standby - Standing (Male)": {
+      "catalog": "KKBP Animations/NSFW/Service",
+      "controls": 66,
+      "description_sha": "cdfd6a0d938baa6c",
+      "frames": [
+       1.0,
+       41.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 40,
+       "kind": "animation",
+       "loop": true,
+       "motion": "loop",
+       "sex": "male",
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "KK",
+       "L_Idle",
+       "M_Idle",
+       "NSFW",
+       "S_Idle",
+       "Service",
+       "Service Standby",
+       "Service Standby - Standing (Female)",
+       "Standing",
+       "Studio H",
+       "hands relaxed",
+       "loop",
+       "male",
+       "スタジオH",
+       "ループ",
+       "両手リラックス",
+       "奉仕",
+       "成人向け",
+       "男性",
+       "立ち"
+      ]
      }
     },
     "others": [
@@ -10279,7 +10279,7 @@
        1.0,
        41.0
       ],
-      "name": "Pre-service Idle - Idle (Female) (Studio H) 2 [height 0]"
+      "name": "Service Standby - Chair (Female) [height 0]"
      },
      {
       "controls": 69,
@@ -10287,7 +10287,7 @@
        1.0,
        41.0
       ],
-      "name": "Pre-service Idle - Idle (Female) (Studio H) 2 [height 1]"
+      "name": "Service Standby - Chair (Female) [height 1]"
      },
      {
       "controls": 69,
@@ -10295,7 +10295,7 @@
        1.0,
        41.0
       ],
-      "name": "Pre-service Idle - Idle (Female) (Studio H) 3 [height 0]"
+      "name": "Service Standby - Pool (Female) [height 0]"
      },
      {
       "controls": 69,
@@ -10303,23 +10303,7 @@
        1.0,
        41.0
       ],
-      "name": "Pre-service Idle - Idle (Female) (Studio H) 3 [height 1]"
-     },
-     {
-      "controls": 69,
-      "frames": [
-       1.0,
-       41.0
-      ],
-      "name": "Pre-service Idle - Idle (Female) (Studio H) 4 [height 0]"
-     },
-     {
-      "controls": 69,
-      "frames": [
-       1.0,
-       41.0
-      ],
-      "name": "Pre-service Idle - Idle (Female) (Studio H) 4 [height 1]"
+      "name": "Service Standby - Pool (Female) [height 1]"
      },
      {
       "controls": 66,
@@ -10327,7 +10311,7 @@
        1.0,
        41.0
       ],
-      "name": "Pre-service Idle - Idle (Male) (Studio H) 4 [height 0]"
+      "name": "Service Standby - Pool (Male) [height 0]"
      },
      {
       "controls": 66,
@@ -10335,7 +10319,23 @@
        1.0,
        41.0
       ],
-      "name": "Pre-service Idle - Idle (Male) (Studio H) 4 [height 1]"
+      "name": "Service Standby - Pool (Male) [height 1]"
+     },
+     {
+      "controls": 69,
+      "frames": [
+       1.0,
+       41.0
+      ],
+      "name": "Service Standby - Standing (Female) [height 0]"
+     },
+     {
+      "controls": 69,
+      "frames": [
+       1.0,
+       41.0
+      ],
+      "name": "Service Standby - Standing (Female) [height 1]"
      }
     ]
    },
@@ -22418,60 +22418,10 @@
    },
    "NSFW/Service.blend": {
     "assets": {
-     "Pre-service Idle - Idle (Female) (Studio H)": {
+     "Service Standby - Chair (Female)": {
       "catalog": "KKBP Poses/NSFW/Service",
       "controls": 69,
-      "description_sha": "889a02386ae99416",
-      "frames": [
-       1.0,
-       1.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 40,
-       "kind": "pose",
-       "loop": true,
-       "motion": "loop",
-       "sex": "female",
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "KK",
-       "Kneeling",
-       "L_Idle",
-       "M_Idle",
-       "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Male) (Studio H)",
-       "S_Idle",
-       "Service",
-       "Studio H",
-       "female",
-       "hands open",
-       "loop",
-       "ひざまずき",
-       "スタジオH",
-       "ループ",
-       "両手を開く",
-       "奉仕",
-       "女性",
-       "床",
-       "成人向け"
-      ]
-     },
-     "Pre-service Idle - Idle (Female) (Studio H) 2": {
-      "catalog": "KKBP Poses/NSFW/Service",
-      "controls": 69,
-      "description_sha": "f322de5e70194b16",
+      "description_sha": "82003fc23c9c730e",
       "frames": [
        1.0,
        1.0
@@ -22508,10 +22458,10 @@
        "L_Idle",
        "M_Idle",
        "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Male) (Studio H) 2",
        "S_Idle",
        "Service",
+       "Service Standby",
+       "Service Standby - Chair (Male)",
        "Studio H",
        "female",
        "hands open",
@@ -22526,126 +22476,10 @@
        "椅子"
       ]
      },
-     "Pre-service Idle - Idle (Female) (Studio H) 3": {
-      "catalog": "KKBP Poses/NSFW/Service",
-      "controls": 69,
-      "description_sha": "589f91eb848020b2",
-      "frames": [
-       1.0,
-       1.0
-      ],
-      "height_blend_members": [
-       "0",
-       "0.5",
-       "1"
-      ],
-      "meta": {
-       "fps": 30,
-       "frames": 40,
-       "kind": "pose",
-       "loop": true,
-       "motion": "loop",
-       "sex": "female",
-       "thresholds": [
-        0.0,
-        0.5,
-        1.0
-       ]
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "KK",
-       "Kneeling",
-       "L_Idle",
-       "M_Idle",
-       "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Male) (Studio H) 3",
-       "S_Idle",
-       "Service",
-       "Studio H",
-       "female",
-       "hands open",
-       "loop",
-       "ひざまずき",
-       "スタジオH",
-       "ループ",
-       "両手を開く",
-       "奉仕",
-       "女性",
-       "成人向け",
-       "立ち"
-      ]
-     },
-     "Pre-service Idle - Idle (Female) (Studio H) 4": {
-      "catalog": "KKBP Poses/NSFW/Service",
-      "controls": 69,
-      "description_sha": "0987e1d69a201f01",
-      "frames": [
-       1.0,
-       1.0
-      ],
-      "height_blend_members": [
-       "0",
-       "0.5",
-       "1"
-      ],
-      "meta": {
-       "fps": 30,
-       "frames": 40,
-       "kind": "pose",
-       "loop": true,
-       "motion": "loop",
-       "sex": "female",
-       "thresholds": [
-        0.0,
-        0.5,
-        1.0
-       ]
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "KK",
-       "L_Idle",
-       "M_Idle",
-       "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Male) (Studio H) 4",
-       "S_Idle",
-       "Service",
-       "Standing",
-       "Studio H",
-       "female",
-       "hands open",
-       "loop",
-       "スタジオH",
-       "プール",
-       "ループ",
-       "両手を開く",
-       "奉仕",
-       "女性",
-       "成人向け",
-       "立ち"
-      ]
-     },
-     "Pre-service Idle - Idle (Male) (Studio H)": {
+     "Service Standby - Chair (Male)": {
       "catalog": "KKBP Poses/NSFW/Service",
       "controls": 66,
-      "description_sha": "410b900d5cc5de2a",
+      "description_sha": "ed572306576f0568",
       "frames": [
        1.0,
        1.0
@@ -22673,60 +22507,10 @@
        "L_Idle",
        "M_Idle",
        "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Female) (Studio H)",
        "S_Idle",
        "Service",
-       "Sitting",
-       "Studio H",
-       "hands open",
-       "loop",
-       "male",
-       "スタジオH",
-       "ループ",
-       "両手を開く",
-       "奉仕",
-       "床",
-       "座り",
-       "成人向け",
-       "男性"
-      ]
-     },
-     "Pre-service Idle - Idle (Male) (Studio H) 2": {
-      "catalog": "KKBP Poses/NSFW/Service",
-      "controls": 66,
-      "description_sha": "e89a275e328f2ee5",
-      "frames": [
-       1.0,
-       1.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 40,
-       "kind": "pose",
-       "loop": true,
-       "motion": "loop",
-       "sex": "male",
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "KK",
-       "L_Idle",
-       "M_Idle",
-       "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Female) (Studio H) 2",
-       "S_Idle",
-       "Service",
+       "Service Standby",
+       "Service Standby - Chair (Female)",
        "Sitting",
        "Studio H",
        "hands open",
@@ -22742,10 +22526,60 @@
        "男性"
       ]
      },
-     "Pre-service Idle - Idle (Male) (Studio H) 3": {
+     "Service Standby - Floor (Female)": {
+      "catalog": "KKBP Poses/NSFW/Service",
+      "controls": 69,
+      "description_sha": "14acb848977bc288",
+      "frames": [
+       1.0,
+       1.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 40,
+       "kind": "pose",
+       "loop": true,
+       "motion": "loop",
+       "sex": "female",
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "KK",
+       "Kneeling",
+       "L_Idle",
+       "M_Idle",
+       "NSFW",
+       "S_Idle",
+       "Service",
+       "Service Standby",
+       "Service Standby - Floor (Male)",
+       "Studio H",
+       "female",
+       "hands open",
+       "loop",
+       "ひざまずき",
+       "スタジオH",
+       "ループ",
+       "両手を開く",
+       "奉仕",
+       "女性",
+       "床",
+       "成人向け"
+      ]
+     },
+     "Service Standby - Floor (Male)": {
       "catalog": "KKBP Poses/NSFW/Service",
       "controls": 66,
-      "description_sha": "a259d72421162c04",
+      "description_sha": "54df482ccd5c1321",
       "frames": [
        1.0,
        1.0
@@ -22773,28 +22607,87 @@
        "L_Idle",
        "M_Idle",
        "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Female) (Studio H) 3",
        "S_Idle",
        "Service",
-       "Standing",
+       "Service Standby",
+       "Service Standby - Floor (Female)",
+       "Sitting",
        "Studio H",
-       "hands relaxed",
+       "hands open",
        "loop",
        "male",
        "スタジオH",
        "ループ",
-       "両手リラックス",
+       "両手を開く",
        "奉仕",
+       "床",
+       "座り",
        "成人向け",
-       "男性",
+       "男性"
+      ]
+     },
+     "Service Standby - Pool (Female)": {
+      "catalog": "KKBP Poses/NSFW/Service",
+      "controls": 69,
+      "description_sha": "901fddaef4d80c0e",
+      "frames": [
+       1.0,
+       1.0
+      ],
+      "height_blend_members": [
+       "0",
+       "0.5",
+       "1"
+      ],
+      "meta": {
+       "fps": 30,
+       "frames": 40,
+       "kind": "pose",
+       "loop": true,
+       "motion": "loop",
+       "sex": "female",
+       "thresholds": [
+        0.0,
+        0.5,
+        1.0
+       ]
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "KK",
+       "L_Idle",
+       "M_Idle",
+       "NSFW",
+       "S_Idle",
+       "Service",
+       "Service Standby",
+       "Service Standby - Pool (Male)",
+       "Standing",
+       "Studio H",
+       "female",
+       "hands open",
+       "loop",
+       "スタジオH",
+       "プール",
+       "ループ",
+       "両手を開く",
+       "奉仕",
+       "女性",
+       "成人向け",
        "立ち"
       ]
      },
-     "Pre-service Idle - Idle (Male) (Studio H) 4": {
+     "Service Standby - Pool (Male)": {
       "catalog": "KKBP Poses/NSFW/Service",
       "controls": 66,
-      "description_sha": "4bfc78784c9af555",
+      "description_sha": "68dfba71c8bcb2d4",
       "frames": [
        1.0,
        1.0
@@ -22830,10 +22723,10 @@
        "L_Idle",
        "M_Idle",
        "NSFW",
-       "Pre-service Idle",
-       "Pre-service Idle - Idle (Female) (Studio H) 4",
        "S_Idle",
        "Service",
+       "Service Standby",
+       "Service Standby - Pool (Female)",
        "Sitting",
        "Studio H",
        "hands open",
@@ -22848,6 +22741,113 @@
        "成人向け",
        "男性"
       ]
+     },
+     "Service Standby - Standing (Female)": {
+      "catalog": "KKBP Poses/NSFW/Service",
+      "controls": 69,
+      "description_sha": "c45a1c2a31a49390",
+      "frames": [
+       1.0,
+       1.0
+      ],
+      "height_blend_members": [
+       "0",
+       "0.5",
+       "1"
+      ],
+      "meta": {
+       "fps": 30,
+       "frames": 40,
+       "kind": "pose",
+       "loop": true,
+       "motion": "loop",
+       "sex": "female",
+       "thresholds": [
+        0.0,
+        0.5,
+        1.0
+       ]
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "KK",
+       "Kneeling",
+       "L_Idle",
+       "M_Idle",
+       "NSFW",
+       "S_Idle",
+       "Service",
+       "Service Standby",
+       "Service Standby - Standing (Male)",
+       "Studio H",
+       "female",
+       "hands open",
+       "loop",
+       "ひざまずき",
+       "スタジオH",
+       "ループ",
+       "両手を開く",
+       "奉仕",
+       "女性",
+       "成人向け",
+       "立ち"
+      ]
+     },
+     "Service Standby - Standing (Male)": {
+      "catalog": "KKBP Poses/NSFW/Service",
+      "controls": 66,
+      "description_sha": "5bea723ffddc7cf6",
+      "frames": [
+       1.0,
+       1.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 40,
+       "kind": "pose",
+       "loop": true,
+       "motion": "loop",
+       "sex": "male",
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "KK",
+       "L_Idle",
+       "M_Idle",
+       "NSFW",
+       "S_Idle",
+       "Service",
+       "Service Standby",
+       "Service Standby - Standing (Female)",
+       "Standing",
+       "Studio H",
+       "hands relaxed",
+       "loop",
+       "male",
+       "スタジオH",
+       "ループ",
+       "両手リラックス",
+       "奉仕",
+       "成人向け",
+       "男性",
+       "立ち"
+      ]
      }
     },
     "others": [
@@ -22857,7 +22857,7 @@
        1.0,
        1.0
       ],
-      "name": "Pre-service Idle - Idle (Female) (Studio H) 2 [height 0]"
+      "name": "Service Standby - Chair (Female) [height 0]"
      },
      {
       "controls": 69,
@@ -22865,7 +22865,7 @@
        1.0,
        1.0
       ],
-      "name": "Pre-service Idle - Idle (Female) (Studio H) 2 [height 1]"
+      "name": "Service Standby - Chair (Female) [height 1]"
      },
      {
       "controls": 69,
@@ -22873,7 +22873,7 @@
        1.0,
        1.0
       ],
-      "name": "Pre-service Idle - Idle (Female) (Studio H) 3 [height 0]"
+      "name": "Service Standby - Pool (Female) [height 0]"
      },
      {
       "controls": 69,
@@ -22881,23 +22881,7 @@
        1.0,
        1.0
       ],
-      "name": "Pre-service Idle - Idle (Female) (Studio H) 3 [height 1]"
-     },
-     {
-      "controls": 69,
-      "frames": [
-       1.0,
-       1.0
-      ],
-      "name": "Pre-service Idle - Idle (Female) (Studio H) 4 [height 0]"
-     },
-     {
-      "controls": 69,
-      "frames": [
-       1.0,
-       1.0
-      ],
-      "name": "Pre-service Idle - Idle (Female) (Studio H) 4 [height 1]"
+      "name": "Service Standby - Pool (Female) [height 1]"
      },
      {
       "controls": 66,
@@ -22905,7 +22889,7 @@
        1.0,
        1.0
       ],
-      "name": "Pre-service Idle - Idle (Male) (Studio H) 4 [height 0]"
+      "name": "Service Standby - Pool (Male) [height 0]"
      },
      {
       "controls": 66,
@@ -22913,7 +22897,23 @@
        1.0,
        1.0
       ],
-      "name": "Pre-service Idle - Idle (Male) (Studio H) 4 [height 1]"
+      "name": "Service Standby - Pool (Male) [height 1]"
+     },
+     {
+      "controls": 69,
+      "frames": [
+       1.0,
+       1.0
+      ],
+      "name": "Service Standby - Standing (Female) [height 0]"
+     },
+     {
+      "controls": 69,
+      "frames": [
+       1.0,
+       1.0
+      ],
+      "name": "Service Standby - Standing (Female) [height 1]"
      }
     ]
    },
