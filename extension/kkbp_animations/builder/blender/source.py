@@ -73,8 +73,11 @@ def make(cb, clip_id: str, frames: list[int], name: str, collection) -> bpy.type
     for f in frames:
         world = _worlds(bones, pose.frame_locals(bones, tracks, f))
         for i in keep:
-            basis = data.bones[bones[i].name].matrix_local.inverted() @ world[i]
-            loc, rot, _ = basis.decompose()
+            # The bone's world turn as the retarget reads it (to_quaternion), its uneven scale left out:
+            # decompose() would take a sheared matrix's rotation another way.
+            w = world[i].to_quaternion().to_matrix().to_4x4()
+            w.translation = world[i].translation
+            loc, rot, _ = (data.bones[bones[i].name].matrix_local.inverted() @ w).decompose()
             samples[i].append((loc, rot))
     for i in keep:
         pb = obj.pose.bones[bones[i].name]
