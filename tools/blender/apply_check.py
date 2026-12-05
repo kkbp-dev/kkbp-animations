@@ -292,8 +292,10 @@ def check(chars, targets, cb):
                 remove_object(src)
                 frames = list(range(1, len(times) + 1))
                 r = compare(rig, applied.action, truth, frames, joint)
+                mixed = [n for n, wi in zip(lengths, w) if wi > 0]
                 r.update({"target": t["name"], "kind": kind, "asset": name, "height": round(applied.height, 4),
                           "estimated": applied.estimated, "weights": [round(x, 4) for x in w],
+                          "mixed": len(mixed) > 1, "uneven": data["kind"] == "animation" and len(set(mixed)) > 1,
                           "apply_seconds": round(took, 3)})
                 if data["kind"] == "animation" and t.get("resample"):
                     r["resample"] = resample(scene, ch, action, applied.action, joint)

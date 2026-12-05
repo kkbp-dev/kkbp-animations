@@ -11,7 +11,9 @@ female Reference Character written at other heights (tools/height_characters.py)
 characters, KKBP's own KK Golden Sample (a copy of ../kkbp/contract/samples/kk, height 0.3), the male
 Reference Character, a character whose card is gone and one whose whole bundle is gone. Apply's action on
 each is compared with the Clip as the game blends it at that height, retargeted onto the same character
-by KKBP: every control within TURN_DEGREES and the hips joint within HIPS_MM, on every frame (D25).
+by KKBP: every control within TURN_DEGREES (MIXED_DEGREES for a Height Blend mixed at a height between two
+members, ADR 0014) and the hips joint within HIPS_MM, on every frame (D25). A blend whose members differ
+in length is sampled between the Clip's frames there, which the Clip Bundle can't check: it is reported.
 KKBP's Import Animation fed the old harness's FBX is reported, not judged. Reports go to
 golden/<Game>/apply/<build>.json, which git ignores.
 """
@@ -34,6 +36,7 @@ from kkbp_animations.jobs.memory import BUILD, run_watched  # noqa: E402
 
 SCRIPT = REPO / "tools" / "blender" / "apply_check.py"
 TURN_DEGREES = 0.1     # D25: every control's world turn
+MIXED_DEGREES = 0.25   # D25: a Height Blend mixed at a height between two members (ADR 0014)
 HIPS_MM = 1.0          # the hips joint's place
 RESAMPLE = 0.01        # degrees and mm: a resampled key against the 30 fps action's curve at the same moment
 SAMPLE = 12            # assets of each kind on the characters that aren't checked with every asset
@@ -134,14 +137,26 @@ def main(argv: list[str]) -> int:
     return 1 if failed else 0
 
 
+def mixed(row) -> bool:
+    return row.get("mixed", sum(1 for w in row.get("weights", []) if w > 0) > 1)
+
+
+def uneven(row) -> bool:
+    return bool(row.get("uneven"))
+
+
 def judge(build: str, result: dict) -> bool:
     bad = False
     rows = result["check"]
+    reported = []
     for r in rows:
         if r.get("gone"):
             continue
+        if uneven(r):   # members of unequal length, sampled between the Clip's frames: reported (ADR 0014)
+            reported.append(r)
+            continue
         problems = []
-        if r["max_deg"] > TURN_DEGREES:
+        if r["max_deg"] > (MIXED_DEGREES if mixed(r) else TURN_DEGREES):
             problems.append(f"turn {r['max_deg']:.3f} deg at {r['worst']}")
         if r["hips_mm"] > HIPS_MM:
             problems.append(f"hips {r['hips_mm']:.2f} mm")
@@ -162,6 +177,9 @@ def judge(build: str, result: dict) -> bool:
     for name, t in by_target.items():
         print(f"  {name}: height {t['height']}{' (estimated)' if t['estimated'] else ''}, {t['n']} assets, "
               f"worst turn {t['max']:.4f} deg, hips {t['hips']:.3f} mm, Apply {t['seconds'] / t['n']:.2f} s each")
+    for r in reported:
+        print(f"  Uneven Height Blend (reported): {r['target']} / {r['asset']} (height {r['height']}): "
+              f"max {r['max_deg']:.3f} deg, mean {r['mean_deg']:.4f} deg, hips {r['hips_mm']:.3f} mm")
     for r in result.get("import_animation", []):
         print(f"  Import Animation (reported): {r['target']} {r['clip']}: max {r['max_deg']:.3f} deg, "
               f"mean {r['mean_deg']:.3f} deg, hips {r['hips_mm']:.2f} mm")
