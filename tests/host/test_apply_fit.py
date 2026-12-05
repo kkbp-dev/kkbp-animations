@@ -98,3 +98,15 @@ def test_height_without_a_card_is_read_back_from_the_hips():
     assert fit.height_from_hips(0.83, table) == pytest.approx(0.25)
     assert fit.height_from_hips(0.70, table) == 0.0 and fit.height_from_hips(1.2, table) == 1.0
     assert fit.height_from_hips(0.83, None) == fit.MIDDLE_HEIGHT
+
+
+def test_each_games_hips_table_rises_with_the_slider():
+    from kkbp_animations.apply import games
+    for game, tables in games.HIPS_HEIGHTS.items():
+        for sex, rows in tables.items():
+            if rows:
+                assert [s for s, _ in rows] == sorted(s for s, _ in rows) and rows[0][0] == 0.0 and rows[-1][0] == 1.0
+                assert all(h0 < h1 for (_, h0), (_, h1) in zip(rows, rows[1:])), (game, sex)
+                assert fit.height_from_hips(rows[2][1], rows) == pytest.approx(rows[2][0])
+    assert games.hips_table("KK", "male") is None and games.hips_table("KK", None) == games.HIPS_HEIGHTS["KK"]["female"]
+    assert games.hips_from_bone("KK", (0.0, 0.0153, 0.9155)) == pytest.approx((0.0, 0.0, 1.0445), abs=2e-4)
