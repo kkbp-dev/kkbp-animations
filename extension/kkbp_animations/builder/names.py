@@ -43,6 +43,15 @@ def entry_key(e: dict) -> str:
     return f"h/{e['list']}/{e['row']}"
 
 
+def _keys(e: dict) -> list[str]:
+    """The entry's key, and for a personality's own story state also the shared state's, which the
+    tables use for every personality."""
+    keys = [entry_key(e)]
+    if e["source"] == "story" and e["personality"] is not None:
+        keys.append(f"story/base/{e['state']}")
+    return keys
+
+
 class NameTables:
     def __init__(self, data: dict, languages: dict[str, dict] | None = None, source: str = "<tables>"):
         self.source = source
@@ -138,15 +147,15 @@ class NameTables:
 
     def posture_for(self, e: dict) -> str | None:
         """The Posture the tables set for this entry, or for its whole Studio category, or None."""
-        key = entry_key(e)
-        if key in self.postures:
-            return self.postures[key]
+        for key in _keys(e):
+            if key in self.postures:
+                return self.postures[key]
         if e["source"] == "studio":
             return self.postures.get(f"studio/{e['group']}/{e['category']}")
         return None
 
     def camera_for(self, e: dict) -> str | None:
-        return self.cameras.get(entry_key(e))
+        return next((self.cameras[k] for k in _keys(e) if k in self.cameras), None)
 
     # --- tag words ---------------------------------------------------------------------------
 
