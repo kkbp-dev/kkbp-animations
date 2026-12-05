@@ -42,6 +42,7 @@ def main(argv) -> int:
     parser.add_argument("--kind", action="append", choices=("pose", "animation"))
     parser.add_argument("--no-thumbnails", action="store_true")
     parser.add_argument("--update-snapshot", action="store_true")
+    parser.add_argument("--summarize-only", action="store_true", help="summarize and compare the libraries already built")
     args = parser.parse_args(argv)
     golden = REPO / "golden" / args.game / "golden"
     if not (golden / "manifest.json").is_file():
@@ -55,8 +56,12 @@ def main(argv) -> int:
     for build in builds:   # one Blender at a time
         for kind in kinds:
             library = out / build / kind
-            report = build_library.build(golden, library, kind, nsfw=True, languages=LANGUAGES, blender=build,
-                                         work=out / build / f".{kind} build", thumbnails=not args.no_thumbnails)
+            work = out / build / f".{kind} build"
+            if args.summarize_only:
+                report = json.loads((work / "build_report.json").read_text(encoding="utf-8"))
+            else:
+                report = build_library.build(golden, library, kind, nsfw=True, languages=LANGUAGES, blender=build,
+                                             work=work, thumbnails=not args.no_thumbnails)
             bad = [k for k, v in report["steps"].items() if not v.get("ok")]
             if bad:
                 print(f"{build} {kind}: FAILED {bad}")
