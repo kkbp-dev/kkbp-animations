@@ -15,8 +15,9 @@ Bundle and the Name Tables before Blender makes anything (D4, D5, D7, D12, D13).
 
 from __future__ import annotations
 
+import json
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 
 from ..bundle import pose
 from . import catalogs, hands, motion, postures
@@ -61,6 +62,25 @@ class Plan:
     catalogs: list               # every catalog path the assets use
     unknown: list                # (what, key) the Name Tables didn't name
     counts: dict
+    game: str = ""
+
+    def leaves(self) -> dict[str, list]:
+        """Library-relative .blend path -> its assets, in plan order."""
+        out = defaultdict(list)
+        for a in self.assets:
+            out[a.leaf].append(a)
+        return dict(out)
+
+    def to_json(self) -> str:
+        return json.dumps(asdict(self), ensure_ascii=False, indent=1)
+
+    @classmethod
+    def from_json(cls, text: str) -> "Plan":
+        d = json.loads(text)
+        d["assets"] = [Asset(**{**a, "plays": [tuple(p) for p in a["plays"]],
+                                "hand_states": tuple(tuple(h) for h in a["hand_states"])}) for a in d["assets"]]
+        d["unknown"] = [tuple(u) for u in d["unknown"]]
+        return cls(**d)
 
 
 def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = None) -> Plan:
@@ -112,7 +132,7 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
     counts = {"assets": len(ordered), "nsfw": sum(a.nsfw for a in ordered),
               "height_blends": sum(a.blend is not None for a in ordered),
               "by_catalog": dict(sorted(_count(a.catalog for a in ordered).items()))}
-    return Plan(kind, ordered, sorted({a.catalog for a in ordered}), sorted(tables.unknown), counts)
+    return Plan(kind, ordered, sorted({a.catalog for a in ordered}), sorted(tables.unknown), counts, cb.game)
 
 
 # --- what the Clip does ----------------------------------------------------------------------------

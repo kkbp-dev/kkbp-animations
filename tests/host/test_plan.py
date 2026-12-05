@@ -143,3 +143,9 @@ def test_a_clip_that_barely_moves_is_still():
     assert motion.kind({"loop": True}, still) == "still"
     assert motion.kind({"loop": True}, moving) == "loop" and motion.kind({"loop": False}, moving) == "once"
     assert motion.kind({"loop": False}, [Track(0, "translation", True, ((0, 0, 0), (0, 0.02, 0)))]) == "once"
+
+
+def test_a_plan_reads_back_from_its_json(cb):
+    p = plan.make(cb, NameTables(TABLES), "pose", nsfw=True)
+    back = plan.Plan.from_json(p.to_json())
+    assert back == p and set(back.leaves()) == {a.leaf for a in p.assets}

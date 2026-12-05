@@ -20,6 +20,9 @@ import tomllib
 from pathlib import Path
 
 TABLES = Path(__file__).resolve().parent.parent / "names"
+# Blender's locales with a table of tag words (KKBP's languages); Blender's two Portuguese share one.
+LANGUAGES = {"de_DE": "de_DE", "es": "es", "fr_FR": "fr_FR", "id_ID": "id_ID", "ja_JP": "ja_JP", "pt_BR": "pt_BR",
+             "pt_PT": "pt_BR", "ru_RU": "ru_RU", "th_TH": "th_TH", "zh_HANS": "zh_HANS"}
 CAMERAS = ("three_quarter", "front", "side", "back", "top", "palm", "knuckles")
 # The tag words every library has, in English; the languages' tables translate each of them.
 WORDS = ("SFW", "NSFW", "female", "male", "loop", "once", "still", "hands open", "hands relaxed", "fists",
@@ -72,9 +75,11 @@ class NameTables:
         path = folder / f"{game}.toml"
         data = tomllib.loads(path.read_text(encoding="utf-8"))
         words = {}
-        for locale in languages:
-            lang = folder / "languages" / f"{locale}.toml"
-            words[locale] = tomllib.loads(lang.read_text(encoding="utf-8")).get("words", {})
+        for locale in languages:   # a locale with no table, such as English, adds nothing
+            table = LANGUAGES.get(locale)
+            if table and table not in words:
+                lang = folder / "languages" / f"{table}.toml"
+                words[table] = tomllib.loads(lang.read_text(encoding="utf-8")).get("words", {})
         return cls(data, words, str(path))
 
     # --- names -------------------------------------------------------------------------------
