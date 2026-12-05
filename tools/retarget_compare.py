@@ -1,6 +1,8 @@
-"""Checks the Builder's retarget against KKBP's Import Animation (D25): the Golden Clips that have an
-SB3Utility harness FBX (golden/<Game>/harness/, made by tools/harness_compare.py) go on the Reference
-Character both ways, and must agree within 0.25° on the body and 1.5° on the hands and fingers.
+"""Checks the Builder's retarget (D25): the Golden Clips that have an SB3Utility harness FBX
+(golden/<Game>/harness/, made by tools/harness_compare.py) go on the Reference Character through the
+Builder, where every control must turn as its game bone does in the Clip itself within EXACT degrees,
+and through KKBP's Import Animation fed the FBX, whose difference is reported, not judged: between the
+FBX's keys Blender interpolates the FBX its own way.
 
 Usage (any Python 3.11+):
 
@@ -58,10 +60,9 @@ def main(argv) -> int:
         return 1
     failed = False
     for name, r in json.loads(report.read_text())["clips"].items():
-        ok = r["body"][0] <= BODY and r["hands"][0] <= HANDS
-        failed |= not ok
+        ok = r["body"][0] <= BODY and r["hands"][0] <= HANDS   # reported only (D25)
         print(f"{name}: {r['controls']} controls over {r['frames']} frames, {r['judged']} judged at the FBX's keys: "
-              f"body {r['body'][0]}° ({r['body'][1]}), hands {r['hands'][0]}° ({r['hands'][1]}) {'ok' if ok else 'OVER'}; "
+              f"body {r['body'][0]}° ({r['body'][1]}), hands {r['hands'][0]}° ({r['hands'][1]}) {'within' if ok else 'over'} {BODY}°/{HANDS}°; "
               f"between keys {r['body_between_keys'][0]}° and {r['hands_between_keys'][0]}°; "
               f"against the Clip itself {r['against_clip'][0]}° ({r['against_clip'][1]})")
         ok_exact = r["against_clip"][0] <= EXACT
