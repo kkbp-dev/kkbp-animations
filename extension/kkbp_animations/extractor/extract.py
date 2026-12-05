@@ -3,9 +3,11 @@
 1. **Lists.** The Source Lists in order (Studio's animations, hand poses and H animations, the maker's
    poses, story mode), each entry a `Draft` naming the game Clips it plays.
 2. **Decode.** Each game Clip the drafts name, one bundle at a time; its clip file goes into `clips/`
-   under its Content Hash. What each bundle gave is kept in the work folder beside the Bundle Folder
-   (`<Bundle Folder>.extracting/`), so a cancelled run resumes at the next bundle. A finished Bundle
-   Folder lends the next run every Clip of a game bundle that hasn't changed (its Manifest's sources).
+   under its Content Hash. What each bundle gave is kept in a work folder beside the Bundle Folder
+   (`extracting/<Bundle Folder's name>/`), so a cancelled run resumes at the next bundle. A finished
+   Bundle Folder lends the next run every Clip of a game bundle that hasn't changed (its Manifest's
+   sources). With `keep_fresh`, a finished Bundle Folder whose sources, Built-in Cards, extractor and
+   options are all unchanged is kept as it is, without decoding or merging again.
 3. **Merge.** Clips that move the same become one (ADR 0006, identity.py), the first in list order kept.
 4. **Write.** The data files, the Reference Characters, unplayed clip files removed, the Manifest last.
 
@@ -43,7 +45,7 @@ from .studio import StudioList
 DATA_FILES = ("skeleton", "clips", "blends", "entries", "positions")
 # The Manifest's extractor version: the extension's, and the decoder's, so a changed decoder decodes again.
 EXTRACTOR_VERSION = f"{VERSION}+decoder.{clipdec.DECODER}"
-WORK = ".extracting"
+WORK = "extracting"
 
 
 class Cancelled(Exception):
@@ -59,6 +61,8 @@ class Options:
     # The Reference Characters: a function writing both into `characters/` and returning the Manifest's
     # `characters`, or None to leave them out (an unfinished Bundle Folder, for developer tools).
     characters: Callable | None = None
+    # Keep a finished Bundle Folder that nothing has changed (fresh()) instead of extracting it again.
+    keep_fresh: bool = False
 
 
 @dataclass
@@ -71,10 +75,39 @@ class Result:
     reused_bundles: int = 0
     decoded_bundles: int = 0
     notes: list[str] = field(default_factory=list)
+    kept: bool = False   # the Bundle Folder was fresh and kept as it was
 
 
 def work_folder(bundle_folder: Path) -> Path:
-    return Path(str(bundle_folder) + WORK)
+    bundle_folder = Path(bundle_folder)
+    return bundle_folder.parent / WORK / bundle_folder.name
+
+
+def fresh(install: Install, bundle_folder, options: Options, *, log: Callable[[str], None] = print) -> dict | None:
+    """The Manifest of a finished Bundle Folder that extracting again would write the same, or None: the same
+    Game, Schema Version, extractor and options, every source game file the same size and SHA-256, and the
+    Reference Characters written from the same Built-in Cards."""
+    if options.select is not None or options.characters is None:
+        return None
+    try:
+        manifest = json.loads((Path(bundle_folder) / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if (manifest.get("game"), manifest.get("schema_version"), manifest.get("extractor", {}).get("version"),
+            manifest.get("options")) != (install.game.id, SCHEMA_VERSION, EXTRACTOR_VERSION, {"nsfw": options.nsfw}):
+        return None
+    cards = getattr(options.characters, "cards", None)
+    if cards is None or {c["sex"]: c["card_sha256"] for c in manifest.get("characters", [])} != cards(install):
+        return None
+    log(f"checking {len(manifest['sources'])} game files")
+    for s in manifest["sources"]:
+        path = install.root / Path(*s["path"].split("/"))
+        try:
+            if path.stat().st_size != s["bytes"] or sha256(path) != s["sha256"]:
+                return None
+        except OSError:
+            return None
+    return manifest
 
 
 def extract(game_folder, bundle_folder, options: Options = Options(), *, log: Callable[[str], None] = print,
@@ -82,6 +115,12 @@ def extract(game_folder, bundle_folder, options: Options = Options(), *, log: Ca
     install = detect(game_folder)
     game = install.game
     out = Path(bundle_folder)
+    if options.keep_fresh:
+        kept = fresh(install, out, options, log=log)
+        if kept is not None:
+            log("the Bundle Folder is fresh: kept")
+            c = kept["contents"]
+            return Result(out, c["clips"], c["entries"], {s["reason"]: s["count"] for s in kept["skipped"]}, kept=True)
     work = work_folder(out)
     out.mkdir(parents=True, exist_ok=True)
     work.mkdir(parents=True, exist_ok=True)
