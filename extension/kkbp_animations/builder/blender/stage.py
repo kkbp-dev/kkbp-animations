@@ -20,7 +20,7 @@ import math
 
 import bpy
 
-from . import kkbp
+from ... import kkbp
 
 SIZE = 256                  # Blender's preview size (D11)
 SAMPLES = 32
@@ -47,6 +47,7 @@ class Stage:
         for ch in self.kkbp.Character.all(self.scene):
             found[self.scene.get(f"kkbp_animations_{ch.key}", "")] = ch.key
         self.keys = {sex: found[sex] for sex in ("female", "male") if sex in found}
+        self.rig_rest = {}  # Character key -> (hips joint, rest per bone); assets.py fills it
 
     def character(self, sex: str):
         return self.kkbp.Character(self.keys[sex])

@@ -8,6 +8,11 @@ thumbnail, and what Apply needs to know about it (Phase 5) on the action.
   it, not assets, kept by a fake user and linked from the asset (ADR 0004).
 - Every action's slot is named `Rig`, so it doesn't carry the Reference Character's name.
 - The arms aren't lengthened: the asset holds the game's motion only.
+- **What Apply needs** is on the action as `kkbp_animations` (META): the Clip's length, rate and loop,
+  the Height Blend's thresholds, and the Reference Character's Rig at rest (`rig`): where the game's hips
+  joint is (`kkbp.hips_joint`) and each keyed control's rest rotation and head. Apply turns each key by
+  the difference between that rest and the character's, and moves the torso about the character's own
+  hips joint, so the asset plays on the character as the retarget would have put it there.
 """
 
 from __future__ import annotations
@@ -21,7 +26,7 @@ from . import previews, source
 SLOT = "Rig"
 META = "kkbp_animations"
 MEMBERS = "kkbp_animations_members"
-VERSION = 1
+VERSION = 2
 
 
 def make(stage, cb, a, kind: str, skeleton, *, thumbnail: bool = True) -> list:
@@ -52,7 +57,7 @@ def make(stage, cb, a, kind: str, skeleton, *, thumbnail: bool = True) -> list:
     for action in (asset, *others):
         if action.slots:
             action.slots[0].name_display = SLOT
-    _mark(asset, a, cb, kind)
+    _mark(asset, a, cb, kind, _rig(stage, ch, asset))
     if a.blend:
         asset[MEMBERS] = {f"{m['threshold']:g}": made[m["clip"]] for m in a.blend["members"]}
     if thumbnail:
@@ -65,7 +70,7 @@ def make(stage, cb, a, kind: str, skeleton, *, thumbnail: bool = True) -> list:
     return [asset, *others]
 
 
-def _mark(action, a, cb, kind):
+def _mark(action, a, cb, kind, rig):
     action.asset_mark()
     data = action.asset_data
     data.catalog_id = catalogs.catalog_uuid(a.catalog)
@@ -76,7 +81,28 @@ def _mark(action, a, cb, kind):
     action[META] = {"version": VERSION, "game": cb.game, "kind": kind, "clip": a.clip, "sex": a.sex,
                     "frames": record["frames"], "fps": 30, "loop": record["loop"], "motion": a.motion,
                     "height_blend": a.key if a.blend else "",
-                    "thresholds": [m["threshold"] for m in a.blend["members"]] if a.blend else []}
+                    "thresholds": [m["threshold"] for m in a.blend["members"]] if a.blend else [],
+                    "rig": rig}
+
+
+def _rig(stage, ch, action) -> dict:
+    """The Reference Character's Rig at rest, for the controls `action` keys: the hips joint and, per
+    control, its rest rotation (w, x, y, z) then its head (x, y, z), in the Rig's space."""
+    rest = stage.rig_rest.get(ch.key)
+    if rest is None:
+        joint = stage.kkbp.hips_joint(ch)
+        if joint is None:
+            raise RuntimeError(f"KKBP finds no hips joint on {ch.name}'s Rig")
+        bones = {b.name: [*b.matrix_local.to_quaternion(), *b.matrix_local.translation] for b in ch.rig.data.bones}
+        rest = stage.rig_rest[ch.key] = (list(joint), bones)
+    joint, bones = rest
+    keyed = sorted({fc.data_path.split('"')[1] for fc in fcurves(action) if fc.data_path.startswith("pose.bones[")})
+    return {"hips_joint": joint, "rest": {name: bones[name] for name in keyed}}
+
+
+def fcurves(action) -> list:
+    """Every F-curve of a layered action, in every slot."""
+    return [fc for layer in action.layers for strip in layer.strips for bag in strip.channelbags for fc in bag.fcurves]
 
 
 def _use(rig, action):

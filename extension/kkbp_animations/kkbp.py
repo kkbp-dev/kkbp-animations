@@ -1,5 +1,7 @@
 """KKBP's public API, found as its hook interface says (an extension's module name differs between
-systems), and the hook interface version the Builder needs: 2.4, which made the retarget public."""
+systems), and the hook interface version kkbp-animations needs: 2.5. 2.4 made the retarget public, which
+the Builder uses; 2.5 the hips joint it moves the torso about, which the Builder records on each asset
+and Apply fits to the character."""
 
 from __future__ import annotations
 
@@ -7,7 +9,7 @@ import sys
 
 import bpy
 
-NEEDS = (2, 4)
+NEEDS = (2, 5)
 
 
 class KKBPError(RuntimeError):
@@ -23,4 +25,4 @@ def api():
                 raise KKBPError(f"KKBP's hook interface is {kkbp.HOOK_API_VERSION}; kkbp-animations needs "
                                 f"{NEEDS[0]}.{NEEDS[1]} or a later {NEEDS[0]}.x. Update KKBP.")
             return kkbp
-    raise KKBPError("KKBP isn't enabled: kkbp-animations builds its libraries with KKBP")
+    raise KKBPError("KKBP isn't enabled: kkbp-animations builds and applies its libraries with KKBP")
