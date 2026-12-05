@@ -2,7 +2,7 @@
 
 How kkbp-animations is meant to work. Terms are defined in [CONTEXT.md](../../CONTEXT.md). Decisions that would be surprising without context are in [docs/adr/](../adr/). What each Game's animation data looks like is in [games.md](games.md), and the order of work is in [roadmap.md](roadmap.md).
 
-Status: KK spike done ([kk-spike.md](kk-spike.md)), the Clip Bundle contract written ([clip-bundle.md](clip-bundle.md)), the KK Extractor done; the KK Builder in Phase 4.
+Status: KK spike done ([kk-spike.md](kk-spike.md)), the Clip Bundle contract written ([clip-bundle.md](clip-bundle.md)), the KK Extractor and the KK Builder done; Apply in Phase 5.
 
 ## Shape
 
