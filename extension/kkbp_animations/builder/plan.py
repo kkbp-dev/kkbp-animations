@@ -1,0 +1,319 @@
+"""The plan of a Build: every asset a Pose Library or an Animation Library gets, worked out from the Clip
+Bundle and the Name Tables before Blender makes anything (D4, D5, D7, D12, D13). Never imports bpy.
+
+- **One asset per distinct Clip or Height Blend** an entry plays (D4, D5). A Clip played directly that
+  is also a Height Blend's middle member is that Height Blend's asset. Each Variant is an asset of its
+  own, named after its entry plus what the Variant means.
+- **Its first entry** names it and gives its catalog: the first in the order Studio, its hand poses,
+  its H animations, the maker, story mode, preferring an SFW entry. It is NSFW only if every entry
+  playing it is NSFW.
+- **A Height Blend's asset** holds its middle member (`_M`, ADR 0004); the others go beside it.
+- **Catalogs** (D12): `SFW/<Posture>`, `SFW/Hands` for hand poses, `NSFW/<H kind>`. Each catalog leaf is
+  one .blend file (D21).
+- **Tags** (D13): everything searchable, in English plus the Build's languages where it is a tag word.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+
+from ..bundle import pose
+from . import catalogs, hands, motion, postures
+from .games import SKELETONS
+from .names import NameTables, entry_key
+
+ORDER = ("studio", "studio_hand", "studio_h", "maker", "story")
+FPS = 30
+
+
+@dataclass
+class Asset:
+    key: str                     # the Clip's or the Height Blend's Content Hash
+    clip: str                    # the Clip whose frames the asset holds
+    blend: dict | None           # the Height Blend, when the asset is one
+    sex: str
+    plays: list = field(default_factory=list)    # (entry index, variant or None), first entry first
+    name: str = ""
+    nsfw: bool = False
+    hand: str | None = None      # "left" or "right" for a Studio hand pose
+    posture: str | None = None
+    hand_states: tuple = ()      # (side, state) for each hand the asset shows
+    motion: str = ""
+    catalog: str = ""
+    leaf: str = ""
+    camera: str = ""
+    tags: list = field(default_factory=list)
+    description: str = ""
+    partners: list = field(default_factory=list)
+    frames: int = 0
+    loop: bool = False
+
+    @property
+    def first(self) -> int:
+        return self.plays[0][0]
+
+
+@dataclass
+class Plan:
+    kind: str                    # "pose" or "animation"
+    assets: list
+    catalogs: list               # every catalog path the assets use
+    unknown: list                # (what, key) the Name Tables didn't name
+    counts: dict
+
+
+def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = None) -> Plan:
+    """The plan for a Pose Library (`kind` "pose") or an Animation Library ("animation") of the Clip
+    Bundle `cb`. NSFW entries come only when `nsfw` is on and the bundle has them."""
+    nsfw = nsfw and cb.nsfw
+    skeleton = SKELETONS[game or cb.game]
+    entries = [(i, e) for i, e in enumerate(cb.entries) if nsfw or not e["nsfw"]]
+    entries.sort(key=lambda ie: (ORDER.index(ie[1]["source"]), ie[0]))
+    positions = _positions(cb)
+
+    played_blends = {p["height_blend"] for _, e in entries for p in e["plays"] if "height_blend" in p}
+    middle_of = {_middle(cb.blends[b]): b for b in sorted(played_blends)}
+    assets: dict[str, Asset] = {}
+    for i, e in entries:
+        for p in e["plays"]:
+            if "height_blend" in p:
+                key, blend = p["height_blend"], cb.blends[p["height_blend"]]
+                clip = _middle(blend)
+            else:
+                key = middle_of.get(p["clip"], p["clip"])
+                blend = cb.blends[key] if key in cb.blends else None
+                clip = _middle(blend) if blend else p["clip"]
+            if key not in assets:
+                record = cb.clips[clip]
+                assets[key] = Asset(key, clip, blend, record["sex"], frames=record["frames"], loop=record["loop"])
+            assets[key].plays.append((i, p["variant"]))
+
+    root = catalogs.ROOTS[kind]
+    for a in assets.values():
+        sfw = [(i, v) for i, v in a.plays if not cb.entries[i]["nsfw"]]
+        if sfw:   # the first SFW entry names it and gives its catalog
+            a.plays.remove(sfw[0])
+            a.plays.insert(0, sfw[0])
+        a.nsfw = not sfw
+        first = cb.entries[a.first]
+        a.hand = first.get("hand") if first["source"] == "studio_hand" else None
+        _analyse(cb, skeleton, tables, a, first)
+        a.catalog = f"{root}/{_catalog(tables, a, first, positions)}"
+        a.leaf = a.catalog.split("/", 1)[1] + ".blend"
+        a.camera = tables.camera_for(first) or ("palm" if a.hand else "three_quarter")
+
+    ordered = list(assets.values())
+    _name(cb, tables, ordered, positions)
+    for a in ordered:
+        a.partners = _partners(cb, a, positions, assets, middle_of)
+        a.tags = _tags(cb, tables, a, positions)
+        a.description = _description(cb, tables, a, positions, kind)
+    counts = {"assets": len(ordered), "nsfw": sum(a.nsfw for a in ordered),
+              "height_blends": sum(a.blend is not None for a in ordered),
+              "by_catalog": dict(sorted(_count(a.catalog for a in ordered).items()))}
+    return Plan(kind, ordered, sorted({a.catalog for a in ordered}), sorted(tables.unknown), counts)
+
+
+# --- what the Clip does ----------------------------------------------------------------------------
+
+def _middle(blend: dict) -> str:
+    """A Height Blend's middle member: the one at the threshold nearest the default height, 0.5."""
+    return min(blend["members"], key=lambda m: (abs(m["threshold"] - 0.5), m["threshold"]))["clip"]
+
+
+def _analyse(cb, skeleton, tables, a: Asset, first: dict):
+    tracks = cb.tracks(a.clip)
+    record = cb.clips[a.clip]
+    at = pose.frame_locals(cb.bones, tracks, record["frames"] // 2)   # the Pose's frame (D7)
+    a.motion = motion.kind(record, tracks)
+    sides = (0,) if a.hand == "left" else (1,) if a.hand == "right" else (0, 1)
+    a.hand_states = tuple(("LR"[s], hands.state(hands.bend(cb.bones, cb.bone_index, skeleton, at, s))) for s in sides)
+    if a.hand is None:
+        a.posture = tables.posture_for(first) or postures.posture(
+            postures.measure(cb.bones, cb.bone_index, skeleton, at))
+
+
+# --- catalogs and names ----------------------------------------------------------------------------
+
+def _positions(cb) -> dict[int, tuple[dict, int, int]]:
+    """Entry index -> (its H Position, its state's index, its character's index)."""
+    out = {}
+    for pos in cb.positions:
+        for s, state in enumerate(pos["states"]):
+            for c, i in enumerate(state["entries"]):
+                out[i] = (pos, s, c)
+    return out
+
+
+def _kind(a: Asset, positions) -> str:
+    for i, _ in a.plays:
+        if i in positions:
+            return positions[i][0]["group"]
+    return "lesbian"   # the story states the Game lists as NSFW (KK: the lesbian states, D3)
+
+
+def _catalog(tables, a: Asset, first: dict, positions) -> str:
+    if a.hand:
+        return "SFW/Hands"
+    if not a.nsfw:
+        return f"SFW/{a.posture}"
+    return f"NSFW/{tables.kind(_kind(a, positions))}"
+
+
+def _base_name(cb, tables, a: Asset, positions) -> str:
+    i, variant = a.plays[0]
+    e = cb.entries[i]
+    if e["source"] == "studio_h":
+        pos, _, c = positions[i]
+        name = tables.entry(e, position_list=pos["characters"][0]["list"])
+        sexes = [ch["sex"] for ch in pos["characters"]]
+        sex = a.sex.title()
+        name += f" ({sex} {sexes[:c + 1].count(a.sex)})" if sexes.count(a.sex) > 1 else f" ({sex})" if len(sexes) > 1 else ""
+    else:
+        name = tables.entry(e)
+    if e["source"] == "story" and e["personality"] is not None:
+        name += f" ({tables.personality(e['personality'])})"
+    if a.hand:
+        name += f" ({a.hand.title()})"
+    if variant is not None:
+        name += f" - {tables.variant(variant['parameter'], variant['value'])}"
+    return name
+
+
+def _name(cb, tables, assets: list, positions):
+    """English names, unique in the library: a name two assets share gets the first entry's Studio
+    category or Source List added, then a number."""
+    for a in assets:
+        a.name = _base_name(cb, tables, a, positions)
+    by_name = defaultdict(list)
+    for a in assets:
+        by_name[a.name].append(a)
+    for name, same in by_name.items():
+        if len(same) < 2:
+            continue
+        for a in same:
+            e = cb.entries[a.first]
+            where = tables.category(e) if e["source"] == "studio" else tables.source_name(e["source"])
+            a.name = f"{name} ({where})"
+    seen = defaultdict(int)
+    for a in assets:
+        seen[a.name] += 1
+        if seen[a.name] > 1:
+            a.name = f"{a.name} {seen[a.name]}"
+
+
+def _partners(cb, a: Asset, positions, assets, middle_of) -> list[str]:
+    """The names of the other characters' assets in the same H Position state (D6)."""
+    out = []
+    for i, _ in a.plays:
+        if i not in positions:
+            continue
+        pos, s, c = positions[i]
+        for other_c, j in enumerate(pos["states"][s]["entries"]):
+            if other_c == c:
+                continue
+            for p in cb.entries[j]["plays"]:
+                key = p.get("height_blend") or middle_of.get(p["clip"], p["clip"])
+                if key in assets and assets[key].name not in out:
+                    out.append(assets[key].name)
+    return out
+
+
+# --- tags and description --------------------------------------------------------------------------
+
+def _tags(cb, tables, a: Asset, positions) -> list[str]:
+    words: list[str] = []
+
+    def add(english, translated=True):
+        for w in (tables.words(english) if translated else [english]):
+            if w and w not in words:
+                words.append(w)
+
+    if a.posture:
+        add(a.posture)
+    add("NSFW" if a.nsfw else "SFW")
+    add(a.sex)
+    add(a.motion)
+    if a.hand:
+        add("hand pose")
+    for w in _hands_words(a.hand_states):
+        add(w)
+    add(cb.game, translated=False)
+    for i, _ in a.plays:
+        e = cb.entries[i]
+        add(tables.source_name(e["source"]))
+        if e["source"] == "studio":
+            add(tables.group(e))
+            add(tables.category(e))
+        elif e["source"] == "studio_h" and i in positions:
+            pos = positions[i][0]
+            add(tables.kind(pos["group"]))
+            add(tables.position(pos["characters"][0]["list"]), translated=False)
+        elif e["source"] == "story":
+            if e["personality"] is not None:
+                add(tables.personality(e["personality"]), translated=False)
+            for act in e["actions"]:
+                add(tables.action(act["id"]), translated=False)
+                add(act["label"], translated=False)
+        if e.get("name"):
+            add(e["name"], translated=False)   # the game's own display name, in its language
+    for p in a.partners:
+        add(p, translated=False)
+    for clip in _clips(a):
+        for o in cb.clips[clip]["origins"]:
+            add(o["name"], translated=False)
+    return words
+
+
+def _hands_words(states) -> list[str]:
+    """One tag for both hands when they agree, else one per hand."""
+    if len(states) == 2 and states[0][1] == states[1][1]:
+        return [{"open": "hands open", "relaxed": "hands relaxed", "fist": "fists"}[states[0][1]]]
+    names = {"open": "hand open", "relaxed": "hand relaxed", "fist": "fist"}
+    return [f"{'left' if s == 'L' else 'right'} {names[st]}" for s, st in states]
+
+
+def _clips(a: Asset) -> list[str]:
+    return [m["clip"] for m in a.blend["members"]] if a.blend else [a.clip]
+
+
+def _description(cb, tables, a: Asset, positions, kind: str) -> str:
+    lines = []
+    for i, variant in a.plays:
+        e = cb.entries[i]
+        s = e["source"]
+        if s == "studio":
+            where = f"Studio › {tables.group(e)} › {tables.category(e)} › {e['name']}"
+        elif s == "studio_hand":
+            where = f"Studio › Hand poses › {e['hand'].title()} › {tables.entry(e)}"
+        elif s == "studio_h":
+            pos = positions[i][0] if i in positions else None
+            pos_name = tables.position(pos["characters"][0]["list"]) if pos else e["list"]
+            where = f"Studio › H › {tables.kind(pos['group']) if pos else ''} › {pos_name} › {e['name']} ({e['state']})"
+        elif s == "maker":
+            where = f"Maker › Poses › {e['name']}"
+        else:
+            who = f" ({tables.personality(e['personality'])})" if e["personality"] is not None else ""
+            where = f"Story mode › {e['controller']} › {e['state']}{who}"
+        if variant is not None:
+            where += f" › {tables.variant(variant['parameter'], variant['value'])}"
+        lines.append(where)
+    record = cb.clips[a.clip]
+    seconds = record["frames"] / FPS
+    lines.append(f"Clip: {', '.join(sorted({o['name'] for c in _clips(a) for o in cb.clips[c]['origins']}))}")
+    lines.append(f"{record['frames']} frames ({seconds:.2f} s) at {FPS} fps, "
+                 f"{'loops' if record['loop'] else 'plays once'}"
+                 + (f"; the Pose is frame {record['frames'] // 2}" if kind == "pose" else ""))
+    if a.blend:
+        lines.append("Height Blend: the asset is the middle height; the others are kept beside it for Apply")
+    if a.partners:
+        lines.append(f"Partners: {', '.join(a.partners)}")
+    return "\n".join(lines)
+
+
+def _count(values) -> dict:
+    out = defaultdict(int)
+    for v in values:
+        out[v] += 1
+    return out
