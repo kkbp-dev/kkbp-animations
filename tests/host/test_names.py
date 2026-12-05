@@ -20,7 +20,8 @@ def test_the_kk_tables_read_and_name_what_the_plan_asks_for():
 
 def test_every_language_translates_every_fixed_tag_word():
     t = names.NameTables.load("KK")
-    wanted = set(names.WORDS) | set(POSTURES) | set(t.kinds.values()) | set(t.sources.values())
+    wanted = set(names.WORDS) | set(POSTURES) | set(t.kinds.values()) | set(t.sources.values()) \
+        | set(t.groups.values()) | set(t.categories.values())
     for locale in sorted(set(names.LANGUAGES.values())):
         words = tomllib.loads((TABLES / "languages" / f"{locale}.toml").read_text(encoding="utf-8"))["words"]
         assert not wanted - set(words), (locale, sorted(wanted - set(words)))
