@@ -14,6 +14,7 @@ from pathlib import Path
 
 import bpy
 
+from ... import compat
 from ...bundle.reader import ClipBundle
 from ..games import SKELETONS
 from ..plan import Plan
@@ -47,4 +48,4 @@ def make_leaf(work, plan_file, leaf: str, library, bundle_folder, *, thumbnails:
     out = Path(library) / leaf
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.data.libraries.write(str(out), made, fake_user=True, path_remap="NONE")
-    return {"leaf": leaf, "assets": report, "blender": bpy.app.version_string}
+    return {"leaf": leaf, "assets": report, "blender": compat.version_string()}

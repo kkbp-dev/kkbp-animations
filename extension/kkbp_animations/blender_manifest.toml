@@ -1,0 +1,19 @@
+schema_version = "1.0.0"
+
+id = "kkbp_animations"
+version = "0.1.0"
+name = "kkbp-animations"
+tagline = "Builds pose and animation libraries from your own KK install"
+maintainer = "kkbp-dev"
+type = "add-on"
+tags = ["Animation", "Import-Export"]
+blender_version_min = "5.2.0"
+license = ["SPDX:MIT"]
+platforms = ["linux-x64", "windows-x64", "macos-arm64"]
+
+# tools/package.py writes the `wheels` list into the copy it packages (D22, kkbp-maps' ADR 0029); the
+# repository's manifest has none, so the extension/ folder on a developer's path needs no wheels.
+# KKBP is required but can't be declared here: the N-panel checks for it (D23).
+
+[permissions]
+files = "Reads your game install and writes libraries where you choose"
