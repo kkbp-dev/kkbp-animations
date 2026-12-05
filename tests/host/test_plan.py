@@ -130,6 +130,13 @@ def test_postures_follow_the_rules_in_order():
     assert postures.posture(m(height=0.5, tilt=5, thigh=10, bend=90, knee=0.02)) == "Kneeling"
     assert postures.posture(m(height=0.35, tilt=30, thigh=95, bend=150, knee=0.3)) == "Crouching"
     assert postures.posture(m(height=0.6, tilt=5, thigh=85, bend=90, knee=0.45)) == "Sitting"
+    # a fighting stance: thighs out, the hips well above the knees; a kick: one thigh hanging down
+    assert postures.posture(m(height=0.75, tilt=20, thigh=52, bend=60, knee=0.35, thighs=(51, 53), drop=0.38)) == "Standing"
+    assert postures.posture(m(height=1.0, tilt=16, thigh=72, bend=75, knee=0.45, thighs=(4, 140), drop=-0.24)) == "Standing"
+    assert postures.posture(m(height=0.61, tilt=3, thigh=86, bend=100, knee=0.44, thighs=(86, 86), drop=0.17)) == "Sitting"
+    # lying curled beside someone, hips on the floor; bowing while kneeling on folded legs isn't lying
+    assert postures.posture(m(height=0.09, tilt=59.9, thigh=85, bend=6, knee=0.02)) == "Lying"
+    assert postures.posture(m(height=0.34, tilt=61, thigh=62, bend=151, knee=0.02)) == "Kneeling"
 
 
 def test_hand_states_from_the_bend():
