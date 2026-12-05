@@ -2,7 +2,7 @@
 
 How kkbp-animations is meant to work. Terms are defined in [CONTEXT.md](../../CONTEXT.md). Decisions that would be surprising without context are in [docs/adr/](../adr/). What each Game's animation data looks like is in [games.md](games.md), and the order of work is in [roadmap.md](roadmap.md).
 
-Status: KK spike done ([kk-spike.md](kk-spike.md)), the Clip Bundle contract written ([clip-bundle.md](clip-bundle.md)), the KK Extractor and the KK Builder done; Apply in Phase 5.
+Status: KK spike done ([kk-spike.md](kk-spike.md)), the Clip Bundle contract written ([clip-bundle.md](clip-bundle.md)), the KK Extractor and the KK Builder done; Apply (Phase 5) in review.
 
 ## Shape
 
@@ -51,10 +51,10 @@ Numbered so code and reviews can point at them. Each says what holds now.
 
 ### Apply
 
-- **D15 Where.** "Apply to Selected Character" in the Asset Browser's and the asset shelf's context menus, and as a button in the Asset Browser's sidebar. It works for Poses and Animations.
-- **D16 What it does.** It finds the selected character through KKBP's public `Character` API, appends the action and makes it the Rig's active action (the previous action stays in the file), switches the limbs to FK and sets the scene's frame range to the Clip's. It fits the asset to the character: a Height Blend is blended at the character's height, read from the card in its KKBP bundle or, if the card is gone, estimated from the Rig's hip height; the torso's movement is scaled to the character's hip height. Each character gets its own copy of the action.
-- **D17 Frame rate.** Apply resamples the Animation onto whole frames of the scene's frame rate, so it plays at the game's speed and every key sits on a frame. It changes no scene setting besides the frame range.
-- **D18 Repeat.** An option, off by default, that makes a looping Clip's action cycle.
+- **D15 Where.** "Apply to Selected Character" in the Asset Browser's context menu and as a button in its sidebar (with the Repeat option), and in a "KKBP" asset shelf of its own in the 3D View, in Object and Pose mode while a KKBP character is active: a click applies, and its context menu offers Apply and Apply with Repeat. Blender's pose library shelf builds its context menu in a way nothing can be added to, so it stays as it is (D19). It works for Poses and Animations.
+- **D16 What it does.** It applies to every KKBP character with a selected object or, with none, to the one KKBP's `Character.for_tool` picks, found through KKBP's public `Character` API. Each character gets an action of its own, "<asset> (<character>)", made fresh from the asset (appended for as long as that takes), which becomes the Rig's active action; the previous action stays in the file, with a fake user when nothing else uses it. The limbs are switched to FK, and an Animation sets the scene's frame range to its own (a Pose, one key on frame 1, leaves the range alone). It fits the asset to the character (ADR 0014): a Height Blend is blended at the character's height as the game blends it, read from the card in its KKBP bundle (both sexes; Studio gives each character its own height) or, if the card is gone, estimated from the hips joint's height, measured per Game (a male at the middle height); every key is moved from the Reference Character's Rig to the character's, and the torso's movement is fitted to the character's hips joint (`kkbp.hips_joint`, hook interface 2.5). It refuses assets that aren't kkbp-animations', and those of an older library, which need rebuilding.
+- **D17 Frame rate.** Apply resamples the Animation onto whole frames of the scene's frame rate, so it plays at the game's speed and every key sits on a frame: its length rounded to whole frames, with its first and last keys on the Clip's own ends so a loop closes (at most half a frame long or short). At 30 fps the keys are the asset's. It changes no scene setting besides the frame range.
+- **D18 Repeat.** An option, off by default, that makes a looping Clip's action cycle (a Cycles modifier on each curve); the frame range stays one cycle.
 - **D19 Blender's own pose library** still applies, blends and flips Poses, without the height fitting: Height Blends give their `_M` version there.
 
 ### The product
@@ -83,3 +83,4 @@ Numbered so code and reviews can point at them. Each says what holds now.
 - [0011 Postures are worked out from the pose](../adr/0011-postures-are-worked-out-from-the-pose.md)
 - [0012 The Golden libraries' motion is checked locally, not in the snapshot](../adr/0012-library-motion-is-checked-locally.md)
 - [0013 Assets hold the game's motion: no arm stretch, and the retarget moves the hips joint](../adr/0013-assets-hold-the-games-motion.md)
+- [0014 Apply moves each key from the Reference Character's Rig to the character's](../adr/0014-apply-moves-keys-between-rigs.md)
