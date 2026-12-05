@@ -6,3 +6,14 @@ Importing this package imports nothing but the standard library, so `kkbp_animat
 
 NAME = "kkbp-animations"
 VERSION = "0.1.0"
+
+
+def register():
+    """Registers the extension's interface in Blender: Apply's, for now (the N-panel comes in Phase 6)."""
+    from .ui import apply
+    apply.register()
+
+
+def unregister():
+    from .ui import apply
+    apply.unregister()
