@@ -185,8 +185,9 @@ def _base_name(cb, tables, a: Asset, positions) -> str:
     i, variant = a.plays[0]
     e = cb.entries[i]
     if e["source"] == "studio_h":
-        pos, _, c = positions[i]
-        name = tables.entry(e, position_list=pos["characters"][0]["list"])
+        pos, s, c = positions[i]
+        repeated = sum(st["state"] == e["state"] for st in pos["states"]) > 1
+        name = tables.entry(e, position_list=pos["characters"][0]["list"], by_row=repeated)
         sexes = [ch["sex"] for ch in pos["characters"]]
         sex = a.sex.title()
         name += f" ({sex} {sexes[:c + 1].count(a.sex)})" if sexes.count(a.sex) > 1 else f" ({sex})" if len(sexes) > 1 else ""

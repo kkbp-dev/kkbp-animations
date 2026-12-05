@@ -156,3 +156,23 @@ def test_a_plan_reads_back_from_its_json(cb):
     p = plan.make(cb, NameTables(TABLES), "pose", nsfw=True)
     back = plan.Plan.from_json(p.to_json())
     assert back == p and set(back.leaves()) == {a.leaf for a in p.assets}
+
+
+def test_rows_of_a_position_whose_states_share_a_name_take_their_own_labels(tmp_path, monkeypatch):
+    """KK's service standby lists four sub-positions, every one in a state named Idle."""
+    b = ClipBundleBuilder()
+    from bundle_builder import _h, turn
+    b.clip("khh_f_16_Idle", "female", 60, "abdata/h/anim/female/00.unity3d", loop=True,
+           moves={("cf_j_spine01", "rotation"): lambda f: turn(0.007 * f)})
+    b.clip("khh_m_16_Idle", "male", 60, "abdata/h/anim/male/00.unity3d", loop=True,
+           moves={("cf_j_spine01", "rotation"): lambda f: turn(0.008 * f)})
+    b.entries += [_h("HAnime_00_04_00", 4, 2, "椅子", "khh_f_16", "Idle", [{"variant": None, "clip": "khh_f_16_Idle"}]),
+                  _h("HAnime_00_05_00", 5, 2, "椅子", "khh_m_16", "Idle", [{"variant": None, "clip": "khh_m_16_Idle"}])]
+    b.positions[0]["states"].append({"state": "Idle", "entries": [len(b.entries) - 2, len(b.entries) - 1]})
+    monkeypatch.setattr(plan, "_analyse", lambda *a: None)
+    cb = ClipBundle(b.build(tmp_path))
+    tables = NameTables({**TABLES, "h": {**TABLES["h"], "rows": {"HAnime_00_04_00/0": "Floor", "HAnime_00_04_00/2": "Chair",
+                                                                     "HAnime_00_05_00/0": "Floor", "HAnime_00_05_00/2": "Chair"}}})
+    a = names(plan.make(cb, tables, "pose", nsfw=True))
+    assert {"Missionary - Floor (Female)", "Missionary - Chair (Female)", "Missionary - Chair (Male)"} <= set(a)
+    assert "Missionary - Slow loop (Female) - Pattern 1" in a   # a state named once keeps the state's name

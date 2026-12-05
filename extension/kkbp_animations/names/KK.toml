@@ -1273,8 +1273,7 @@
 "217" = "Use Phone, swipe"  # スマホをいじる(MC：片手でスマホを眺める→スマホを眺めながらフリック操作（立ち）
 
 [h.positions]
-# By the first character's list. Positions the game doesn't name are marked REVIEW; a name the game
-# gives two positions gets a number.
+# By the first character's list. A name the game gives two positions gets a number.
 "HAnime_00_01_100" = "Standing Caress"  # 立ち愛撫
 "HAnime_00_01_101" = "Lying Caress"  # 仰向け愛撫
 "HAnime_00_01_102" = "All-fours Caress"  # 四つん這い愛撫
@@ -1286,7 +1285,7 @@
 "HAnime_00_01_108" = "Squatting on Desk Caress"  # 机しゃがみ愛撫
 "HAnime_00_01_109" = "Bookshelf Caress"  # 本棚愛撫
 "HAnime_00_01_110" = "Teasing Caress"  # いたずら愛撫
-"HAnime_00_02_111" = "Pre-service Idle"  # REVIEW: unnamed in the game
+"HAnime_00_02_111" = "Service Standby"  # four standby poses before service: floor, chair, standing, pool; named from screenshots, reviewed
 "HAnime_00_02_112" = "Tip Teasing"  # 亀頭いじり
 "HAnime_00_02_113" = "One-hand Handjob"  # 片手コキ
 "HAnime_00_02_114" = "Two-hand Handjob"  # 両手コキ
@@ -1350,15 +1349,15 @@
 "HAnime_00_04_171" = "Fence Carry"  # フェンス掴まり駅弁
 "HAnime_00_04_178" = "Mating Press"  # 種付けプレス
 "HAnime_00_06_172" = "Corner Masturbation"  # 角オナニー
-"HAnime_00_06_173" = "Masturbation 2"  # REVIEW: unnamed in the game
-"HAnime_00_06_174" = "Masturbation 3"  # REVIEW: unnamed in the game
+"HAnime_00_06_173" = "Squatting Masturbation"  # unnamed in the game; named from screenshots, reviewed
+"HAnime_00_06_174" = "Standing Masturbation"  # unnamed in the game; named from screenshots, reviewed
 "HAnime_00_06_175" = "Peeping, Toilet"  # トイレ覗き
 "HAnime_00_06_176" = "Peeping, Shower"  # シャワー覗き
 "HAnime_04_09_179" = "Scissoring"  # 具合わせ
 "HAnime_04_09_181" = "Chair Cunnilingus"  # 椅子クンニ
 "HAnime_04_09_183" = "Mutual Fingering"  # 互い弄り
 "HAnime_05_04_185" = "Folded Missionary"  # マングリ正常位
-"HAnime_05_04_186" = "Insertion 186"  # REVIEW: unnamed in the game
+"HAnime_05_04_186" = "Standing from Behind"  # unnamed in the game; named from screenshots, reviewed
 "HAnime_05_06_187" = "Hurdle Masturbation"  # ハードルオナニー
 "HAnime_06_02_188" = "Straddling Chair Blowjob"  # 椅子またがりフェラ
 "HAnime_06_02_189" = "Bench Blowjob"  # ベンチフェラ
@@ -1366,15 +1365,26 @@
 "HAnime_06_04_191" = "Sofa Cowgirl"  # ソファ騎乗位
 "HAnime_13_02_192" = "Close Handjob"  # 密着手コキ
 "HAnime_13_04_193" = "Pressed from Behind"  # 押し付けバック
-"HAnime_13_13_194" = "Two-girl Service"  # REVIEW: unnamed in the game
-"HAnime_13_13_197" = "Two-girl Insertion 1"  # REVIEW: unnamed in the game
-"HAnime_13_13_200" = "Two-girl Insertion 2"  # REVIEW: unnamed in the game
+"HAnime_13_13_194" = "Two-girl Service"  # unnamed in the game; named from screenshots, reviewed
+"HAnime_13_13_197" = "Two-girl Cowgirl"  # unnamed in the game; named from screenshots, reviewed
+"HAnime_13_13_200" = "Two-girl Doggy Style"  # unnamed in the game; named from screenshots, reviewed
 "HAnime_37_16_203" = "Handjob, Groped"  # 胸揉まれ手コキ
 "HAnime_37_16_206" = "Irrumatio"  # イラマチオ
 "HAnime_37_16_209" = "Blowjob and Handjob"  # フェラ＆手コキ
 "HAnime_37_16_212" = "Pinned Missionary"  # 押さえ正常位
 "HAnime_37_16_215" = "Pinned Spooning"  # 押さえ側位
 "HAnime_37_16_218" = "From Behind and Blowjob"  # バック＆フェラ
+
+[h.rows]
+# The rows of a position whose states share a name are named by their own label instead (list/row).
+"HAnime_00_02_111/0" = "Floor"  # 床
+"HAnime_00_02_111/1" = "Chair"  # 椅子
+"HAnime_00_02_111/2" = "Standing"  # 立ち
+"HAnime_00_02_111/3" = "Pool"  # プール
+"HAnime_00_03_111/0" = "Floor"  # 床
+"HAnime_00_03_111/1" = "Chair"  # 椅子
+"HAnime_00_03_111/2" = "Standing"  # 立ち
+"HAnime_00_03_111/3" = "Pool"  # プール
 
 [h.states]
 # A state's name in every position; anal states (A_) add "Anal".

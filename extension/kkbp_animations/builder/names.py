@@ -68,6 +68,7 @@ class NameTables:
         h = data.get("h", {})
         self.positions: dict[str, str] = h.get("positions", {})
         self.h_states: dict[str, str] = h.get("states", {})
+        self.h_rows: dict[str, str] = h.get("rows", {})
         self.kinds: dict[str, str] = h.get("kinds", {})
         self.variants: dict[str, dict[str, str]] = data.get("variants", {})
         self.sources: dict[str, str] = data.get("sources", {})
@@ -125,9 +126,10 @@ class NameTables:
         key = f"{value:g}"
         return self._get(self.variants.get(parameter, {}), key, f"{parameter} Variant", f"{parameter} {key}")
 
-    def entry(self, e: dict, position_list: str | None = None) -> str:
-        """The English name of an entry. An H row is its position's name and its state's; a hand pose's
-        and a story state's get the hand and the personality added where the plan needs them."""
+    def entry(self, e: dict, position_list: str | None = None, by_row: bool = False) -> str:
+        """The English name of an entry. An H row is its position's name and its state's, or its own
+        label (`by_row`) where its position's states share a name; a hand pose's and a story state's get
+        the hand and the personality added where the plan needs them."""
         key, s = entry_key(e), e["source"]
         if s == "studio":
             short = f"{e['group']}/{e['category']}/{e['no']}"
@@ -142,7 +144,10 @@ class NameTables:
         if s == "story":
             state = f"{'base' if e['personality'] is not None else e['controller']}/{e['state']}"
             return self._get(self.story_states, state, "story state", e["state"])
-        state = self._get(self.h_states, e["state"], "H state", e["state"])
+        if by_row:
+            state = self._get(self.h_rows, f"{e['list']}/{e['row']}", "H row", f"{e['state']} {e['row'] + 1}")
+        else:
+            state = self._get(self.h_states, e["state"], "H state", e["state"])
         return f"{self.position(position_list or e['list'])} - {state}"
 
     def posture_for(self, e: dict) -> str | None:
