@@ -3,7 +3,8 @@ game names it, standing at the bone's world rest pose, with no parents; its acti
 world transform at each frame, composed as Unity does (the contract's "Transforms").
 
 Only the bones the Clip moves away from rest, and the bones below them, are made: a hand pose's Clip
-moves only the fingers, so the retarget then keys only the finger controls.
+moves only the fingers, so the retarget then keys only the finger controls. A Clip that moves nothing,
+such as Studio's flat hand, makes the bones it binds, so its asset keys them at rest (motion.source_bones).
 """
 
 from __future__ import annotations
@@ -12,8 +13,8 @@ import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 from ...bundle import pose
+from ..motion import source_bones as moved_bones   # tools/blender/apply_check.py uses it here
 
-MOVED = 1e-4
 BONE_LENGTH = 0.05
 
 
@@ -27,21 +28,6 @@ def _worlds(bones, locals_) -> list:
         local = _matrix(*locals_[b.index])
         out[b.index] = local if b.parent is None else out[b.parent] @ local
     return out
-
-
-def moved_bones(bones, tracks) -> list[int]:
-    """The bones a track moves from rest on any frame, and every bone below them, parents first."""
-    rest = pose.rest_locals(bones)
-    moved = set()
-    for t in tracks:
-        r = rest[t.bone][pose.ATTRIBUTE[t.attribute]]
-        if any(max(abs(a - b) for a, b in zip(v, r)) > MOVED for v in t.values):
-            moved.add(t.bone)
-    keep = set(moved)
-    for b in bones:   # parents come before children in the skeleton
-        if b.parent is not None and b.parent in keep:
-            keep.add(b.index)
-    return [b.index for b in bones if b.index in keep]
 
 
 def make(cb, clip_id: str, frames: list[int], name: str, collection) -> bpy.types.Object:
