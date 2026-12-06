@@ -18,6 +18,11 @@ For each Blender build, in a throwaway profile under tests/.work/product/<build>
    Pose and an Animation are applied to a Reference Character, and with KKBP turned off the panel says so.
 5. Unless --no-extract: the installed Extractor, on the shipped wheels, reads the whole KK install (SFW)
    into a Bundle Folder that passes the deep check.
+
+With --full (after every build's checks, on the first Blender build): full KK Builds with NSFW, a Pose Library
+then an Animation Library sharing one Bundle Folder, from the installed extension in the same throwaway
+profile, into tests/.work/product/full/ (game content, ignored by git). Each step's time and peak memory,
+and the disk, go to full.json there, for the release checklist and the driver's estimates. Hours long.
 """
 
 from __future__ import annotations
@@ -54,6 +59,7 @@ def main(argv) -> int:
     parser.add_argument("--kind", action="append", choices=("pose", "animation"))
     parser.add_argument("--no-package", action="store_true", help="use the zip already in dist/")
     parser.add_argument("--no-extract", action="store_true", help="leave out the full SFW extraction")
+    parser.add_argument("--full", action="store_true", help="then full KK Builds with NSFW (hours)")
     args = parser.parse_args(argv)
     golden = REPO / "golden" / "KK" / "golden"
     if not (golden / "manifest.json").is_file():
@@ -64,9 +70,12 @@ def main(argv) -> int:
         return 1
     zip_path = REPO / "dist" / f"kkbp_animations-{VERSION}-{PLATFORM}.zip"
     failures = []
-    for build in args.blender or ["min", "latest"]:   # one Blender at a time
+    builds = args.blender or ["min", "latest"]
+    for build in builds:   # one Blender at a time
         failures += [f"{build}: {f}" for f in check(build, zip_path, golden, args.kind or ["pose", "animation"],
                                                     extract=not args.no_extract)]
+    if args.full:   # after every build's checks, in the first build's profile
+        failures += [f"{builds[0]} full: {f}" for f in full(builds[0])]
     print("\n" + ("PASSED" if not failures else "FAILED:\n  " + "\n  ".join(failures)))
     return 1 if failures else 0
 
@@ -165,6 +174,47 @@ def check(build: str, zip_path: Path, golden: Path, kinds: list[str], *, extract
     # 5. the installed Extractor on the shipped wheels
     if extract:
         fails += extraction(work, r, say, env)
+    return fails
+
+
+def full(build: str) -> list[str]:
+    """Full KK Builds with NSFW, both kinds, through the installed extension of `build`'s check."""
+    work = WORK / build
+    profile, out = work / "profile", WORK / "full" / "out"
+    env = {**{k: v for k, v in os.environ.items() if not k.startswith("BLENDER_USER")},
+           "BLENDER_USER_RESOURCES": str(profile)}
+    blender = str(build_library.BLENDERS[build])
+    fails, results = [], {}
+    for kind in ("pose", "animation"):
+        result = WORK / "full" / f"request-{kind}.json"
+        result.parent.mkdir(parents=True, exist_ok=True)
+        with open(result.with_suffix(".log"), "w") as f:
+            run_watched([blender, "-b", "--python-exit-code", "1", "--python", str(PROBE), "--", str(result), "request",
+                         str(GAME), str(out), kind], BUILD, env=env, stdout=f, stderr=f)
+        r = json.loads(result.read_text(encoding="utf-8"))
+        if not r.get("ok"):
+            return [f"{kind}: no request: {r.get('error')}"]
+        req = json.loads(Path(r["request"]).read_text(encoding="utf-8"))
+        req.update(keep_bundle=False, languages=[])
+        Path(r["request"]).write_text(json.dumps(req, indent=1), encoding="utf-8")
+        driver = Path(r["extension"]) / "jobs" / "driver.py"
+        started = time.time()
+        print(f"[{build}] full {kind} Build started", flush=True)
+        code = subprocess.run([r["python"], "-I", str(driver), "--request", r["request"]], stdout=subprocess.DEVNULL,
+                              env=env).returncode
+        state = json.loads((Path(r["request"]).parent / "build-state.json").read_text(encoding="utf-8"))
+        library = out / f"KK {'Poses' if kind == 'pose' else 'Animations'}"
+        report = json.loads((library / "build-report.json").read_text(encoding="utf-8")) \
+            if (library / "build-report.json").is_file() else {}
+        results[kind] = {"status": state["status"], "message": state["message"],
+                         "minutes": round((time.time() - started) / 60, 1), "steps": state["steps"],
+                         "assets": report.get("assets"), "not_built": report.get("not_built"),
+                         "unknown": len(report.get("unknown", [])), "disk_gb": report.get("disk_gb")}
+        print(f"[{build}] full {kind} Build {state['status']} in {results[kind]['minutes']} min: "
+              f"{report.get('assets')}, disk {report.get('disk_gb')}", flush=True)
+        if code or state["status"] != "done" or state["message"]:
+            fails.append(f"{kind}: {state['status']}: {state['message']}")
+    (WORK / "full" / "full.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
     return fails
 
 
