@@ -9,14 +9,14 @@ VERSION = "0.1.0"  # the same as blender_manifest.toml's version (tests/host/tes
 
 
 def register():
-    """Registers the extension's interface in Blender: Apply's, for now (the N-panel comes in Phase 6)."""
-    from . import compat
-    from .ui import apply
+    """Registers the extension's interface in Blender: Apply's and the N-panel."""
+    from . import compat, ui
 
     compat.require()
-    apply.register()
+    ui.register()
 
 
 def unregister():
-    from .ui import apply
-    apply.unregister()
+    from . import ui
+
+    ui.unregister()

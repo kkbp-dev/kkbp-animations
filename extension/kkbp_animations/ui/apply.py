@@ -52,6 +52,10 @@ class KKBP_ANIMATIONS_OT_apply(bpy.types.Operator):
         if asset is None or asset.id_type != "ACTION":
             cls.poll_message_set("Select a Pose or Animation asset")
             return False
+        problem = kkbp.problem()   # D23: without KKBP, or with one too old, Apply says why
+        if problem:
+            cls.poll_message_set(problem)
+            return False
         return True
 
     def execute(self, context):
@@ -91,6 +95,9 @@ class ASSETBROWSER_PT_kkbp_animations_apply(bpy.types.Panel):
 
     def draw(self, context):
         layout = self.layout
+        problem = kkbp.problem()
+        if problem:
+            layout.label(text=problem, icon="ERROR")
         layout.prop(context.window_manager, REPEAT)
         op = layout.operator(KKBP_ANIMATIONS_OT_apply.bl_idname)
         op.repeat = getattr(context.window_manager, REPEAT)
