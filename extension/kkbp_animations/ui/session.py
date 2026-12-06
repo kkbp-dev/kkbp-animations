@@ -108,11 +108,13 @@ def start_timer():
         bpy.app.timers.register(_tick, first_interval=POLL_SECONDS, persistent=True)
 
 
-def request_for(install: Install, output: str, kind: str, nsfw: bool, languages) -> driver.Request:
-    """The Build request for this Blender: its binary and Python, where its wheels are, and the KKBP it has."""
+def request_for(install: Install, output: str, kind: str, nsfw: bool, languages, leaves=None) -> driver.Request:
+    """The Build request for this Blender: its binary and Python, where its wheels are, and the KKBP it has.
+    `leaves`: the catalog leaves to build, or None for all."""
     return driver.Request(
         game=install.game.id, game_folder=str(install.root), output=output, kind=kind, nsfw=nsfw,
-        languages=sorted(languages), blender=bpy.app.binary_path, python=sys.executable, site=deps.site_folders(),
+        languages=sorted(languages), leaves=None if leaves is None else sorted(leaves),
+        blender=bpy.app.binary_path, python=sys.executable, site=deps.site_folders(),
         kkbp_module=kkbp.module_name() or "", kkbp_version=kkbp.version(), blender_version=compat.version_string(),
         extension_version=VERSION, parent_pid=os.getpid())
 

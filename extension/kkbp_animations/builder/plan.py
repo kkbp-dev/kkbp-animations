@@ -135,6 +135,17 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
     return Plan(kind, ordered, sorted({a.catalog for a in ordered}), sorted(tables.unknown), counts, cb.game)
 
 
+def leaf_choices(tables: NameTables) -> list[tuple[str, bool]]:
+    """Every catalog leaf a library of this Game can have (D12), as (library-relative .blend path, NSFW), in
+    the order the N-panel lists them: the Postures, the hand poses, then the H kinds. A Build can be limited
+    to some of them (D21)."""
+    from ..bundle import closed_sets
+
+    sfw = [*(f"SFW/{p}" for p in postures.POSTURES), "SFW/Hands"]
+    nsfw = [f"NSFW/{tables.kind(k)}" for k in closed_sets()["h-group"]]
+    return [(f"{leaf}.blend", False) for leaf in sfw] + [(f"{leaf}.blend", True) for leaf in nsfw]
+
+
 # --- what the Clip does ----------------------------------------------------------------------------
 
 def _middle(blend: dict) -> str:

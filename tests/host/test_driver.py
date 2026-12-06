@@ -178,15 +178,60 @@ def test_an_sfw_build_keeps_the_nsfw_clips_in_the_bundle_folder(tmp_path):
     assert "--nsfw" in fake.cmds["extract"]
 
 
-def test_leaves_the_plan_no_longer_has_leave_the_library(tmp_path):
+def test_leaves_the_plan_no_longer_has_stay_in_the_library(tmp_path):
+    """An SFW Build after an NSFW one, or a Name Table that renames a kind, leaves the old leaves as they are."""
     req = request(tmp_path)
     run(req)
     plan = json.loads(json.dumps(PLAN))
     plan["assets"] = [a for a in plan["assets"] if a["leaf"] == "SFW/Standing.blend"]
     req.languages = ["de_DE"]
     run(req, plan=plan)
-    assert not leaf_file(req, "SFW/Sitting.blend").exists()
-    assert set(json.loads((req.library / driver.LIBRARY_STATE).read_text())["leaves"]) == {"SFW/Standing.blend"}
+    assert leaf_file(req, "SFW/Sitting.blend").is_file()
+    assert set(json.loads((req.library / driver.LIBRARY_STATE).read_text())["leaves"]) == {"SFW/Standing.blend",
+                                                                                          "SFW/Sitting.blend"}
+
+
+def test_only_the_ticked_leaves_are_built(tmp_path):
+    req = request(tmp_path, leaves=["SFW/Sitting.blend"])
+    state, fake = run(req)
+    assert fake.steps == ["extract", "plan", "stage", "part:SFW/Sitting.blend:0",
+                          f"join:{leaf_file(req, 'SFW/Sitting.blend')}", "finish"]
+    assert state.status == "done" and not leaf_file(req, "SFW/Standing.blend").exists()
+
+
+def test_an_unticked_leaf_stays_until_its_file_is_deleted(tmp_path):
+    req = request(tmp_path)
+    run(req)
+    req.leaves, req.kkbp_version = ["SFW/Sitting.blend"], "2027.1.1"   # Standing would be rebuilt if ticked
+    state, fake = run(req)
+    assert not any("Standing" in s for s in fake.steps) and leaf_file(req, "SFW/Standing.blend").is_file()
+    held = json.loads((req.library / driver.LIBRARY_STATE).read_text())["leaves"]
+    assert set(held) == {"SFW/Standing.blend", "SFW/Sitting.blend"}
+    leaf_file(req, "SFW/Standing.blend").unlink()
+    run(req)
+    assert set(json.loads((req.library / driver.LIBRARY_STATE).read_text())["leaves"]) == {"SFW/Sitting.blend"}
+
+
+def test_the_catalogs_and_the_report_say_what_the_library_holds(tmp_path):
+    from types import SimpleNamespace
+
+    from kkbp_animations.jobs import worker
+
+    req = request(tmp_path)
+    run(req)
+    req.leaves, req.kkbp_version, req.languages = ["SFW/Sitting.blend"], "2027.1.1", ["fr_FR"]   # plans again
+    plan = json.loads(json.dumps(PLAN))
+    plan["assets"].append({"key": "c0", "leaf": "NSFW/Caress.blend", "name": "Caress 0"})
+    state, _ = run(req, plan=plan, fail=["part:SFW/Sitting.blend:0"])
+    req.save()
+    worker.finish_step(SimpleNamespace(request=str(req.folder / driver.REQUEST_FILE)))
+    cats = (req.library / "blender_assets.cats.txt").read_text()
+    assert "KKBP Poses/SFW/Standing:" in cats and "Sitting" not in cats and "Caress" not in cats
+    r = json.loads((req.library / driver.REPORT_JSON).read_text())
+    assert {c["leaf"]: c["status"] for c in r["catalogs"]} == {
+        "SFW/Standing.blend": "held", "SFW/Sitting.blend": "not_built", "NSFW/Caress.blend": "not_selected"}
+    assert r["assets"]["planned"] == 3 and r["assets"]["built"] == 0 and r["assets"]["in_library"] == 150
+    assert "not ticked: the library keeps an older build" in (req.library / driver.REPORT_MD).read_text()
 
 
 def test_blender_keeps_its_preferences_in_the_builds_folder(tmp_path):
@@ -226,8 +271,9 @@ def test_the_report_counts_built_and_left_out_assets(tmp_path):
     run(req)
     req.kkbp_version = "2027.1.1"
     state, _ = run(req, fail=["part:SFW/Sitting.blend:0"])
-    r = report.make(req, PLAN, state)
-    assert r["assets"] == {"planned": 153, "built": 150, "nsfw": 0, "height_blends": 2}
+    library = json.loads((req.library / driver.LIBRARY_STATE).read_text())["leaves"]
+    r = report.make(req, PLAN, state, library)
+    assert r["assets"] == {"planned": 153, "built": 150, "in_library": 150, "nsfw": 0, "height_blends": 2}
     assert r["not_built"] == [{"leaf": "SFW/Sitting.blend", "assets": 3, "reason": "exit code 1; see build.log"}]
     assert r["skipped"] == [{"reason": "layer", "count": 3}] and r["unknown"] == [["studio", "1/2/3"]]
     md = report.markdown(r)

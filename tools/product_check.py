@@ -126,9 +126,9 @@ def check(build: str, zip_path: Path, golden: Path, kinds: list[str], *, extract
     for kind in kinds:
         output = out / kind   # a library per output folder, so each kind's Bundle Folder is its own copy
         r = probe(f"request-{kind}", "request", str(GAME), str(output), kind, *build_golden.LANGUAGES)
-        if r["problems"] or r["kkbp_problem"] or r["unitypy_loaded"] or not r["panel"]:
+        if r["problems"] or r["kkbp_problem"] or r["unitypy_loaded"] or not r["panel"] or len(r["leaves"]) != 13:
             fails.append(f"in Blender: problems {r['problems']}, KKBP {r['kkbp_problem']}, UnityPy loaded "
-                         f"{r['unitypy_loaded']}, panel {r['panel']}")
+                         f"{r['unitypy_loaded']}, panel {r['panel']}, ticked by default {r['leaves']}")
         say(f"{kind}: request made; KKBP {r['kkbp_module']} {r['kkbp_version']}")
         shutil.copytree(golden, output / "Clip Bundles" / "KK")
         # 3. the Build, as the panel starts it

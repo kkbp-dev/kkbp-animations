@@ -3,10 +3,13 @@ library, the NSFW option and the tag languages."""
 
 from __future__ import annotations
 
+import functools
+
 import bpy
 from bpy.props import BoolProperty, EnumProperty, StringProperty
 
-from ..builder.names import LANGUAGES
+from ..builder.names import LANGUAGES, NameTables
+from ..builder.plan import leaf_choices
 
 KINDS = [
     ("pose", "Poses", "A Pose Library: one frame of every Clip, the middle one, for Blender's pose library and Apply"),
@@ -26,6 +29,17 @@ def interface_language() -> set[str]:
         return set()
     table = LANGUAGES.get(code)
     return {table} if table in LANGUAGE_NAMES else set()
+
+
+@functools.cache
+def leaf_items(game: str = "KK") -> list[tuple[str, str, str, bool]]:
+    """(leaf, its name, a description, NSFW) for every catalog leaf of the Game's libraries (D12, D21).
+    v0.1 builds KK only, so its leaves are the ones offered."""
+    out = []
+    for leaf, nsfw in leaf_choices(NameTables.load(game)):
+        name = leaf.removesuffix(".blend").split("/")[-1]
+        out.append((leaf, name, f"Build the {'NSFW' if nsfw else 'SFW'} catalog {name}", nsfw))
+    return out
 
 
 def _game_changed(self, context):
@@ -69,6 +83,11 @@ def register():
         name="Tag Languages", items=TAG_LANGUAGES, options={"ENUM_FLAG"}, default=interface_language(),
         description="Languages the assets' tags are written in besides English, so the Asset Browser's search "
                     "finds them in yours")
+    # The catalog leaves to build: all by default (D21). An unticked leaf already built stays in the library.
+    items = leaf_items()
+    KKBPAnimationsPreferences.__annotations__["leaves"] = EnumProperty(
+        name="Catalogs", items=[(i, n, d) for i, n, d, _ in items], options={"ENUM_FLAG"},
+        default={i for i, *_ in items}, description="The catalogs to build")
     for c in CLASSES:
         bpy.utils.register_class(c)
 

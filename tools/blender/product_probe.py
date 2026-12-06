@@ -37,14 +37,20 @@ def request():
     prefs.languages = set(languages)
     s = session.session()
     s.detect(prefs.game_folder)
-    req = session.request_for(s.install, prefs.output_folder, prefs.kind, prefs.nsfw, prefs.languages)
+    ticking = getattr(import_module(f"{MODULE}.ui.operators"), "ticked_leaves", None)   # zips before the checkboxes
+    if ticking is None:
+        req = session.request_for(s.install, prefs.output_folder, prefs.kind, prefs.nsfw, prefs.languages)
+    else:   # every catalog is ticked by default
+        req = session.request_for(s.install, prefs.output_folder, prefs.kind, prefs.nsfw, prefs.languages,
+                                  ticking(bpy.context))
     req.keep_bundle, req.parent_pid = True, None   # the Golden Clips' Bundle Folder; the check runs the driver
     path = req.save()
     return {"request": str(path), "python": sys.executable, "kkbp_module": req.kkbp_module,
             "kkbp_version": req.kkbp_version, "site": req.site, "problems": s.problems,
             "kkbp_problem": import_module(f"{MODULE}.kkbp").problem(),
             "unitypy_loaded": any(m.split(".")[0] == "UnityPy" for m in sys.modules),
-            "panel": hasattr(bpy.types, "KKBP_ANIMATIONS_PT_main"),
+            "panel": hasattr(bpy.types, "KKBP_ANIMATIONS_PT_main") and hasattr(bpy.types, "KKBP_ANIMATIONS_PT_catalogs"),
+            "leaves": getattr(req, "leaves", None),
             "extension": str(Path(ext().__file__).parent)}
 
 

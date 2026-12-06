@@ -8,6 +8,10 @@ memory watchdog (D21):
     join:<leaf>      in `blender -b`: the leaf's parts joined into its one .blend in the library
     finish           on Blender's own Python: the catalogs and the Build Report
 
+A Build makes the catalog leaves its request ticks (all by default). A leaf already in the library that
+isn't ticked, or that this plan doesn't have (an NSFW leaf on an SFW Build), stays as it is until the
+user deletes its file; the catalog file lists every leaf the library holds.
+
     <python> -I driver.py --request <file>
 
 The request (Request, as JSON) says what to build; the N-panel writes it, and anyone can. The driver
@@ -68,6 +72,7 @@ class Request:
     kkbp_version: str = ""
     blender_version: str = ""
     extension_version: str = ""
+    leaves: list[str] | None = None  # the catalog leaves to build (library-relative .blend paths); None: all
     parent_pid: int | None = None  # the Build stops when this process is gone
     keep_bundle: bool = False      # developers: build from the Bundle Folder as it is, without extracting
 
@@ -226,7 +231,8 @@ class Driver:
             if not self._step(by_id["plan"], self._worker_cmd(*args), self.extract_limits):
                 return self._fail("the plan failed")
             (self.folder / "plan.fingerprint").write_text(plan_fp, encoding="utf-8")
-        leaves = _leaves(json.loads(plan_file.read_text(encoding="utf-8")))
+        planned = _leaves(json.loads(plan_file.read_text(encoding="utf-8")))
+        leaves = {k: v for k, v in planned.items() if r.leaves is None or k in r.leaves}
         # --- the stage --------------------------------------------------------------------------------
         stage_fp = _fingerprint(manifest_sha, r.extension_version, r.blender_version, r.kkbp_version)
         stage_file = self.folder / "stage.blend"
@@ -257,11 +263,10 @@ class Driver:
             if not self._leaf(leaf, len(assets), work[leaf], library_state):
                 if self.state.status != "running":
                     return
-        # leaves this plan no longer has (such as NSFW ones on an SFW Build) leave the library
+        # Leaves this Build didn't make stay as they are; one whose file the user deleted is forgotten.
         for leaf in sorted(set(library_state["leaves"]) - set(leaves)):
-            (r.library / Path(*leaf.split("/"))).unlink(missing_ok=True)
-            del library_state["leaves"][leaf]
-            self._say(f"removed {leaf}: this Build's plan doesn't have it")
+            if not (r.library / Path(*leaf.split("/"))).is_file():
+                del library_state["leaves"][leaf]
         _write_json(r.library / LIBRARY_STATE, library_state)
         # --- the catalogs and the report --------------------------------------------------------------
         self.state.save(self.folder)
@@ -272,6 +277,8 @@ class Driver:
         self.state.status = "done"
         if not_built:
             self.state.message = f"{len(not_built)} of {len(leaves)} catalog leaves not built"
+        elif not leaves:
+            self.state.message = "no catalog leaf was ticked that this library has"
 
     def _leaf(self, leaf: str, count: int, fp: str, library_state: dict) -> bool:
         r = self.request
@@ -435,19 +442,29 @@ def _read_text(path: Path) -> str | None:
 
 # --- estimates --------------------------------------------------------------------------------------
 
-# Measured on full KK Builds on Blender 5.2.2 (docs/release/v0.1.md): minutes and gigabytes of disk
-# (Bundle Folder plus library), by kind and NSFW. Filled in from the full Builds before the release.
-ESTIMATES = {
-    ("KK", "pose", False): (None, None),
-    ("KK", "pose", True): (None, None),
-    ("KK", "animation", False): (None, None),
-    ("KK", "animation", True): (None, None),
-}
+# Measured on full KK Builds with NSFW, on Blender 5.2.2 (docs/release/v0.1.md): for each catalog leaf, its
+# assets and the seconds its parts and join took; for each Game and NSFW setting, the seconds of the steps
+# every Build has (extraction, plan, stage) and the gigabytes of the Bundle Folder; and the gigabytes of
+# library per asset of each kind. Filled in from the full Builds; a leaf not listed has no estimate.
+LEAVES: dict[tuple[str, str], dict[str, tuple[int, float]]] = {}
+FIXED: dict[tuple[str, bool], tuple[float, float]] = {}       # (seconds, Bundle Folder GB)
+GB_PER_ASSET: dict[tuple[str, str], float] = {}
 
 
-def estimate(game: str, kind: str, nsfw: bool) -> tuple[float | None, float | None]:
-    """(minutes, GB of disk) a first Build takes, roughly, or None where it hasn't been measured."""
-    return ESTIMATES.get((game, kind, nsfw), (None, None))
+def leaf_estimate(game: str, kind: str, leaf: str) -> tuple[int, float] | None:
+    """(assets, seconds) a catalog leaf takes, or None where it hasn't been measured."""
+    return LEAVES.get((game, kind), {}).get(leaf)
+
+
+def estimate(game: str, kind: str, nsfw: bool, leaves) -> tuple[float | None, float | None]:
+    """(minutes, GB of disk) a first Build of these leaves takes, roughly, or None where it hasn't been
+    measured."""
+    fixed = FIXED.get((game, nsfw))
+    each = [leaf_estimate(game, kind, leaf) for leaf in leaves]
+    if fixed is None or not each or any(e is None for e in each) or (game, kind) not in GB_PER_ASSET:
+        return None, None
+    seconds = fixed[0] + sum(s for _, s in each)
+    return seconds / 60, fixed[1] + GB_PER_ASSET[(game, kind)] * sum(n for n, _ in each)
 
 
 # --- the platform ---------------------------------------------------------------------------------

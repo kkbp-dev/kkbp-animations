@@ -13,7 +13,7 @@ from .. import kkbp
 from ..builder import catalogs
 from ..jobs import driver
 from . import library
-from .props import preferences
+from .props import leaf_items, preferences
 from .session import request_for, session
 
 
@@ -30,6 +30,12 @@ def build_folder(context) -> Path | None:
 def library_folder(context) -> Path | None:
     s, out = session(), output_folder(context)
     return driver.library_folder(out, s.install.game.id, preferences(context).kind) if out and s.install else None
+
+
+def ticked_leaves(context) -> list[str]:
+    """The ticked catalog leaves the Build would make: the NSFW ones only with NSFW on."""
+    prefs = preferences(context)
+    return [leaf for leaf, _, _, nsfw in leaf_items() if leaf in prefs.leaves and (prefs.nsfw or not nsfw)]
 
 
 def can_build(context) -> bool:
@@ -49,11 +55,15 @@ class KKBP_ANIMATIONS_OT_build(bpy.types.Operator):
         if output_folder(context) is None:
             cls.poll_message_set("Pick an output folder first")
             return False
+        if not ticked_leaves(context):
+            cls.poll_message_set("Tick at least one catalog")
+            return False
         return not session().running()
 
     def execute(self, context):
         prefs = preferences(context)
-        request = request_for(session().install, str(output_folder(context)), prefs.kind, prefs.nsfw, prefs.languages)
+        request = request_for(session().install, str(output_folder(context)), prefs.kind, prefs.nsfw, prefs.languages,
+                              ticked_leaves(context))
         session().start(request)
         self.report({"INFO"}, f"Building {request.library}")
         return {"FINISHED"}
@@ -73,7 +83,22 @@ class KKBP_ANIMATIONS_OT_resume(bpy.types.Operator):
     def execute(self, context):
         old = driver.Request.load(build_folder(context) / driver.REQUEST_FILE)
         s = session()
-        s.start(request_for(s.install, old.output, old.kind, old.nsfw, old.languages))
+        s.start(request_for(s.install, old.output, old.kind, old.nsfw, old.languages, old.leaves))
+        return {"FINISHED"}
+
+
+class KKBP_ANIMATIONS_OT_tick_leaves(bpy.types.Operator):
+    bl_idname = "kkbp_animations.tick_leaves"
+    bl_label = "Tick Catalogs"
+    bl_description = "Tick every catalog shown, or none"
+    bl_options = {"INTERNAL"}
+
+    tick: BoolProperty()
+
+    def execute(self, context):
+        prefs = preferences(context)
+        shown = {leaf for leaf, _, _, nsfw in leaf_items() if prefs.nsfw or not nsfw}
+        prefs.leaves = (set(prefs.leaves) | shown) if self.tick else (set(prefs.leaves) - shown)
         return {"FINISHED"}
 
 
@@ -173,7 +198,7 @@ def _bundle_folders(context) -> list[Path]:
     return [bundles / game, bundles / "extracting" / game, bundles / "builds" / game]
 
 
-CLASSES = (KKBP_ANIMATIONS_OT_build, KKBP_ANIMATIONS_OT_resume, KKBP_ANIMATIONS_OT_cancel,
+CLASSES = (KKBP_ANIMATIONS_OT_build, KKBP_ANIMATIONS_OT_resume, KKBP_ANIMATIONS_OT_tick_leaves, KKBP_ANIMATIONS_OT_cancel,
            KKBP_ANIMATIONS_OT_open_report, KKBP_ANIMATIONS_OT_register_library, KKBP_ANIMATIONS_OT_delete_bundles)
 
 

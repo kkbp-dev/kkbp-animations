@@ -176,3 +176,18 @@ def test_rows_of_a_position_whose_states_share_a_name_take_their_own_labels(tmp_
     a = names(plan.make(cb, tables, "pose", nsfw=True))
     assert {"Missionary - Floor (Female)", "Missionary - Chair (Female)", "Missionary - Chair (Male)"} <= set(a)
     assert "Missionary - Slow loop (Female) - Pattern 1" in a   # a state named once keeps the state's name
+
+
+def test_every_leaf_the_golden_libraries_have_is_a_leaf_choice():
+    import json
+
+    from conftest import REPO
+    from kkbp_animations.builder.names import NameTables
+    from kkbp_animations.builder.plan import leaf_choices
+
+    choices = leaf_choices(NameTables.load("KK"))
+    assert len(choices) == 13 and len({c for c, _ in choices}) == 13
+    snapshot = json.loads((REPO / "tests" / "snapshots" / "library" / "KK.json").read_text(encoding="utf-8"))
+    for kind in ("pose", "animation"):
+        for leaf in snapshot[kind]["files"]:
+            assert (leaf, leaf.startswith("NSFW/")) in choices, leaf

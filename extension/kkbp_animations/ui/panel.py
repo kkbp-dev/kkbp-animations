@@ -6,14 +6,15 @@ from __future__ import annotations
 import json
 import shutil
 import time
+from pathlib import Path
 
 import bpy
 
 from .. import kkbp
 from ..jobs import driver
 from . import library
-from .operators import build_folder, library_folder, output_folder
-from .props import preferences
+from .operators import build_folder, library_folder, output_folder, ticked_leaves
+from .props import leaf_items, preferences
 from .session import session
 
 CATEGORY = "KKBP Animations"
@@ -83,12 +84,61 @@ class KKBP_ANIMATIONS_PT_main(Base, bpy.types.Panel):
         if out:
             layout.label(text=f"Library: {library_folder(context).name}, Clip Bundles: {driver.BUNDLES}",
                          icon="ASSET_MANAGER")
-            minutes, gb = driver.estimate(s.install.game.id, prefs.kind, prefs.nsfw)
+            minutes, gb = driver.estimate(s.install.game.id, prefs.kind, prefs.nsfw, ticked_leaves(context))
             if minutes is not None:
                 layout.label(text=f"A first Build: about {_duration(minutes * 60)} and {gb:.1f} GB", icon="TIME")
                 free = _free_gb(out)
                 if free is not None and free < gb:
                     _wrapped(layout.box(), f"Only {free:.1f} GB free where the output goes", icon="ERROR")
+
+
+class KKBP_ANIMATIONS_PT_catalogs(Base, bpy.types.Panel):
+    """The catalog leaves to build (D21): all by default. An unticked leaf already built stays as it is."""
+    bl_label = "Catalogs"
+    bl_parent_id = "KKBP_ANIMATIONS_PT_main"
+
+    @classmethod
+    def poll(cls, context):
+        return session().install is not None
+
+    def draw(self, context):
+        layout = self.layout
+        prefs = preferences(context)
+        game = session().install.game.id
+        built = _built_leaves(library_folder(context))
+        columns = layout.row()
+        for nsfw in (False, True):
+            if nsfw and not prefs.nsfw:
+                continue
+            col = columns.column(align=True)
+            col.label(text="NSFW" if nsfw else "SFW")
+            for leaf, name, _, leaf_nsfw in leaf_items(game):
+                if leaf_nsfw != nsfw:
+                    continue
+                row = col.row(align=True)
+                row.prop_enum(prefs, "leaves", leaf, text=name, icon="CHECKBOX_HLT" if leaf in prefs.leaves
+                              else "CHECKBOX_DEHLT")
+                known = driver.leaf_estimate(game, prefs.kind, leaf)
+                hint = f"{known[0]}, {_duration(known[1])}" if known else ""
+                if leaf in built:
+                    hint = f"{hint} (built)".strip()
+                if hint:
+                    sub = row.row()
+                    sub.alignment = "RIGHT"
+                    sub.label(text=hint)
+        row = layout.row(align=True)
+        row.operator("kkbp_animations.tick_leaves", text="All").tick = True
+        row.operator("kkbp_animations.tick_leaves", text="None").tick = False
+
+
+def _built_leaves(library) -> set[str]:
+    if library is None:
+        return set()
+    try:
+        return {leaf for leaf in json.loads((library / driver.LIBRARY_STATE).read_text(encoding="utf-8"))["leaves"]
+                if (library / Path(*leaf.split('/'))).is_file()}
+    except (OSError, ValueError, KeyError):
+        return set()
 
 
 class KKBP_ANIMATIONS_PT_build(Base, bpy.types.Panel):
@@ -142,7 +192,7 @@ class KKBP_ANIMATIONS_PT_report(Base, bpy.types.Panel):
             return
         a = report["assets"]
         col = layout.column(align=True)
-        col.label(text=f"{a['built']} of {a['planned']} assets in {len(report['catalogs'])} catalogs",
+        col.label(text=f"{a['built']} of {a['planned']} assets built; {a['in_library']} in the library",
                   icon="ASSET_MANAGER")
         if report["not_built"]:
             col.label(text=f"{len(report['not_built'])} catalog leaves not built", icon="ERROR")
@@ -223,7 +273,7 @@ def _free_gb(folder) -> float | None:
     return None
 
 
-CLASSES = (KKBP_ANIMATIONS_PT_main, KKBP_ANIMATIONS_PT_build, KKBP_ANIMATIONS_PT_report)
+CLASSES = (KKBP_ANIMATIONS_PT_main, KKBP_ANIMATIONS_PT_catalogs, KKBP_ANIMATIONS_PT_build, KKBP_ANIMATIONS_PT_report)
 
 
 def register():
