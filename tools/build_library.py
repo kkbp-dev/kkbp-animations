@@ -51,7 +51,7 @@ def make_plan(bundle: Path, kind: str, nsfw: bool, languages) -> plan.Plan:
 def build(bundle: Path, library: Path, kind: str, *, nsfw=False, languages=(), blender="min", work=None,
           leaves=None, thumbnails=True, log=print) -> dict:
     bundle, library = bundle.resolve(), library.resolve()
-    work = (work or library.parent / f".{library.name} build").resolve()
+    work = (work or library.parent / f"{library.name} build").resolve()
     work.mkdir(parents=True, exist_ok=True)
     started = time.time()
     p = make_plan(bundle, kind, nsfw, languages)
