@@ -216,7 +216,7 @@ class Driver:
         # --- the Bundle Folder ------------------------------------------------------------------------
         if r.keep_bundle and (r.bundle / "manifest.json").is_file():
             by_id["extract"].status = "kept"
-        elif not self._step(by_id["extract"], self._worker_cmd("extract", *self._extract_args()), self.extract_limits):
+        elif not self._step(by_id["extract"], self._worker_cmd(*self._extract_args()), self.extract_limits):
             return self._fail("the extraction failed")
         manifest_sha = _sha256_file(r.bundle / "manifest.json")
         # --- the plan ---------------------------------------------------------------------------------

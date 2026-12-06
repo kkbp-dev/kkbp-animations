@@ -16,8 +16,9 @@ For each Blender build, in a throwaway profile under tests/.work/product/<build>
    userpref.blend must be byte for byte the same afterwards. A second run keeps every leaf.
 4. The library is added to the asset libraries (an entry of the same name pointing elsewhere stays), a
    Pose and an Animation are applied to a Reference Character, and with KKBP turned off the panel says so.
-5. Unless --no-extract: the installed Extractor, on the shipped wheels, reads the whole KK install (SFW)
-   into a Bundle Folder that passes the deep check.
+5. Unless --no-extract: a Build from the whole KK install through the driver, SFW, with only the Hands
+   catalog ticked: the installed Extractor on the shipped wheels, a Bundle Folder that passes the deep
+   check, only the Hands leaf built, and a catalog file listing only it.
 
 With --full (after every build's checks, on the first Blender build): full KK Builds with NSFW, a Pose Library
 then an Animation Library sharing one Bundle Folder, from the installed extension in the same throwaway
@@ -246,27 +247,45 @@ def compare(build: str, kind: str, library: Path, work: Path, env: dict) -> list
 
 
 def extraction(work: Path, r: dict, say, env: dict) -> list[str]:
+    """A Build from the whole install through the driver, as the panel starts it with one catalog ticked: the
+    installed Extractor on the shipped wheels (SFW), then only the Hands leaf."""
     if not (GAME / "abdata").is_dir():
-        say(f"no KK install in {GAME}: the extraction check is left out")
+        say(f"no KK install in {GAME}: the whole-install Build is left out")
         return []
-    folder = work / "extract" / "Clip Bundles" / "KK"
-    worker = Path(r["extension"]) / "jobs" / "worker.py"
-    cmd = [r["python"], "-I", str(worker), "--extension", str(Path(r["extension"]).parent),
-           "--result", str(work / "extract.json")]
-    for s in r["site"]:
-        cmd += ["--site", s]
-    cmd += ["extract", "--game-folder", str(GAME), "--out", str(folder)]
+    output = work / "whole"
+    blender = str(build_library.BLENDERS[work.name])
+    result = work / "request-whole.json"
+    with open(result.with_suffix(".log"), "w") as f:
+        run_watched([blender, "-b", "--python-exit-code", "1", "--python", str(PROBE), "--", str(result), "request",
+                     str(GAME), str(output), "pose"], BUILD, env=env, stdout=f, stderr=f)
+    w = json.loads(result.read_text(encoding="utf-8"))
+    if not w.get("ok"):
+        return [f"whole install: no request: {w.get('error')}"]
+    req = json.loads(Path(w["request"]).read_text(encoding="utf-8"))
+    req.update(keep_bundle=False, nsfw=False, languages=[], leaves=["SFW/Hands.blend"])
+    Path(w["request"]).write_text(json.dumps(req, indent=1), encoding="utf-8")
     started = time.time()
-    with open(work / "extract.log", "w") as f:
-        code, peak, reason = run_watched(cmd, EXTRACT, stdout=f, stderr=f, env=env)
-    say(f"the installed Extractor read the whole SFW install in {time.time() - started:.0f} s, peak "
-        f"{peak / 2**30:.2f} GB: {json.loads((work / 'extract.json').read_text()) if code == 0 else reason}")
-    if code:
-        return [f"the installed Extractor failed ({reason or code}); see {work / 'extract.log'}"]
-    check = subprocess.run([sys.executable, str(REPO / "tools" / "check_bundle.py"), str(folder)],
+    code = subprocess.run([w["python"], "-I", str(Path(w["extension"]) / "jobs" / "driver.py"), "--request",
+                           w["request"]], stdout=subprocess.DEVNULL, env=env).returncode
+    state = json.loads((Path(w["request"]).parent / "build-state.json").read_text(encoding="utf-8"))
+    steps = {s["id"]: s for s in state["steps"]}
+    say(f"whole install, SFW, Hands only: Build {state['status']} in {time.time() - started:.0f} s; extraction "
+        f"{steps['extract']['seconds']:.0f} s, peak {steps['extract']['peak_gb']:.2f} GB; steps {sorted(steps)}")
+    fails = []
+    if code or state["status"] != "done" or state["message"]:
+        return [f"whole install: the Build {state['status']}: {state['message']}"]
+    if any(s.startswith(("part:", "join:")) and "SFW/Hands.blend" not in s for s in steps):
+        fails.append(f"whole install: built more than the Hands leaf: {sorted(steps)}")
+    library = output / "KK Poses"
+    cats = (library / "blender_assets.cats.txt").read_text(encoding="utf-8")
+    if "KKBP Poses/SFW/Hands:" not in cats or "Standing" in cats:
+        fails.append("whole install: the catalog file doesn't list just the Hands leaf")
+    check = subprocess.run([sys.executable, str(REPO / "tools" / "check_bundle.py"), str(output / "Clip Bundles" / "KK")],
                            capture_output=True, text=True)
     say(f"deep check: {check.stdout.strip().splitlines()[-1] if check.stdout.strip() else check.returncode}")
-    return [] if check.returncode == 0 else [f"the extracted Bundle Folder fails the deep check: {check.stdout[-500:]}"]
+    if check.returncode:
+        fails.append(f"whole install: the Bundle Folder fails the deep check: {check.stdout[-500:]}")
+    return fails
 
 
 def _sha(path: Path) -> str:

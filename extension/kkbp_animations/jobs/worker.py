@@ -20,6 +20,19 @@ from pathlib import Path
 
 
 def main(argv: list[str]) -> int:
+    args = build_parser().parse_args(argv)
+    sys.path[:0] = [args.extension, *args.site]
+    try:
+        result = {"extract": extract_step, "plan": plan_step, "finish": finish_step}[args.command](args)
+        return _result(args.result, result, 0)
+    except Exception as e:   # the whole traceback goes to the log; its last line to the Build Report
+        import traceback
+
+        traceback.print_exc()
+        return _result(args.result, {"error": f"{type(e).__name__}: {e}"}, 1)
+
+
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="kkbp-animations worker")
     parser.add_argument("--extension", required=True)
     parser.add_argument("--site", action="append", default=[])
@@ -37,16 +50,7 @@ def main(argv: list[str]) -> int:
     plan.add_argument("--language", action="append", default=[])
     finish = sub.add_parser("finish")
     finish.add_argument("--request", required=True)
-    args = parser.parse_args(argv)
-    sys.path[:0] = [args.extension, *args.site]
-    try:
-        result = {"extract": extract_step, "plan": plan_step, "finish": finish_step}[args.command](args)
-        return _result(args.result, result, 0)
-    except Exception as e:   # the whole traceback goes to the log; its last line to the Build Report
-        import traceback
-
-        traceback.print_exc()
-        return _result(args.result, {"error": f"{type(e).__name__}: {e}"}, 1)
+    return parser
 
 
 def extract_step(args) -> dict:

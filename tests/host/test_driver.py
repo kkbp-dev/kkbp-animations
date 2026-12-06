@@ -278,3 +278,24 @@ def test_the_report_counts_built_and_left_out_assets(tmp_path):
     assert r["skipped"] == [{"reason": "layer", "count": 3}] and r["unknown"] == [["studio", "1/2/3"]]
     md = report.markdown(r)
     assert "**150 of 153 assets built**" in md and "## Not built" in md and "`1/2/3`" in md
+
+
+def test_every_command_the_driver_builds_parses_in_its_worker(tmp_path):
+    """The steps' command lines, as the driver builds them, against the workers' own parsers: the fake run
+    above doesn't parse them, and an extraction once got its subcommand twice."""
+    from kkbp_animations.jobs import blender_worker, worker
+
+    req = request(tmp_path, nsfw=True, languages=["ja_JP"])
+    state, fake = run(req)
+    assert set(fake.cmds) >= {"extract", "plan", "stage", "finish"}
+    for step, cmd in fake.cmds.items():
+        if cmd[0] == "python":
+            assert cmd[:3] == ["python", "-I", str(driver.JOBS / "worker.py")], step
+            args = worker.build_parser().parse_args(cmd[3:])
+            assert args.command == step.split(":")[0], step
+        else:
+            assert cmd[cmd.index("--python") + 1] == str(driver.JOBS / "blender_worker.py"), step
+            args = blender_worker.build_parser().parse_args(cmd[cmd.index("--") + 1:])
+            assert args.command == step.split(":")[0], step
+    extract = worker.build_parser().parse_args(fake.cmds["extract"][3:])
+    assert extract.nsfw and Path(extract.out) == req.bundle

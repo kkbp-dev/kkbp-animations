@@ -14,25 +14,25 @@ import sys
 import traceback
 from pathlib import Path
 
-argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-parser = argparse.ArgumentParser(prog="kkbp-animations blender worker")
-parser.add_argument("--extension", required=True)
-parser.add_argument("--kkbp", required=True)
-parser.add_argument("--result", required=True)
-sub = parser.add_subparsers(dest="command", required=True)
-stage = sub.add_parser("stage")
-stage.add_argument("--bundle", required=True)
-stage.add_argument("--work", required=True)
-part = sub.add_parser("part")
-for name in ("--bundle", "--work", "--plan", "--leaf", "--out"):
-    part.add_argument(name, required=True)
-part.add_argument("--start", type=int, required=True)
-part.add_argument("--stop", type=int, required=True)
-join = sub.add_parser("join")
-join.add_argument("--out", required=True)
-join.add_argument("--parts", nargs="+", required=True)
-args = parser.parse_args(argv)
-sys.path.insert(0, args.extension)
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="kkbp-animations blender worker")
+    parser.add_argument("--extension", required=True)
+    parser.add_argument("--kkbp", required=True)
+    parser.add_argument("--result", required=True)
+    sub = parser.add_subparsers(dest="command", required=True)
+    stage = sub.add_parser("stage")
+    stage.add_argument("--bundle", required=True)
+    stage.add_argument("--work", required=True)
+    part = sub.add_parser("part")
+    for name in ("--bundle", "--work", "--plan", "--leaf", "--out"):
+        part.add_argument(name, required=True)
+    part.add_argument("--start", type=int, required=True)
+    part.add_argument("--stop", type=int, required=True)
+    join = sub.add_parser("join")
+    join.add_argument("--out", required=True)
+    join.add_argument("--parts", nargs="+", required=True)
+    return parser
 
 
 def enable_kkbp(module: str):
@@ -54,7 +54,7 @@ def _raise(e):
     raise e
 
 
-def run() -> dict:
+def run(args) -> dict:
     if args.command == "join":
         from kkbp_animations.builder.blender import build
 
@@ -68,11 +68,19 @@ def run() -> dict:
                            Path(args.bundle))
 
 
-try:
-    result, code = run(), 0
-except Exception as e:
-    traceback.print_exc()
-    result, code = {"error": f"{type(e).__name__}: {e}"}, 1
-Path(args.result).write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
-sys.stdout.flush()
-sys.exit(code)
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    args = build_parser().parse_args(argv)
+    sys.path.insert(0, args.extension)
+    try:
+        result, code = run(args), 0
+    except Exception as e:
+        traceback.print_exc()
+        result, code = {"error": f"{type(e).__name__}: {e}"}, 1
+    Path(args.result).write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+    sys.stdout.flush()
+    sys.exit(code)
+
+
+if __name__ == "__main__":   # Blender runs --python scripts as __main__
+    main()
