@@ -1,0 +1,78 @@
+"""The Builder's steps of a Build, run by the driver in its own `blender -b --factory-startup`, with
+Blender's preferences in the Build's own folder (BLENDER_USER_CONFIG), so nothing here can change the
+user's settings. KKBP is enabled by the module name the user's Blender has it under; kkbp_animations
+is imported from its folder, not enabled:
+
+    blender -b --factory-startup --python blender_worker.py -- --extension <folder> --kkbp <module> --result <file> stage --bundle <Bundle Folder> --work <builds folder>
+    ...                                                                                            part --bundle ... --work ... --plan <plan.json> --leaf <leaf> --start N --stop M --out <part.blend>
+    ...                                                                                            join --out <leaf.blend> --parts <part.blend>...
+"""
+
+import argparse
+import json
+import sys
+import traceback
+from pathlib import Path
+
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+parser = argparse.ArgumentParser(prog="kkbp-animations blender worker")
+parser.add_argument("--extension", required=True)
+parser.add_argument("--kkbp", required=True)
+parser.add_argument("--result", required=True)
+sub = parser.add_subparsers(dest="command", required=True)
+stage = sub.add_parser("stage")
+stage.add_argument("--bundle", required=True)
+stage.add_argument("--work", required=True)
+part = sub.add_parser("part")
+for name in ("--bundle", "--work", "--plan", "--leaf", "--out"):
+    part.add_argument(name, required=True)
+part.add_argument("--start", type=int, required=True)
+part.add_argument("--stop", type=int, required=True)
+join = sub.add_parser("join")
+join.add_argument("--out", required=True)
+join.add_argument("--parts", nargs="+", required=True)
+args = parser.parse_args(argv)
+sys.path.insert(0, args.extension)
+
+
+def enable_kkbp(module: str):
+    import addon_utils
+
+    if not module:
+        raise RuntimeError("The Build's request names no KKBP module: start the Build from the N-panel")
+    try:
+        # Recorded in this Blender's own preferences only: they are in the Build's folder.
+        addon_utils.enable(module, default_set=True, handle_error=_raise)
+    except ModuleNotFoundError:
+        raise RuntimeError(f"KKBP ({module}) can't be found by a background Blender. Install KKBP into the "
+                           f"\"User Default\" or \"blender.org\" repository") from None
+    if module not in sys.modules:
+        raise RuntimeError(f"KKBP ({module}) didn't load in the background Blender; see the log")
+
+
+def _raise(e):
+    raise e
+
+
+def run() -> dict:
+    if args.command == "join":
+        from kkbp_animations.builder.blender import build
+
+        return build.join_parts([Path(p) for p in args.parts], Path(args.out))
+    enable_kkbp(args.kkbp)
+    from kkbp_animations.builder.blender import build
+
+    if args.command == "stage":
+        return {"stage": str(build.make_stage(Path(args.bundle), Path(args.work)))}
+    return build.make_part(Path(args.work), Path(args.plan), args.leaf, args.start, args.stop, Path(args.out),
+                           Path(args.bundle))
+
+
+try:
+    result, code = run(), 0
+except Exception as e:
+    traceback.print_exc()
+    result, code = {"error": f"{type(e).__name__}: {e}"}, 1
+Path(args.result).write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+sys.stdout.flush()
+sys.exit(code)
