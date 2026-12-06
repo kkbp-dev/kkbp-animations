@@ -84,3 +84,4 @@ Numbered so code and reviews can point at them. Each says what holds now.
 - [0012 The Golden libraries' motion is checked locally, not in the snapshot](../adr/0012-library-motion-is-checked-locally.md)
 - [0013 Assets hold the game's motion: no arm stretch, and the retarget moves the hips joint](../adr/0013-assets-hold-the-games-motion.md)
 - [0014 Apply moves each key from the Reference Character's Rig to the character's](../adr/0014-apply-moves-keys-between-rigs.md)
+- [0015 The Schema Version stays 0.x through v0.1](../adr/0015-the-schema-version-stays-0x-through-v0-1.md)

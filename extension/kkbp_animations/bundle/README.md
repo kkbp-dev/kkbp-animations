@@ -17,7 +17,7 @@ Every schema has an `$id` under `https://schemas.kkbp-animations.invalid/0.2/`. 
 
 ## Schema Version
 
-`major.minor`. While the major is 0, a Builder accepts only bundles of exactly its own version, and every contract change raises the minor. From `1.0`, at the first release, a Builder accepts every bundle of its own major and ignores unknown fields; an additive change raises the minor and any other the major. Changing what a Content Hash covers, or the clip file layout, is never additive. This is version `0.2`.
+`major.minor`. While the major is 0, a Builder accepts only bundles of exactly its own version, and every contract change raises the minor. From `1.0`, at the first release whose contract covers all three Games (ADR 0015; v0.1 stays at `0.x`), a Builder accepts every bundle of its own major and ignores unknown fields; an additive change raises the minor and any other the major. Changing what a Content Hash covers, or the clip file layout, is never additive. This is version `0.2`.
 
 | Version | Change |
 |---|---|

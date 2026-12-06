@@ -34,7 +34,7 @@ The Clip Bundle is everything but `characters/`; the Bundle Folder is the whole.
 - **NSFW.** The Manifest records the Build's NSFW option. Studio's H entries are NSFW, and so are the story states the Game's data lists as such (KK: the lesbian states). With the option off the Extractor writes no NSFW entry and no H Position (D3).
 - **The Reference Characters** are KKBP Export Bundles in folders of their own, with the Built-in Card's hash and the Export Bundle's Schema Version in the Manifest. The checker checks only that each is finished, for the same Game and of KKBP's major 1; KKBP's `open_bundle` checks the rest when the Builder imports it, as `bundle/` can't load KKBP.
 - **Numbers** are float32 values written as their shortest decimal, as in kkbp-maps.
-- **Version.** `0.2`, accepted only as an exact match until the first release. 0.2 lets a position's states share a name and gives positions their kind (`service`, `insertion`) rather than a Studio group (bundle/README.md, "Schema Version").
+- **Version.** `0.2`, accepted only as an exact match until the release that covers all three Games (ADR 0015). 0.2 lets a position's states share a name and gives positions their kind (`service`, `insertion`) rather than a Studio group (bundle/README.md, "Schema Version").
 
 ## Size
 

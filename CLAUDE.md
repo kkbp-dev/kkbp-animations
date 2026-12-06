@@ -35,7 +35,7 @@ Status: Phases 0 to 5 of [docs/design/roadmap.md](docs/design/roadmap.md) are do
 - **Game differences** are data about each Game, not checks of the Game's id scattered through the code.
 - **Find things by meaning**, such as a Clip's bone paths and the Studio List's columns, not by guessing from names. Where a name is the only marker the game gives (`p_cf_body_bone`, the `_S`/`_M`/`_L` suffixes, the `height` parameter), list it in one place.
 - **One space:** Unity's axes are converted to Blender's in one module of the Extractor. Nothing else converts axes.
-- **The contract** (once it exists): change it only with the user's OK. Until the first release the Schema Version is `0.x` and every change raises its minor; from `1.0`, additive changes raise the minor and anything else the major.
+- **The contract**: change it only with the user's OK. The Schema Version is `0.x`, matched exactly, and every change raises its minor, until the release whose contract covers all three Games (ADR 0015); from `1.0`, additive changes raise the minor and anything else the major.
 
 ## Running the games safely
 
