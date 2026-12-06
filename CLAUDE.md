@@ -4,7 +4,7 @@ Instructions for an AI agent (or anyone) changing this repository. Read this fir
 
 kkbp-animations reads the animations of a user's own KK, KKS or SVS install and builds Blender asset libraries from them, for characters imported with KKBP: a **Pose Library** or an **Animation Library**, plus **Apply**, which puts an asset on the selected character. It is one Blender extension in two stages: the **Extractor** decodes **Clips** into the **Bundle Folder**, and the **Builder** turns them into a library with KKBP's help. It is a sister project of KKBP (`../kkbp`) and kkbp-maps (`../kkbp-maps`), which sit beside this repository on the development machine.
 
-Status: Phases 0 to 5 of [docs/design/roadmap.md](docs/design/roadmap.md) are done, pushed to origin `main` at `7b28dc0`. Phase 5, Apply, is in `extension/kkbp_animations/apply/` (the fit without Blender; `apply/blender/` puts an asset on a character), its interface in `ui/apply.py`, registered by the package's `register()`, with `tools/apply_check.py` (D25 for Apply; characters at other heights from `tools/height_characters.py`) and `tools/try_apply.py` (Blender with Apply loaded in a throwaway profile). The Builder (Phase 4) is in `builder/`, the Name Tables in `names/`. kkbp-animations needs KKBP's hook interface 2.5 (`kkbp.hips_joint`), in KKBP's `main` from `e5fa7be` on (`../kkbp`, kkbp-dev/kkbp#33). The contract is at Schema Version 0.2; asset data at version 2. Phase 6, the product shell, is in progress.
+Status: Phases 0 to 5 of [docs/design/roadmap.md](docs/design/roadmap.md) are done, pushed to origin `main` at `7b28dc0`. Phase 5, Apply, is in `extension/kkbp_animations/apply/` (the fit without Blender; `apply/blender/` puts an asset on a character), its interface in `ui/apply.py`, registered by the package's `register()`, with `tools/apply_check.py` (D25 for Apply; characters at other heights from `tools/height_characters.py`) and `tools/try_apply.py` (Blender with Apply loaded in a throwaway profile). The Builder (Phase 4) is in `builder/`, the Name Tables in `names/`. kkbp-animations needs KKBP's hook interface 2.5 (`kkbp.hips_joint`), in KKBP's `main` from `e5fa7be` on (`../kkbp`, kkbp-dev/kkbp#33). The contract is at Schema Version 0.2; asset data at version 2. Phase 6, the product shell, is in progress: the extension's manifest and entry point (`extension/kkbp_animations/__init__.py`, `compat/`), the pinned wheels shipped inside a zip per platform (`deps/`, `tools/package.py`), the Build driver that runs each step in a watched process outside Blender, with Blender's preferences kept in the Build's own folder (`jobs/`), the N-panel and library registration (`ui/`), and the release checklist, [docs/release/v0.1.md](docs/release/v0.1.md).
 
 ## Read before changing anything
 
@@ -25,6 +25,19 @@ Status: Phases 0 to 5 of [docs/design/roadmap.md](docs/design/roadmap.md) are do
 - Nothing gets installed into Blender's own Python or the user's Blender profile without their OK, and each OK covers that one install. Follow "Installing the extension into a real Blender profile" in `../kkbp-maps/CLAUDE.md`, step by step, with this extension's id.
 - Long runs (decoding or building many Clips, the full test suite) run in the background.
 - Host tests: `../kkbp/importer/.venv/bin/python -I -m pytest tests` (`tests/game` reads your own KK install and is skipped without one). Every contract rule has a test in `tests/host/test_check.py` that fails without it; `tests/bundle_builder.py` writes the bundles they break.
+
+## Commands
+
+| What | Command |
+|---|---|
+| The tests: host tests, and game-backed ones that skip without the install | `../kkbp/importer/.venv/bin/python -I -m pytest tests` |
+| Lock the pinned dependencies after raising a pin in `deps/__init__.py` (reads PyPI; review the diff) | `python3 tools/lock_deps.py` |
+| Make the zips, one per platform, into `dist/` (downloads the locked wheels once into `dist/wheels/`) | `python3 tools/package.py` |
+| Check this platform's zip as a user gets it, in throwaway profiles, on `min` then `latest`, in the background | `python3 tools/product_check.py` |
+| Build the Golden libraries on both builds and compare the snapshot, in the background | `python3 tools/build_golden.py` |
+| Run a Build from a request file, as the N-panel does | `<Blender's python> -I extension/kkbp_animations/jobs/driver.py --request "<out>/Clip Bundles/builds/KK/pose/build-request.json"` |
+
+A Build keeps everything but the library under `<output>/Clip Bundles/`: the Bundle Folder (`KK/`), the Extractor's work (`extracting/KK/`) and each kind's request, state, log, plan, stage, parts and Blender preferences (`builds/KK/<pose|animation>/`). Every Blender the driver starts gets `BLENDER_USER_CONFIG` pointing to that `config/` folder, which must exist first or Blender quietly uses the user's own. A tool that runs the driver against a throwaway profile must pass the profile's `BLENDER_USER_RESOURCES` to the driver too, or its Blenders read the user's real extensions.
 
 ## Rules the code follows
 
