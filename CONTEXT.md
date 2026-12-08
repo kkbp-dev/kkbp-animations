@@ -48,6 +48,10 @@ _Avoid_: pose asset, still, snapshot
 An asset holding a whole Clip, frame for frame.
 _Avoid_: action asset, motion asset, clip asset
 
+**Hand Shape**:
+One hand of a Pose taken alone as a hand-pose asset, for the left or the right hand, or one the user made by hand in Blender. It moves the fingers only, like Studio's own hand poses.
+_Avoid_: finger pose, hand preset
+
 **Pose Library**:
 An asset library of Poses built from one Game.
 _Avoid_: pose pack
