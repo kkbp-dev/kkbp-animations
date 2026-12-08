@@ -52,9 +52,20 @@ def writer(cards: dict[str, Path] | None = None):
         finally:
             reader.close()
 
+    def card_hashes(install) -> dict[str, str]:
+        """The SHA-256 of each card the Reference Characters would be written from (extract.fresh)."""
+        import hashlib
+
+        paths = cards or builtin_cards(install.game.characters.cards)
+        return {sex: hashlib.sha256(paths[sex].read_bytes()).hexdigest() for sex in SEXES}
+
+    write.cards = card_hashes
     return write
 
 
 def write_characters(install, folder: Path, log=print):
     """The Reference Characters from the extension's own Built-in Cards."""
     return writer()(install, folder, log)
+
+
+write_characters.cards = writer().cards

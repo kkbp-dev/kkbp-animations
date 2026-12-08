@@ -11,7 +11,7 @@ mod can change the text; KKBP's ADR 0004): its `key`.
     story/<controller>/<state>        a story mode state (a personality's controller is `c<number>`)
     h/<list>/<row>                    an H row; H rows are named from their position and state instead
 
-An entry the tables don't name gets a stand-in from what they do know, and is reported (`unknown`).
+An entry the tables don't name gets a fallback name from what they do know, and is reported (`unknown`).
 """
 
 from __future__ import annotations

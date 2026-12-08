@@ -1,5 +1,5 @@
-"""The Extractor never imports bpy, only unity.py imports UnityPy, and jobs/ uses only the standard
-library (CLAUDE.md, "Layers")."""
+"""The Extractor never imports bpy and only unity.py imports UnityPy (CLAUDE.md, "Layers"); jobs/ is
+checked in test_isolation.py."""
 
 import ast
 import sys
@@ -27,12 +27,6 @@ def test_the_extractor_imports_no_bpy_and_unitypy_only_in_unity_py():
                 assert path.name == "unity.py", f"{path.name} imports UnityPy"
             else:
                 assert name in sys.stdlib_module_names or name in ALLOWED, f"{path.name} imports {name}"
-
-
-def test_jobs_import_only_the_standard_library():
-    for path in sorted((PACKAGE_PARENT / "jobs").glob("*.py")):
-        for name in imports(path):
-            assert name in sys.stdlib_module_names, f"{path.name} imports {name}"
 
 
 def test_only_space_py_converts_axes():

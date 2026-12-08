@@ -6,3 +6,4 @@ A Clip's name doesn't say which motion it is. Story mode keeps its own copies of
 
 - The Extractor finds a Clip by where it is (bundle and object) and compares decoded curves, never names, to merge Source List entries.
 - Two story and Studio Clips with one name can become two assets; the Name Tables and tags tell them apart.
+- Clips that move nothing from rest are one Clip whatever bones they bind. In KK that is only Studio's flat hand (`par_straight`): its left- and right-hand Clips are one asset, "Flat Hand (Left)", which straightens the left fingers (the user's call, Phase 6).

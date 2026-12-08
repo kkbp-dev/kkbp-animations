@@ -17,12 +17,16 @@ kkbp-maps
 
 UnityPy
   https://github.com/K0lb3/UnityPy
-  MIT License. Shipped as a wheel inside each platform's zip; not modified.
+  MIT License. Its wheel, and those of the packages it loads (Pillow, lz4, Brotli, texture2ddecoder,
+  etcpak, astc-encoder-py, archspec, fsspec, tpk_ar), ship unmodified inside each platform's
+  extension zip (D22), each with its own licence in its wheel. numpy is Blender's own.
 
 AssetStudio
   https://github.com/Perfare/AssetStudio
-  MIT License. The Clip decoder will be a Python port of its AnimationClip converter; its copyright
-  notice is added here with the port.
+  Copyright (c) 2016 Radu
+  Copyright (c) 2016-2020 Perfare
+  MIT License, the same terms as LICENSE. Adapted: the Clip decoder (extractor/clips.py) is a
+  Python port of its AnimationClip converter.
 
 kkbp-animations ships no game content. Every library is built by its user from their own game
 install. The Built-in Cards are character cards made in the game's maker, holding item ids,

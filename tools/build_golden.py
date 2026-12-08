@@ -56,7 +56,7 @@ def main(argv) -> int:
     for build in builds:   # one Blender at a time
         for kind in kinds:
             library = out / build / kind
-            work = out / build / f".{kind} build"
+            work = out / build / f"{kind} build"
             if args.summarize_only:
                 report = json.loads((work / "build_report.json").read_text(encoding="utf-8"))
             else:

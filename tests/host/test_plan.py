@@ -109,7 +109,7 @@ def test_tags_hold_the_games_names_and_the_translated_words(cb):
     assert "Studio › Character › Standing › 立ち1" in stand.description and "Maker › Poses › 基本" in stand.description
 
 
-def test_unknown_names_get_stand_ins_and_are_reported(cb):
+def test_unknown_names_get_fallback_names_and_are_reported(cb):
     p = plan.make(cb, NameTables({}), "pose", nsfw=True)
     assert ("Studio entry", "studio/0/4/0") in p.unknown
     assert len({a.name for a in p.assets}) == len(p.assets)   # still unique
@@ -176,3 +176,29 @@ def test_rows_of_a_position_whose_states_share_a_name_take_their_own_labels(tmp_
     a = names(plan.make(cb, tables, "pose", nsfw=True))
     assert {"Missionary - Floor (Female)", "Missionary - Chair (Female)", "Missionary - Chair (Male)"} <= set(a)
     assert "Missionary - Slow loop (Female) - Pattern 1" in a   # a state named once keeps the state's name
+
+
+def test_every_leaf_the_golden_libraries_have_is_a_leaf_choice():
+    import json
+
+    from conftest import REPO
+    from kkbp_animations.builder.names import NameTables
+    from kkbp_animations.builder.plan import leaf_choices
+
+    choices = leaf_choices(NameTables.load("KK"))
+    assert len(choices) == 13 and len({c for c, _ in choices}) == 13
+    snapshot = json.loads((REPO / "tests" / "snapshots" / "library" / "KK.json").read_text(encoding="utf-8"))
+    for kind in ("pose", "animation"):
+        for file in snapshot[kind]["files"]:   # SFW/Standing/01.blend is a file of the leaf SFW/Standing.blend
+            leaf = file.rsplit("/", 1)[0] + ".blend"
+            assert (leaf, leaf.startswith("NSFW/")) in choices, file
+
+
+def test_each_leaf_is_split_into_files_of_at_most_file_size_assets(cb, monkeypatch):
+    monkeypatch.setattr(plan, "FILE_SIZE", 2)
+    p = plan.make(cb, NameTables(TABLES), "pose", nsfw=True)
+    for leaf, members in p.leaves().items():
+        stem = leaf.removesuffix(".blend")
+        assert [a.file for a in members] == [f"{stem}/{k // 2 + 1:02d}.blend" for k in range(len(members))]
+    assert all(len(v) <= 2 for v in p.files().values())
+    assert sum(len(v) for v in p.files().values()) == len(p.assets)

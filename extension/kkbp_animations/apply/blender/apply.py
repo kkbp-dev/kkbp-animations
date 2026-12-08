@@ -25,7 +25,7 @@ from .. import fit, games
 
 META = "kkbp_animations"
 MEMBERS = "kkbp_animations_members"
-VERSION = 2            # the asset data Apply reads (builder/blender/assets.py)
+VERSION = 3            # the asset data Apply reads (builder/blender/assets.py)
 SLOT = "Rig"
 # The Rig's own controls and switches that KKBP's retarget sets (Rigify's names, from KKBP's Rigify Hook).
 TORSO = "torso"
@@ -34,6 +34,14 @@ LIMBS = ("Left arm", "Right arm", "Left leg", "Right leg")
 
 class ApplyError(Exception):
     """Apply can't put this asset on this character; the message says why, for the user."""
+
+
+class StandIn(ApplyError):
+    """The asset is a Stand-in (ADR 0016): it has to be built before it can be applied."""
+
+    def __init__(self, name: str, key: str, kind: str):
+        super().__init__(f"{name} isn't built yet")
+        self.key, self.kind = key, kind
 
 
 @dataclass
@@ -107,7 +115,9 @@ def meta(action) -> dict:
         raise ApplyError(f"{action.name} isn't a kkbp-animations asset")
     data = data.to_dict()
     if data.get("version") != VERSION:
-        raise ApplyError(f"{action.name} is from an older kkbp-animations library: rebuild the library")
+        raise ApplyError(f"{action.name} is from an older kkbp-animations library: run Set Up again")
+    if data.get("stand_in"):
+        raise StandIn(action.name, data["key"], data["kind"])
     return data
 
 

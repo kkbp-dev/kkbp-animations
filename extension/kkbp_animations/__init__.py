@@ -5,15 +5,18 @@ Importing this package imports nothing but the standard library, so `kkbp_animat
 """
 
 NAME = "kkbp-animations"
-VERSION = "0.1.0"
+VERSION = "0.1.0"  # the same as blender_manifest.toml's version (tests/host/test_package.py)
 
 
 def register():
-    """Registers the extension's interface in Blender: Apply's, for now (the N-panel comes in Phase 6)."""
-    from .ui import apply
-    apply.register()
+    """Registers the extension's interface in Blender: Apply's and the N-panel."""
+    from . import compat, ui
+
+    compat.require()
+    ui.register()
 
 
 def unregister():
-    from .ui import apply
-    apply.unregister()
+    from . import ui
+
+    ui.unregister()

@@ -9,7 +9,8 @@ Bundle and the Name Tables before Blender makes anything (D4, D5, D7, D12, D13).
   playing it is NSFW.
 - **A Height Blend's asset** holds its middle member (`_M`, ADR 0004); the others go beside it.
 - **Catalogs** (D12): `SFW/<Posture>`, `SFW/Hands` for hand poses, `NSFW/<H kind>`. Each catalog leaf is
-  one .blend file (D21).
+  a folder of .blend files of at most FILE_SIZE assets each, in plan order (D21, ADR 0016): building an
+  asset rewrites only its own file.
 - **Tags** (D13): everything searchable, in English plus the Build's languages where it is a tag word.
 """
 
@@ -26,6 +27,7 @@ from .names import NameTables, entry_key
 
 ORDER = ("studio", "studio_hand", "studio_h", "maker", "story")
 FPS = 30
+FILE_SIZE = 100     # assets per library file (D21)
 
 
 @dataclass
@@ -42,7 +44,8 @@ class Asset:
     hand_states: tuple = ()      # (side, state) for each hand the asset shows
     motion: str = ""
     catalog: str = ""
-    leaf: str = ""
+    leaf: str = ""                   # the catalog leaf, "SFW/Standing.blend", as the catalog checkboxes name it
+    file: str = ""                   # the library file holding it, "SFW/Standing/01.blend"
     camera: str = ""
     tags: list = field(default_factory=list)
     description: str = ""
@@ -65,10 +68,17 @@ class Plan:
     game: str = ""
 
     def leaves(self) -> dict[str, list]:
-        """Library-relative .blend path -> its assets, in plan order."""
+        """Catalog leaf -> its assets, in plan order."""
         out = defaultdict(list)
         for a in self.assets:
             out[a.leaf].append(a)
+        return dict(out)
+
+    def files(self) -> dict[str, list]:
+        """Library-relative .blend path -> its assets, in plan order."""
+        out = defaultdict(list)
+        for a in self.assets:
+            out[a.file].append(a)
         return dict(out)
 
     def to_json(self) -> str:
@@ -129,10 +139,24 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
         a.partners = _partners(cb, a, positions, assets, middle_of)
         a.tags = _tags(cb, tables, a, positions)
         a.description = _description(cb, tables, a, positions, kind)
+    for leaf, members in Plan(kind, ordered, [], [], {}).leaves().items():
+        for n, a in enumerate(members):
+            a.file = f"{leaf.removesuffix('.blend')}/{n // FILE_SIZE + 1:02d}.blend"
     counts = {"assets": len(ordered), "nsfw": sum(a.nsfw for a in ordered),
               "height_blends": sum(a.blend is not None for a in ordered),
               "by_catalog": dict(sorted(_count(a.catalog for a in ordered).items()))}
     return Plan(kind, ordered, sorted({a.catalog for a in ordered}), sorted(tables.unknown), counts, cb.game)
+
+
+def leaf_choices(tables: NameTables) -> list[tuple[str, bool]]:
+    """Every catalog leaf a library of this Game can have (D12), as (library-relative .blend path, NSFW), in
+    the order the N-panel lists them: the Postures, the hand poses, then the H kinds. A Build can be limited
+    to some of them (D21)."""
+    from ..bundle import closed_sets
+
+    sfw = [*(f"SFW/{p}" for p in postures.POSTURES), "SFW/Hands"]
+    nsfw = [f"NSFW/{tables.kind(k)}" for k in closed_sets()["h-group"]]
+    return [(f"{leaf}.blend", False) for leaf in sfw] + [(f"{leaf}.blend", True) for leaf in nsfw]
 
 
 # --- what the Clip does ----------------------------------------------------------------------------
