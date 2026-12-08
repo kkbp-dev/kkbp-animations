@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Vector
 
 from ..games import FINGERS
@@ -26,7 +27,7 @@ BODY_MARGIN, HAND_MARGIN = 1.08, 1.0
 HAND_BOX = 0.06     # metres around the hand's bones, so the fingertips' flesh is in frame
 
 
-def render(scene, ch, camera_view: str, skeleton, hand: str | None) -> list[float]:
+def render(scene, ch, camera_view: str, skeleton, hand: str | None) -> np.ndarray:
     """Renders the shown character as it stands; returns the image's pixels (RGBA floats)."""
     view = VIEWS[camera_view].copy()
     if hand:
@@ -45,15 +46,18 @@ def render(scene, ch, camera_view: str, skeleton, hand: str | None) -> list[floa
         bpy.ops.render.render(write_still=True, scene=scene.name)
         image = bpy.data.images.load(str(path), check_existing=False)
         try:
-            return list(image.pixels[:])
+            pixels = np.empty(len(image.pixels), dtype=np.float32)
+            image.pixels.foreach_get(pixels)
+            return pixels
         finally:
             bpy.data.images.remove(image)
 
 
 def set_preview(idblock, size: int, pixels):
+    """In one bulk copy: assigning the pixels as a sequence costs Blender about 30 ms a preview."""
     p = idblock.preview_ensure()
     p.image_size = (size, size)
-    p.image_pixels_float = pixels
+    p.image_pixels_float.foreach_set(np.asarray(pixels, dtype=np.float32).reshape(-1))
 
 
 def _fit(camera, points, direction, margin):

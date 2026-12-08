@@ -19,6 +19,7 @@ import bpy
 import numpy as np
 
 from .. import catalogs
+from . import previews
 from .assets import META, VERSION
 
 THUMBNAILS = Path(__file__).resolve().parent.parent.parent / "thumbnails"
@@ -80,9 +81,7 @@ def make(a, kind: str, game: str, thumbnails: Thumbnails):
     label(action, a, kind, stand_in=True)
     action[META] = {"version": VERSION, "stand_in": True, "game": game, "kind": kind, "key": a.key,
                     "clip": a.clip, "sex": a.sex}
-    p = action.preview_ensure()
-    p.image_size = (SIZE, SIZE)
-    p.image_pixels_float = thumbnails.pixels(a.key).reshape(-1)
+    previews.set_preview(action, SIZE, thumbnails.pixels(a.key))
     return action
 
 
