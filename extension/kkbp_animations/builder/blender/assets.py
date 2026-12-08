@@ -20,13 +20,12 @@ from __future__ import annotations
 import bpy
 from mathutils import Matrix
 
-from .. import catalogs
 from . import previews, source
 
 SLOT = "Rig"
 META = "kkbp_animations"
 MEMBERS = "kkbp_animations_members"
-VERSION = 2
+VERSION = 3          # 3: Stand-ins (ADR 0016), `stand_in` on every asset's META
 
 
 def make(stage, cb, a, kind: str, skeleton, *, thumbnail: bool = True) -> list:
@@ -71,14 +70,11 @@ def make(stage, cb, a, kind: str, skeleton, *, thumbnail: bool = True) -> list:
 
 
 def _mark(action, a, cb, kind, rig):
-    action.asset_mark()
-    data = action.asset_data
-    data.catalog_id = catalogs.catalog_uuid(a.catalog)
-    data.description = a.description
-    for tag in a.tags:
-        data.tags.new(tag, skip_if_exists=True)
+    from .standins import label
+
+    label(action, a, kind, stand_in=False)
     record = cb.clips[a.clip]
-    action[META] = {"version": VERSION, "game": cb.game, "kind": kind, "clip": a.clip, "sex": a.sex,
+    action[META] = {"version": VERSION, "stand_in": False, "game": cb.game, "key": a.key, "kind": kind, "clip": a.clip, "sex": a.sex,
                     "frames": record["frames"], "fps": 30, "loop": record["loop"], "motion": a.motion,
                     "height_blend": a.key if a.blend else "",
                     "thresholds": [m["threshold"] for m in a.blend["members"]] if a.blend else [],

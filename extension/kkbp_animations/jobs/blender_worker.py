@@ -4,8 +4,10 @@ user's settings. KKBP is enabled by the module name the user's Blender has it un
 is imported from its folder, not enabled:
 
     blender -b --factory-startup --python blender_worker.py -- --extension <folder> --kkbp <module> --result <file> stage --bundle <Bundle Folder> --work <builds folder>
-    ...                                                                                            part --bundle ... --work ... --plan <plan.json> --leaf <leaf> --start N --stop M --out <part.blend>
-    ...                                                                                            join --out <leaf.blend> --parts <part.blend>...
+    ...                                                                                            library --plan <plan.json> --library <folder> --carry <carry.json>
+    ...                                                                                            build --bundle ... --work ... --plan <plan.json> --library <folder> --file <file> --keys <keys.json>
+
+`library` (Set Up's Stand-ins) needs no KKBP and doesn't enable it.
 """
 
 import argparse
@@ -24,14 +26,12 @@ def build_parser() -> argparse.ArgumentParser:
     stage = sub.add_parser("stage")
     stage.add_argument("--bundle", required=True)
     stage.add_argument("--work", required=True)
-    part = sub.add_parser("part")
-    for name in ("--bundle", "--work", "--plan", "--leaf", "--out"):
-        part.add_argument(name, required=True)
-    part.add_argument("--start", type=int, required=True)
-    part.add_argument("--stop", type=int, required=True)
-    join = sub.add_parser("join")
-    join.add_argument("--out", required=True)
-    join.add_argument("--parts", nargs="+", required=True)
+    library = sub.add_parser("library")
+    for name in ("--plan", "--library", "--carry"):
+        library.add_argument(name, required=True)
+    build = sub.add_parser("build")
+    for name in ("--bundle", "--work", "--plan", "--library", "--file", "--keys"):
+        build.add_argument(name, required=True)
     return parser
 
 
@@ -55,17 +55,18 @@ def _raise(e):
 
 
 def run(args) -> dict:
-    if args.command == "join":
+    if args.command == "library":
         from kkbp_animations.builder.blender import build
 
-        return build.join_parts([Path(p) for p in args.parts], Path(args.out))
+        carry = json.loads(Path(args.carry).read_text(encoding="utf-8"))
+        return build.write_library(Path(args.plan), Path(args.library), carry)
     enable_kkbp(args.kkbp)
     from kkbp_animations.builder.blender import build
 
     if args.command == "stage":
         return {"stage": str(build.make_stage(Path(args.bundle), Path(args.work)))}
-    return build.make_part(Path(args.work), Path(args.plan), args.leaf, args.start, args.stop, Path(args.out),
-                           Path(args.bundle))
+    keys = json.loads(Path(args.keys).read_text(encoding="utf-8"))
+    return build.build_file(Path(args.work), Path(args.plan), args.file, keys, Path(args.library), Path(args.bundle))
 
 
 def main():

@@ -1,25 +1,29 @@
-"""Runs a Build outside Blender's process, a step at a time, each step in a process of its own under the
-memory watchdog (D21):
+"""Runs Set Up and Builds outside Blender's process (D21, ADR 0016), a step at a time, each step in a
+process of its own under the memory watchdog.
 
-    extract          on Blender's own Python (worker.py): the game install into the Bundle Folder
-    plan             on Blender's own Python: every asset, its name, catalog and tags (builder/plan.py)
-    stage            in `blender -b` (blender_worker.py): KKBP imports the Reference Characters
-    part:<leaf>:<k>  in `blender -b`: at most PART_SIZE assets of one catalog leaf, into a part file
-    join:<leaf>      in `blender -b`: the leaf's parts joined into its one .blend in the library
-    finish           on Blender's own Python: the catalogs and the Build Report
+Work comes as items in a queue, one JSON file each in `Clip Bundles/builds/<Game>/queue/`, which the
+N-panel and the Asset Browser add to and anyone can. One driver at a time works through a Game's queue,
+an Apply's item first, then the oldest, and stops when it is empty:
 
-A Build makes the catalog leaves its request ticks (all by default). A leaf already in the library that
-isn't ticked, or that this plan doesn't have (an NSFW leaf on an SFW Build), stays as it is until the
-user deletes its file; the catalog file lists every leaf the library holds.
+    setup    extract              on Blender's own Python (worker.py): the game install into the Bundle Folder
+             plan:<kind>          on Blender's own Python: every asset, its name, catalog and tags, for both kinds
+             stage                in `blender -b` (blender_worker.py): KKBP imports the Reference Characters
+             library:<kind>       in `blender -b`: every library file, Stand-ins and the built assets kept
+             finish               on Blender's own Python: the catalog files and the Build Reports
+    build    build:<kind>:<file>  in `blender -b`: some Stand-ins of one library file built, the file written again
 
-    <python> -I driver.py --request <file>
+A build item names assets by key, or catalog leaves to build whole; assets already built are left alone.
+Set Up keeps a built asset whose motion is unchanged (`motion`): the same Clips, the same stage. A library
+made before Stand-ins (its build.json has `leaves`) is replaced only by a Set Up item that says so.
 
-The request (Request, as JSON) says what to build; the N-panel writes it, and anyone can. The driver
-keeps the Build's request, state (`build-state.json`, written after every change), log and work files
-in its builds folder, `Clip Bundles/builds/<Game>/<kind>/`. It stops between polls when `cancel`
-appears there, or when the process that started it (Blender) is gone. A part or join that fails leaves
-its leaf out, and the Build carries on; the Build Report lists it. Running the same request again
-resumes: a fresh Bundle Folder, the plan, the stage, finished parts and unchanged leaves are kept.
+    <python> -I driver.py --builds <Clip Bundles/builds/<Game>>
+
+The builds folder holds the settings the N-panel last wrote (`settings.json`), the queue, each finished
+item's result (`done/<id>.json`), the state of the item running (`state.json`, written after every
+change), the log, the plans, the stage and Blender's preferences. The driver stops an item when
+`cancel-<id>` or `cancel` (everything queued) appears there, and stops altogether, leaving the queue,
+when the Blender that wrote the settings is gone; the next driver resumes it, dropping that Blender's
+Apply items, whose characters are gone with it.
 
 Every Blender the driver starts reads and writes its preferences in the builds folder
 (BLENDER_USER_CONFIG), never in the user's profile, so nothing it does can change their settings.
@@ -32,11 +36,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 import os
-import shutil
+import subprocess
 import sys
 import time
+import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -47,34 +51,35 @@ else:
     from . import memory
 
 BUNDLES = "Clip Bundles"
+KINDS = ("pose", "animation")
 LIBRARY_NAMES = {"pose": "Poses", "animation": "Animations"}
-STATE_FILE, REQUEST_FILE, LOG_FILE, CANCEL_FILE = "build-state.json", "build-request.json", "build.log", "cancel"
+SETTINGS_FILE, STATE_FILE, LOG_FILE, LOCK_FILE = "settings.json", "state.json", "build.log", "driver.pid"
+CANCEL_ALL, QUEUE, DONE = "cancel", "queue", "done"
 RESULT_FILE = "step-result.json"
-LIBRARY_STATE = "build.json"         # in the library: what each leaf was built from
+LIBRARY_STATE = "build.json"         # in each library: what each built asset was built from
+LIBRARY_FORMAT = 2                   # 2: Stand-ins; a build.json with `leaves` is a library made before them
 REPORT_JSON, REPORT_MD = "build-report.json", "build-report.md"
-PART_SIZE = 100                      # assets per part: what a cancel or a failure loses at most
 JOBS = Path(__file__).resolve().parent
 EXTENSION = JOBS.parent.parent       # the folder holding the kkbp_animations package
 
 
 @dataclass
-class Request:
+class Settings:
+    """What Set Up and the Builds after it run with: the N-panel writes them with every item it queues."""
     game: str                      # the Game's id, as detect() found it
     game_folder: str
-    output: str                    # holds the library, "<Game> Poses" or "<Game> Animations", and "Clip Bundles"
-    kind: str                      # "pose" or "animation"
+    output: str                    # holds the libraries, "<Game> Poses" and "<Game> Animations", and "Clip Bundles"
     blender: str                   # the Blender binary that runs the Builder's steps
     python: str                    # Blender's own Python, which runs the Extractor and the plan
     nsfw: bool = False
     languages: list[str] = field(default_factory=list)   # tag languages besides English
     site: list[str] = field(default_factory=list)        # where Blender installed the wheels
-    kkbp_module: str = ""          # KKBP's module name in the Blender that made the request
+    kkbp_module: str = ""          # KKBP's module name in the Blender that wrote the settings
     kkbp_version: str = ""
     blender_version: str = ""
     extension_version: str = ""
-    leaves: list[str] | None = None  # the catalog leaves to build (library-relative .blend paths); None: all
-    parent_pid: int | None = None  # the Build stops when this process is gone
-    keep_bundle: bool = False      # developers: build from the Bundle Folder as it is, without extracting
+    parent_pid: int | None = None  # the driver stops when this process is gone
+    keep_bundle: bool = False      # developers: set up from the Bundle Folder as it is, without extracting
 
     @property
     def bundle(self) -> Path:
@@ -82,31 +87,93 @@ class Request:
 
     @property
     def folder(self) -> Path:
-        """The Build's own folder: its request, state, log, plan, stage, parts and Blender's preferences."""
-        return Path(self.output) / BUNDLES / "builds" / self.game / self.kind
+        """The builds folder: settings, queue, results, state, log, plans, stage and Blender's preferences."""
+        return builds_folder(self.output, self.game)
 
-    @property
-    def library(self) -> Path:
-        return library_folder(self.output, self.game, self.kind)
+    def library(self, kind: str) -> Path:
+        return library_folder(self.output, self.game, kind)
 
     def save(self) -> Path:
-        self.folder.mkdir(parents=True, exist_ok=True)
-        path = self.folder / REQUEST_FILE
+        path = self.folder / SETTINGS_FILE
         _write_json(path, asdict(self))
         return path
 
     @classmethod
-    def load(cls, path) -> "Request":
-        return cls(**json.loads(Path(path).read_text(encoding="utf-8")))
+    def load(cls, folder) -> "Settings":
+        return cls(**json.loads((Path(folder) / SETTINGS_FILE).read_text(encoding="utf-8")))
+
+
+@dataclass
+class Item:
+    """One piece of work in the queue."""
+    type: str                      # "setup" or "build"
+    kind: str = ""                 # a build's library: "pose" or "animation"
+    keys: list[str] | None = None  # a build's assets, by key
+    leaves: list[str] | None = None  # or its catalog leaves, built whole ("SFW/Standing.blend")
+    apply: bool = False            # an Apply waits for it: it goes first, and is dropped with its Blender
+    replace_old: bool = False      # Set Up may replace a library made before Stand-ins
+    parent_pid: int = 0            # the Blender that queued it
+    id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
+    created: float = field(default_factory=time.time)
 
 
 def library_folder(output, game: str, kind: str) -> Path:
     return Path(output) / f"{game} {LIBRARY_NAMES[kind]}"
 
 
-def build_folder(output, game: str, kind: str) -> Path:
-    return Path(output) / BUNDLES / "builds" / game / kind
+def builds_folder(output, game: str) -> Path:
+    return Path(output) / BUNDLES / "builds" / game
 
+
+# --- the queue, for whoever adds to it ----------------------------------------------------------------
+
+def enqueue(settings: Settings, item: Item) -> Item:
+    """Saves the settings and queues the item; start() runs it."""
+    settings.save()
+    _write_json(settings.folder / QUEUE / f"{item.id}.json", asdict(item))
+    return item
+
+
+def queued(folder) -> list[Item]:
+    """The queue in the order it is worked through: Apply's items first, then the oldest."""
+    items = []
+    for path in sorted((Path(folder) / QUEUE).glob("*.json")):
+        try:
+            items.append(Item(**json.loads(path.read_text(encoding="utf-8"))))
+        except (OSError, ValueError, TypeError):
+            continue
+    return sorted(items, key=lambda i: (not i.apply, i.created))
+
+
+def result(folder, item_id: str) -> dict | None:
+    """A finished item's result: its status (done, failed, cancelled, dropped), what it built and what failed."""
+    return _json(Path(folder) / DONE / f"{item_id}.json")
+
+
+def cancel(folder, item_id: str | None = None):
+    """Cancels one item, queued or running, or with no id everything queued and the item running."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    if item_id is not None:
+        (folder / QUEUE / f"{item_id}.json").unlink(missing_ok=True)
+    (folder / (CANCEL_ALL if item_id is None else f"cancel-{item_id}")).write_text("", encoding="utf-8")
+
+
+def running(folder) -> bool:
+    """Whether a driver is working through this builds folder's queue."""
+    pid = _read_pid(Path(folder) / LOCK_FILE)
+    return pid is not None and alive(pid)
+
+
+def start(folder, python: str) -> subprocess.Popen | None:
+    """Starts a driver for the queue unless one is running; it stops when the queue is empty."""
+    if running(folder):
+        return None
+    return subprocess.Popen([python, "-I", str(JOBS / "driver.py"), "--builds", str(folder)],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **_quiet())
+
+
+# --- the state of the item running ------------------------------------------------------------------
 
 @dataclass
 class Step:
@@ -116,18 +183,14 @@ class Step:
     peak_gb: float = 0.0
     reason: str = ""
 
-    @property
-    def leaf(self) -> str | None:
-        kind, _, rest = self.id.partition(":")
-        if kind == "part":
-            return rest.rpartition(":")[0]
-        return rest if kind in ("join", "leaf") else None
-
 
 @dataclass
 class State:
     status: str = "running"        # running, done, failed, cancelled, stopped
     pid: int = 0
+    item: str = ""                 # the id of the item it is or was working on
+    type: str = ""
+    kind: str = ""
     started: float = 0.0
     finished: float = 0.0
     steps: list[Step] = field(default_factory=list)
@@ -148,211 +211,269 @@ class State:
     def current(self) -> Step | None:
         return next((s for s in self.steps if s.status == "running"), None)
 
-    def not_built(self) -> dict[str, str]:
-        """Leaf -> why it wasn't built."""
-        out = {}
-        for s in self.steps:
-            if s.leaf and s.status in ("failed", "skipped") and s.leaf not in out:
-                out[s.leaf] = s.reason or s.status
-        return out
-
-
-def is_running(folder) -> bool:
-    """Whether a Build is running in this builds folder, by a driver that is still alive."""
-    state = State.load(folder)
-    return bool(state and state.status == "running" and alive(state.pid))
-
-
-def cancel(folder):
-    Path(folder).mkdir(parents=True, exist_ok=True)
-    Path(folder, CANCEL_FILE).write_text("", encoding="utf-8")
+    def progress(self) -> float:
+        finished = sum(s.status not in ("pending", "running") for s in self.steps)
+        return finished / len(self.steps) if self.steps else 0.0
 
 
 # --- running ----------------------------------------------------------------------------------------
 
 class Driver:
-    def __init__(self, request: Request, *, run=memory.run_watched, extract_limits=None, build_limits=None):
-        self.request = request
-        self.folder = request.folder
+    def __init__(self, folder, *, run=memory.run_watched, extract_limits=None, build_limits=None):
+        self.folder = Path(folder)
         self.run = run
         self.extract_limits = extract_limits or memory.EXTRACT.capped()
         self.build_limits = build_limits or memory.BUILD.capped()
-        self.state = State(pid=os.getpid(), started=time.time(),
-                           steps=[Step("extract"), Step("plan"), Step("stage"), Step("finish")])
+        self.settings: Settings | None = None
+        self.item: Item | None = None
+        self.state = State()
+
+    # --- the queue ---
+
+    def serve(self) -> list[dict]:
+        """Works through the queue until it is empty, or the Blender that wrote the settings is gone.
+        Returns each item's result. Only one driver serves a builds folder at a time."""
+        self.folder.mkdir(parents=True, exist_ok=True)
+        lock = self.folder / LOCK_FILE
+        if not _take_lock(lock):
+            return []
+        results = []
+        self._log = open(self.folder / LOG_FILE, "a", encoding="utf-8")
+        try:
+            while True:
+                self.settings = Settings.load(self.folder)
+                if self._parent_gone():
+                    self._say("Blender is gone: the queue waits for the next driver")
+                    break
+                self._drop_stale()
+                if (self.folder / CANCEL_ALL).exists():
+                    for item in queued(self.folder):
+                        results.append(self._finish(item, {"status": "cancelled", "message": "cancelled"}))
+                    (self.folder / CANCEL_ALL).unlink(missing_ok=True)
+                items = queued(self.folder)
+                if not items:
+                    break
+                results.append(self._finish(items[0], self.process(items[0])))
+        finally:
+            lock.unlink(missing_ok=True)
+            self._log.close()
+        return results
+
+    def process(self, item: Item) -> dict:
+        self.item = item
+        self.state = State(pid=os.getpid(), item=item.id, type=item.type, kind=item.kind, started=time.time())
+        self.state.save(self.folder)
+        what = "Set Up" if item.type == "setup" else f"a Build of {LIBRARY_NAMES[item.kind].lower()}"
+        self._say(f"{what} ({item.id}) of {self.settings.game}{' with NSFW' if self.settings.nsfw else ''}")
+        out: dict = {}
+        try:
+            out = self._setup() if item.type == "setup" else self._build()
+        except Exception as e:   # a bug of the driver's own: the item fails with it, and says so
+            import traceback
+
+            traceback.print_exc(file=self._log)
+            self.state.status, self.state.message = "failed", f"{type(e).__name__}: {e}"
+        if self.state.status == "running":
+            self.state.status = "done"
+        self.state.finished = time.time()
+        self.state.save(self.folder)
+        self._say(f"{item.id}: {self.state.status}{f': {self.state.message}' if self.state.message else ''}")
+        return {"status": self.state.status, "message": self.state.message, **out}
+
+    def _finish(self, item: Item, outcome: dict) -> dict:
+        outcome = {"id": item.id, "type": item.type, "kind": item.kind, "finished": time.time(), **outcome}
+        if outcome.get("status") != "stopped":   # a stopped item stays queued for the next driver
+            _write_json(self.folder / DONE / f"{item.id}.json", outcome)
+            (self.folder / QUEUE / f"{item.id}.json").unlink(missing_ok=True)
+        (self.folder / f"cancel-{item.id}").unlink(missing_ok=True)
+        return outcome
+
+    def _drop_stale(self):
+        """Apply's items of a Blender that is gone: their characters went with it."""
+        for item in queued(self.folder):
+            if item.apply and item.parent_pid != (self.settings.parent_pid or 0):
+                self._finish(item, {"status": "dropped", "message": "the Blender that asked is gone"})
+
+    def _parent_gone(self) -> bool:
+        pid = self.settings.parent_pid
+        return bool(pid) and not alive(pid)
 
     def stopping(self) -> str:
-        if (self.folder / CANCEL_FILE).exists():
+        if (self.folder / CANCEL_ALL).exists() or (self.item and (self.folder / f"cancel-{self.item.id}").exists()):
             return "cancelled"
-        if self.request.parent_pid and not alive(self.request.parent_pid):
+        if self._parent_gone():
             return "stopped"
         return ""
 
-    def build(self) -> State:
-        self.folder.mkdir(parents=True, exist_ok=True)
-        (self.folder / CANCEL_FILE).unlink(missing_ok=True)
-        self.state.save(self.folder)
-        log = open(self.folder / LOG_FILE, "a", encoding="utf-8")
-        try:
-            self._log = log
-            r = self.request
-            self._say(f"Build of a {r.game} {LIBRARY_NAMES[r.kind][:-1]} Library{' with NSFW' if r.nsfw else ''} "
-                      f"into {r.library}")
-            self._steps()
-        except Exception as e:   # a bug of the driver's own: the Build fails with it, and says so
-            import traceback
+    # --- Set Up ---
 
-            traceback.print_exc(file=log)
-            self.state.status, self.state.message = "failed", f"{type(e).__name__}: {e}"
-        finally:
-            self.state.finished = time.time()
-            self.state.save(self.folder)
-            self._say(f"Build {self.state.status}{f': {self.state.message}' if self.state.message else ''}")
-            log.close()
-        return self.state
-
-    def _steps(self):
-        r = self.request
-        by_id = {s.id: s for s in self.state.steps}
-        # --- the Bundle Folder ------------------------------------------------------------------------
+    def _setup(self) -> dict:
+        r = self.settings
+        steps = {k: Step(k) for k in ("extract", "plan:pose", "plan:animation", "stage",
+                                       "library:pose", "library:animation", "finish")}
+        self.state.steps = list(steps.values())
+        for kind in KINDS:
+            if _library_state(r.library(kind)).get("old") and not self.item.replace_old:
+                return self._fail(f"{r.library(kind)} holds a library made before Stand-ins: Set Up asks before "
+                                  f"replacing it")
         if r.keep_bundle and (r.bundle / "manifest.json").is_file():
-            by_id["extract"].status = "kept"
-        elif not self._step(by_id["extract"], self._worker_cmd(*self._extract_args()), self.extract_limits):
+            steps["extract"].status = "kept"
+        elif not self._step(steps["extract"], self._worker_cmd(*self._extract_args()), self.extract_limits):
             return self._fail("the extraction failed")
-        manifest_sha = _sha256_file(r.bundle / "manifest.json")
-        # --- the plan ---------------------------------------------------------------------------------
-        plan_fp = _fingerprint(manifest_sha, r.kind, r.nsfw, sorted(r.languages), r.extension_version)
-        plan_file = self.folder / "plan.json"
-        if _read_text(self.folder / "plan.fingerprint") == plan_fp and plan_file.is_file():
-            by_id["plan"].status = "kept"
-        else:
-            (self.folder / "plan.fingerprint").unlink(missing_ok=True)
-            args = ["plan", "--bundle", str(r.bundle), "--kind", r.kind, "--out", str(plan_file)]
-            args += (["--nsfw"] if r.nsfw else []) + [f"--language={x}" for x in r.languages]
-            if not self._step(by_id["plan"], self._worker_cmd(*args), self.extract_limits):
-                return self._fail("the plan failed")
-            (self.folder / "plan.fingerprint").write_text(plan_fp, encoding="utf-8")
-        planned = _leaves(json.loads(plan_file.read_text(encoding="utf-8")))
-        leaves = {k: v for k, v in planned.items() if r.leaves is None or k in r.leaves}
-        # --- the stage --------------------------------------------------------------------------------
-        stage_fp = _fingerprint(manifest_sha, r.extension_version, r.blender_version, r.kkbp_version)
-        stage_file = self.folder / "stage.blend"
-        if _read_text(self.folder / "stage.fingerprint") == stage_fp and stage_file.is_file():
-            by_id["stage"].status = "kept"
-        else:
-            (self.folder / "stage.fingerprint").unlink(missing_ok=True)
-            if not self._step(by_id["stage"], self._blender_cmd("stage", "--bundle", str(r.bundle),
-                                                                "--work", str(self.folder)), self.build_limits):
-                return self._fail("making the stage (KKBP importing the Reference Characters) failed")
-            (self.folder / "stage.fingerprint").write_text(stage_fp, encoding="utf-8")
-        # --- the leaves -------------------------------------------------------------------------------
-        library_state = _library_state(r.library)
-        work = {}
-        for leaf, assets in leaves.items():
-            fp = _fingerprint(stage_fp, r.kind, assets)
-            work[leaf] = fp
-            built = library_state["leaves"].get(leaf)
-            if built and built["fingerprint"] == fp and (r.library / Path(*leaf.split("/"))).is_file():
-                self._insert(Step(f"leaf:{leaf}", status="kept"))
-                continue
-            n = max(1, math.ceil(len(assets) / PART_SIZE))
-            for k in range(n):
-                self._insert(Step(f"part:{leaf}:{k + 1}/{n}"))
-            self._insert(Step(f"join:{leaf}"))
-        self.state.save(self.folder)
-        for leaf, assets in leaves.items():
-            if not self._leaf(leaf, len(assets), work[leaf], library_state):
-                if self.state.status != "running":
-                    return
-        # Leaves this Build didn't make stay as they are; one whose file the user deleted is forgotten.
-        for leaf in sorted(set(library_state["leaves"]) - set(leaves)):
-            if not (r.library / Path(*leaf.split("/"))).is_file():
-                del library_state["leaves"][leaf]
-        _write_json(r.library / LIBRARY_STATE, library_state)
-        # --- the catalogs and the report --------------------------------------------------------------
-        self.state.save(self.folder)
-        if not self._step(by_id["finish"], self._worker_cmd("finish", "--request", str(self.folder / REQUEST_FILE)),
+        for kind in KINDS:
+            if not self._plan(steps[f"plan:{kind}"], kind):
+                return self._fail(f"the {kind} plan failed")
+        if not self._stage(steps["stage"]):
+            return self._fail("making the stage (KKBP importing the Reference Characters) failed")
+        kept, reverted = {}, {}
+        for kind in KINDS:
+            library = r.library(kind)
+            old = _library_state(library)
+            if old.get("old"):
+                _remove_old_library(library, old)
+                old = _library_state(library)
+            plan = self._read_plan(kind)
+            stage = self._stage_fingerprint()
+            carry = {a["key"]: {"file": old["assets"][a["key"]]["file"], "name": old["assets"][a["key"]]["name"]}
+                     for a in plan["assets"]
+                     if a["key"] in old["assets"] and old["assets"][a["key"]].get("motion") == _motion(stage, kind, a)}
+            carry_file = self._kind_folder(kind) / "carry.json"
+            _write_json(carry_file, carry)
+            library.mkdir(parents=True, exist_ok=True)
+            step = steps[f"library:{kind}"]
+            outcome = self._step(step, self._blender_cmd("library", "--plan", str(self._plan_file(kind)),
+                                                         "--library", str(library), "--carry", str(carry_file)),
+                                 self.build_limits, result=True)
+            if outcome is None:
+                return self._fail(f"writing the {LIBRARY_NAMES[kind]} library failed")
+            built = {k for f in outcome.get("files", {}).values() for k in f["built"]}
+            by_key = {a["key"]: a for a in plan["assets"]}
+            state = {"format": LIBRARY_FORMAT, "stage": stage,
+                     "assets": {k: {"file": by_key[k]["file"], "name": by_key[k]["name"],
+                                    "motion": _motion(stage, kind, by_key[k])} for k in sorted(built)}}
+            _write_json(library / LIBRARY_STATE, state)
+            kept[kind] = len(built)
+            reverted[kind] = len(set(old["assets"]) - built)
+        if not self._step(steps["finish"], self._worker_cmd("finish", "--builds", str(self.folder)),
                           self.extract_limits):
-            return self._fail("writing the catalogs and the Build Report failed")
-        not_built = self.state.not_built()
-        self.state.status = "done"
-        if not_built:
-            self.state.message = f"{len(not_built)} of {len(leaves)} catalog leaves not built"
-        elif not leaves:
-            self.state.message = "no catalog leaf was ticked that this library has"
+            return self._fail("writing the catalogs and the Build Reports failed")
+        return {"kept": kept, "reverted": reverted}
 
-    def _leaf(self, leaf: str, count: int, fp: str, library_state: dict) -> bool:
-        r = self.request
-        steps = [s for s in self.state.steps if s.leaf == leaf]
-        if steps[0].status == "kept":
+    def _plan(self, step: Step, kind: str) -> bool:
+        r = self.settings
+        manifest_sha = _sha256_file(r.bundle / "manifest.json")
+        fp = _fingerprint(manifest_sha, kind, r.nsfw, sorted(r.languages), r.extension_version)
+        plan_file = self._plan_file(kind)
+        marker = plan_file.with_name("plan.fingerprint")
+        if _read_text(marker) == fp and plan_file.is_file():
+            step.status = "kept"
             return True
-        parts_dir = self.folder / "parts" / fp[:16]
-        parts = []
-        for k, step in enumerate(s for s in steps if s.id.startswith("part:")):
-            start, stop = k * PART_SIZE, min(count, (k + 1) * PART_SIZE)
-            part = parts_dir / f"part-{k + 1}.blend"
-            parts.append(part)
-            if part.is_file() and part.with_suffix(".json").is_file():
-                step.status = "kept"
-                continue
-            cmd = self._blender_cmd("part", "--bundle", str(r.bundle), "--work", str(self.folder),
-                                    "--plan", str(self.folder / "plan.json"), "--leaf", leaf,
-                                    "--start", str(start), "--stop", str(stop), "--out", str(part))
-            if not self._step(step, cmd, self.build_limits):
-                if step.status == "failed":   # a cancelled Build keeps the leaf's last version until Resume
-                    for later in steps:
-                        if later.status == "pending":
-                            later.status, later.reason = "skipped", f"{step.id} failed"
-                    self._forget_leaf(leaf, library_state)
-                return False
-        target = r.library / Path(*leaf.split("/"))
-        join = steps[-1]
-        if not self._step(join, self._blender_cmd("join", "--out", str(target), "--parts", *map(str, parts)),
-                          self.build_limits):
-            if join.status == "failed":
-                self._forget_leaf(leaf, library_state)
+        marker.unlink(missing_ok=True)
+        args = ["plan", "--bundle", str(r.bundle), "--kind", kind, "--out", str(plan_file)]
+        args += (["--nsfw"] if r.nsfw else []) + [f"--language={x}" for x in r.languages]
+        if not self._step(step, self._worker_cmd(*args), self.extract_limits):
             return False
-        library_state["leaves"][leaf] = {"fingerprint": fp, "assets": count}
-        _write_json(r.library / LIBRARY_STATE, library_state)
-        shutil.rmtree(parts_dir, ignore_errors=True)
+        marker.write_text(fp, encoding="utf-8")
         return True
 
-    def _forget_leaf(self, leaf: str, library_state: dict):
-        """A leaf that couldn't be built leaves the library: an older version of it would be out of date."""
-        library_state["leaves"].pop(leaf, None)
-        (self.request.library / Path(*leaf.split("/"))).unlink(missing_ok=True)
-        _write_json(self.request.library / LIBRARY_STATE, library_state)
+    def _stage(self, step: Step) -> bool:
+        fp = self._stage_fingerprint()
+        stage_file, marker = self.folder / "stage.blend", self.folder / "stage.fingerprint"
+        if _read_text(marker) == fp and stage_file.is_file():
+            step.status = "kept"
+            return True
+        marker.unlink(missing_ok=True)
+        if not self._step(step, self._blender_cmd("stage", "--bundle", str(self.settings.bundle),
+                                                  "--work", str(self.folder)), self.build_limits):
+            return False
+        marker.write_text(fp, encoding="utf-8")
+        return True
 
-    def _insert(self, step: Step):
-        self.state.steps.insert(len(self.state.steps) - 1, step)   # before finish
+    def _stage_fingerprint(self) -> str:
+        r = self.settings
+        return _fingerprint(_sha256_file(r.bundle / "manifest.json"), r.extension_version, r.blender_version,
+                            r.kkbp_version)
 
-    def _fail(self, message: str):
+    # --- a Build ---
+
+    def _build(self) -> dict:
+        r, kind = self.settings, self.item.kind
+        library = r.library(kind)
+        state = _library_state(library)
+        plan_file = self._plan_file(kind)
+        if state.get("old") or not plan_file.is_file() or not (r.bundle / "manifest.json").is_file():
+            return self._fail("run Set Up first")
+        plan = self._read_plan(kind)
+        manifest_sha = _sha256_file(r.bundle / "manifest.json")
+        if _read_text(plan_file.with_name("plan.fingerprint")) != _fingerprint(
+                manifest_sha, kind, r.nsfw, sorted(r.languages), r.extension_version) \
+                or state.get("stage") != self._stage_fingerprint():
+            return self._fail("Set Up is out of date (another version, setting or Blender): run Set Up again")
+        stage_step = Step("stage")
+        self.state.steps = [stage_step]
+        if not self._stage(stage_step):
+            return self._fail("making the stage (KKBP importing the Reference Characters) failed")
+        stage = self._stage_fingerprint()
+        wanted = set(self.item.keys or []) | {a["key"] for a in plan["assets"] if a["leaf"] in (self.item.leaves or [])}
+        todo: dict[str, list[dict]] = {}
+        for a in plan["assets"]:
+            if a["key"] in wanted and state["assets"].get(a["key"], {}).get("motion") != _motion(stage, kind, a):
+                todo.setdefault(a["file"], []).append(a)
+        steps = [(Step(f"build:{kind}:{file}"), members) for file, members in todo.items()]
+        self.state.steps += [s for s, _ in steps]
+        self.state.save(self.folder)
+        built, failed = [], {}
+        for step, members in steps:
+            keys_file = self._kind_folder(kind) / "keys.json"
+            _write_json(keys_file, [a["key"] for a in members])
+            file = members[0]["file"]
+            cmd = self._blender_cmd("build", "--bundle", str(r.bundle), "--work", str(self.folder),
+                                    "--plan", str(plan_file), "--library", str(library), "--file", file,
+                                    "--keys", str(keys_file))
+            if self._step(step, cmd, self.build_limits):
+                for a in members:
+                    state["assets"][a["key"]] = {"file": file, "name": a["name"], "motion": _motion(stage, kind, a)}
+                    built.append(a["key"])
+                _write_json(library / LIBRARY_STATE, state)
+            elif self.state.status != "running":
+                break
+            else:
+                failed.update({a["key"]: step.reason for a in members})
+        for s in self.state.steps:
+            if s.status == "pending":
+                s.status = "skipped"
+        if failed and self.state.status == "running":
+            self.state.status = "failed"
+            self.state.message = f"{len(failed)} of {len(wanted)} assets weren't built; see {LOG_FILE}"
+        return {"built": built, "failed": failed, "already": len(wanted) - sum(len(m) for m in todo.values())}
+
+    # --- steps ---
+
+    def _fail(self, message: str) -> dict:
         if self.state.status == "running":
             self.state.status, self.state.message = "failed", message
         for s in self.state.steps:
             if s.status == "pending":
                 s.status = "skipped"
+        return {}
 
-    def _step(self, step: Step, cmd: list[str], limits: memory.Limits) -> bool:
+    def _step(self, step: Step, cmd: list[str], limits: memory.Limits, *, result: bool = False):
+        """Runs a step; whether it succeeded, or with `result`, its outcome (None if it didn't)."""
         why = self.stopping()
         if why:
             self.state.status = why
-            return False
+            return None if result else False
         step.status = "running"
         self.state.save(self.folder)
         self._say(f"{step.id}: started")
         result_file = self.folder / RESULT_FILE
         result_file.unlink(missing_ok=True)
         start = time.time()
-        env = {**os.environ, "BLENDER_USER_CONFIG": str(self._config())} if cmd[0] == self.request.blender else None
+        env = {**os.environ, "BLENDER_USER_CONFIG": str(self._config())} if cmd[0] == self.settings.blender else None
         code, peak, reason = self.run(cmd, limits, stop=lambda: bool(self.stopping()), notice=self._say,
                                       stdout=self._log, stderr=self._log, env=env, **_quiet())
         step.seconds, step.peak_gb = round(time.time() - start, 1), round(peak / memory.GB, 2)
-        outcome = {}
-        if result_file.is_file():
-            try:
-                outcome = json.loads(result_file.read_text(encoding="utf-8"))
-            except ValueError:
-                outcome = {}
+        outcome = _json(result_file) or {}
         if reason == "cancelled":
             step.status = "cancelled"
             self.state.status = self.stopping() or "cancelled"
@@ -364,7 +485,10 @@ class Driver:
         self._say(f"{step.id}: {step.status}{f' ({step.reason})' if step.reason else ''} in {step.seconds:.0f} s, "
                   f"peak {step.peak_gb:.2f} GB")
         self.state.save(self.folder)
-        return step.status in ("done", "kept")
+        ok = step.status in ("done", "kept")
+        if result:
+            return outcome if ok else None
+        return ok
 
     def _config(self) -> Path:
         """The folder the Builder's Blender keeps its preferences in. It must exist: Blender ignores
@@ -373,13 +497,24 @@ class Driver:
         folder.mkdir(parents=True, exist_ok=True)
         return folder
 
+    def _kind_folder(self, kind: str) -> Path:
+        folder = self.folder / kind
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
+
+    def _plan_file(self, kind: str) -> Path:
+        return self._kind_folder(kind) / "plan.json"
+
+    def _read_plan(self, kind: str) -> dict:
+        return json.loads(self._plan_file(kind).read_text(encoding="utf-8"))
+
     def _extract_args(self) -> list[str]:
-        r = self.request
+        r = self.settings
         nsfw = r.nsfw or _bundle_nsfw(r.bundle)   # the Bundle Folder only grows: NSFW Clips stay once there
         return ["extract", "--game-folder", r.game_folder, "--out", str(r.bundle)] + (["--nsfw"] if nsfw else [])
 
     def _worker_cmd(self, *args: str) -> list[str]:
-        r = self.request
+        r = self.settings
         cmd = [r.python, "-I", str(JOBS / "worker.py"), "--extension", str(EXTENSION),
                "--result", str(self.folder / RESULT_FILE)]
         for s in r.site:
@@ -387,7 +522,7 @@ class Driver:
         return cmd + list(args)
 
     def _blender_cmd(self, *args: str) -> list[str]:
-        r = self.request
+        r = self.settings
         return [r.blender, "-b", "--factory-startup", "--python-exit-code", "1",
                 "--python", str(JOBS / "blender_worker.py"), "--",
                 "--extension", str(EXTENSION), "--kkbp", r.kkbp_module, "--result", str(self.folder / RESULT_FILE),
@@ -400,22 +535,38 @@ class Driver:
         self._log.flush()
 
 
-def _leaves(plan: dict) -> dict[str, list]:
-    """Library-relative .blend path -> its assets as the plan has them, in plan order."""
-    out: dict[str, list] = {}
-    for a in plan["assets"]:
-        out.setdefault(a["leaf"], []).append(a)
-    return out
+# --- the libraries ----------------------------------------------------------------------------------
+
+def _motion(stage: str, kind: str, asset: dict) -> str:
+    """What a built asset's motion and thumbnail come from: its Clips, the stage it was built on, and what
+    picks its outfit and camera. Its name, catalog, tags and description aren't in it: Set Up relabels."""
+    blend = asset.get("blend") or {}
+    return _fingerprint(stage, kind, asset["key"], asset.get("clip"), blend.get("members"), asset.get("sex"),
+                        asset.get("frames"), asset.get("nsfw"), asset.get("camera"), asset.get("hand"))
 
 
 def _library_state(library: Path) -> dict:
-    try:
-        data = json.loads((library / LIBRARY_STATE).read_text(encoding="utf-8"))
-        if isinstance(data.get("leaves"), dict):
-            return data
-    except (OSError, ValueError):
-        pass
-    return {"leaves": {}}
+    """A library's build.json: {"format", "stage", "assets": {key: {"file", "name", "motion"}}}, empty if
+    there is none, or {"old": True, ...} for a library made before Stand-ins."""
+    data = _json(Path(library) / LIBRARY_STATE)
+    if isinstance(data, dict) and isinstance(data.get("leaves"), dict):
+        return {"old": True, "leaves": data["leaves"], "assets": {}}
+    if isinstance(data, dict) and data.get("format") == LIBRARY_FORMAT and isinstance(data.get("assets"), dict):
+        return data
+    return {"format": LIBRARY_FORMAT, "stage": "", "assets": {}}
+
+
+def _remove_old_library(library: Path, old: dict):
+    """A library made before Stand-ins: its leaf files, its state and its reports."""
+    for leaf in old["leaves"]:
+        (library / Path(*leaf.split("/"))).unlink(missing_ok=True)
+    for name in (LIBRARY_STATE, REPORT_JSON, REPORT_MD):
+        (library / name).unlink(missing_ok=True)
+
+
+def library_state(library) -> dict:
+    """The library's build.json, as the panel reads it."""
+    return _library_state(Path(library))
 
 
 def _bundle_nsfw(bundle: Path) -> bool:
@@ -423,6 +574,30 @@ def _bundle_nsfw(bundle: Path) -> bool:
         return bool(json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))["options"]["nsfw"])
     except (OSError, ValueError, KeyError, TypeError):
         return False
+
+
+def _take_lock(lock: Path) -> bool:
+    """The builds folder's lock, held by this process: taken if no live driver holds it."""
+    for _ in range(2):
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            pid = _read_pid(lock)
+            if pid is not None and alive(pid) and pid != os.getpid():
+                return False
+            lock.unlink(missing_ok=True)   # a driver that died without letting go
+            continue
+        with os.fdopen(fd, "w") as f:
+            f.write(str(os.getpid()))
+        return True
+    return False
+
+
+def _read_pid(path: Path) -> int | None:
+    try:
+        return int(path.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return None
 
 
 def _fingerprint(*parts) -> str:
@@ -440,31 +615,42 @@ def _read_text(path: Path) -> str | None:
         return None
 
 
+def _json(path: Path):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 # --- estimates --------------------------------------------------------------------------------------
 
-# Measured on full KK Builds with NSFW, on Blender 5.2.2 (docs/release/v0.1.md): for each catalog leaf, its
-# assets and the seconds its parts and join took; for each Game and NSFW setting, the seconds of the steps
-# every Build has (extraction, plan, stage) and the gigabytes of the Bundle Folder; and the gigabytes of
-# library per asset of each kind. Filled in from the full Builds; a leaf not listed has no estimate.
-LEAVES: dict[tuple[str, str], dict[str, tuple[int, float]]] = {}
-FIXED: dict[tuple[str, bool], tuple[float, float]] = {}       # (seconds, Bundle Folder GB)
-GB_PER_ASSET: dict[tuple[str, str], float] = {}
+# Measured on KK with Blender 5.2.2 (docs/release/v0.1.md): the seconds building one asset takes, and
+# those every library file a Build writes adds (a background Blender starting, opening the stage, saving);
+# and the disk a built asset takes at most (the full uncompressed Builds of Phase 6, divided by 4,305).
+SECONDS_PER_ASSET = {"pose": 1.8, "animation": 5.9}
+SECONDS_PER_FILE = 4.0
+GB_PER_ASSET = {"pose": 0.00051, "animation": 0.00116}
 
 
-def leaf_estimate(game: str, kind: str, leaf: str) -> tuple[int, float] | None:
-    """(assets, seconds) a catalog leaf takes, or None where it hasn't been measured."""
-    return LEAVES.get((game, kind), {}).get(leaf)
+def leaf_counts(plan: dict, library: dict) -> dict[str, tuple[int, int, int]]:
+    """For each catalog leaf of a plan: (its assets, those built, the files a Build of the rest writes)."""
+    built = set(library.get("assets", {}))
+    out: dict[str, list] = {}
+    for a in plan["assets"]:
+        c = out.setdefault(a["leaf"], [0, 0, set()])
+        c[0] += 1
+        if a["key"] in built:
+            c[1] += 1
+        else:
+            c[2].add(a.get("file", a["leaf"]))
+    return {leaf: (n, b, len(files)) for leaf, (n, b, files) in out.items()}
 
 
-def estimate(game: str, kind: str, nsfw: bool, leaves) -> tuple[float | None, float | None]:
-    """(minutes, GB of disk) a first Build of these leaves takes, roughly, or None where it hasn't been
-    measured."""
-    fixed = FIXED.get((game, nsfw))
-    each = [leaf_estimate(game, kind, leaf) for leaf in leaves]
-    if fixed is None or not each or any(e is None for e in each) or (game, kind) not in GB_PER_ASSET:
-        return None, None
-    seconds = fixed[0] + sum(s for _, s in each)
-    return seconds / 60, fixed[1] + GB_PER_ASSET[(game, kind)] * sum(n for n, _ in each)
+def estimate(kind: str, assets: int, files: int) -> tuple[float, float]:
+    """(seconds, GB of disk) building `assets` assets in `files` library files takes, roughly."""
+    if not assets:
+        return 0.0, 0.0
+    return assets * SECONDS_PER_ASSET[kind] + files * SECONDS_PER_FILE, assets * GB_PER_ASSET[kind]
 
 
 # --- the platform ---------------------------------------------------------------------------------
@@ -508,15 +694,11 @@ def _write_json(path: Path, data):
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="kkbp-animations build", description="Runs a Build from a request file.")
-    parser.add_argument("--request", required=True, help="a build-request.json (Request)")
+    parser = argparse.ArgumentParser(prog="kkbp-animations driver", description="Works through a Game's queue.")
+    parser.add_argument("--builds", required=True, help="the Game's builds folder, Clip Bundles/builds/<Game>")
     args = parser.parse_args(argv)
-    request = Request.load(args.request)
-    if is_running(request.folder) and State.load(request.folder).pid != os.getpid():
-        print(f"A Build is already running in {request.folder}")
-        return 2
-    state = Driver(request).build()
-    return 0 if state.status == "done" else 1
+    results = Driver(args.builds).serve()
+    return 0 if all(r.get("status") == "done" for r in results) else 1
 
 
 if __name__ == "__main__":

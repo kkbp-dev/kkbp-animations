@@ -3,7 +3,7 @@ Blender:
 
     <python> -I worker.py --extension <folder> [--site <folder>]... --result <file> extract --game-folder <install> --out <Bundle Folder> [--nsfw]
     <python> -I worker.py ... plan --bundle <Bundle Folder> --kind pose|animation --out <plan.json> [--nsfw] [--language <code>]...
-    <python> -I worker.py ... finish --request <build-request.json>
+    <python> -I worker.py ... finish --builds <builds folder>
     <python> -I worker.py ... decode --game-folder <install> --out <Bundle Folder> --jobs <share.json> --parent <pid>
 
 `decode` is one of the extract step's decode workers (jobs/decoders.py), started by the extract step
@@ -54,7 +54,7 @@ def build_parser() -> argparse.ArgumentParser:
     plan.add_argument("--nsfw", action="store_true")
     plan.add_argument("--language", action="append", default=[])
     finish = sub.add_parser("finish")
-    finish.add_argument("--request", required=True)
+    finish.add_argument("--builds", required=True)
     decode = sub.add_parser("decode")
     decode.add_argument("--game-folder", required=True)
     decode.add_argument("--out", required=True)
@@ -122,21 +122,26 @@ def plan_step(args) -> dict:
 
 
 def finish_step(args) -> dict:
+    """Set Up's last step: each library's catalog file, every catalog its plan has, and its Build Report."""
     from kkbp_animations.builder import catalogs, report
     from kkbp_animations.jobs import driver
 
-    request = driver.Request.load(args.request)
-    plan = json.loads((request.folder / "plan.json").read_text(encoding="utf-8"))
-    library = driver._library_state(request.library)["leaves"]
-    request.library.mkdir(parents=True, exist_ok=True)
-    root = catalogs.ROOTS[request.kind]
-    held = [f"{root}/{leaf.removesuffix('.blend')}" for leaf in library]   # every leaf the library holds
-    (request.library / catalogs.FILE_NAME).write_text(catalogs.catalog_file(held), encoding="utf-8", newline="\n")
-    data = report.make(request, plan, driver.State.load(request.folder), library)
-    for name, text in ((driver.REPORT_JSON, json.dumps(data, ensure_ascii=False, indent=1) + "\n"),
-                       (driver.REPORT_MD, report.markdown(data))):
-        (request.library / name).write_text(text, encoding="utf-8", newline="\n")
-    return {"assets": data["assets"]["built"]}
+    folder = Path(args.builds)
+    settings = driver.Settings.load(folder)
+    state = driver.State.load(folder)
+    out = {}
+    for kind in driver.KINDS:
+        plan = json.loads((folder / kind / "plan.json").read_text(encoding="utf-8"))
+        library = settings.library(kind)
+        library.mkdir(parents=True, exist_ok=True)
+        (library / catalogs.FILE_NAME).write_text(catalogs.catalog_file(plan["catalogs"]), encoding="utf-8",
+                                                  newline="\n")
+        data = report.make(settings, kind, plan, state, driver.library_state(library))
+        for name, text in ((driver.REPORT_JSON, json.dumps(data, ensure_ascii=False, indent=1) + "\n"),
+                           (driver.REPORT_MD, report.markdown(data))):
+            (library / name).write_text(text, encoding="utf-8", newline="\n")
+        out[kind] = data["assets"]
+    return out
 
 
 def _result(path: str, result: dict, code: int) -> int:
