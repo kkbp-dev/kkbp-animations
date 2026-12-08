@@ -3,7 +3,8 @@
     blender --background --factory-startup --python dump_previews.py -- LIBRARY OUT
 
 OUT/<file>.npz holds `names` (the actions' names) and `pixels` (N × 256 × 256 × 4, uint8, top row first).
-Actions without a drawn preview are left out. The pixels are game content's pictures (ADR 0017 ships
+Actions without a drawn preview are left out, and so are Stand-ins (their preview is a shipped thumbnail
+under the mark, ADR 0016). The pixels are game content's pictures (ADR 0017 ships
 them); OUT belongs under an ignored folder.
 """
 
@@ -23,6 +24,9 @@ for path in sorted(library.rglob("*.blend")):
         dst.actions = list(src.actions)
     names, pixels = [], []
     for action in dst.actions:
+        meta = action.get("kkbp_animations")
+        if meta is not None and meta.get("stand_in"):
+            continue
         p = action.preview
         if p is None or tuple(p.image_size) != (SIZE, SIZE):
             continue
