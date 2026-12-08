@@ -35,9 +35,12 @@ Status: Phases 0 to 5 of [docs/design/roadmap.md](docs/design/roadmap.md) are do
 | Make the zips, one per platform, into `dist/` (downloads the locked wheels once into `dist/wheels/`) | `python3 tools/package.py` |
 | Check this platform's zip as a user gets it, in throwaway profiles, on `min` then `latest`, in the background | `python3 tools/product_check.py` |
 | Build the Golden libraries on both builds and compare the snapshot, in the background | `python3 tools/build_golden.py` |
-| Run a Build from a request file, as the N-panel does | `<Blender's python> -I extension/kkbp_animations/jobs/driver.py --request "<out>/Clip Bundles/builds/KK/pose/build-request.json"` |
+| Work through a Game's queue (Set Up and Builds), as the N-panel starts it | `<Blender's python> -I extension/kkbp_animations/jobs/driver.py --builds "<out>/Clip Bundles/builds/KK"` |
+| Write the Clip Listing from a full extraction with NSFW (about 20 min; review the diff) | `../kkbp/importer/.venv/bin/python -I tools/extract.py ../games/Koikatsu out/listing/KK --nsfw --no-characters --parallel --no-listing --write-listing extension/kkbp_animations/listings/KK.json` |
+| Pack the thumbnails from a full Build's Pose Library | `../kkbp/importer/.venv/bin/python -I tools/render_thumbnails.py "<out>/KK Poses" "<out>/Clip Bundles/builds/KK/pose/plan.json"` |
+| Draw the Stand-in's mark and "not built" picture again | `../kkbp/importer/.venv/bin/python -I tools/draw_marks.py` |
 
-A Build keeps everything but the library under `<output>/Clip Bundles/`: the Bundle Folder (`KK/`), the Extractor's work (`extracting/KK/`) and each kind's request, state, log, plan, stage, parts and Blender preferences (`builds/KK/<pose|animation>/`). Every Blender the driver starts gets `BLENDER_USER_CONFIG` pointing to that `config/` folder, which must exist first or Blender quietly uses the user's own. A tool that runs the driver against a throwaway profile must pass the profile's `BLENDER_USER_RESOURCES` to the driver too, or its Blenders read the user's real extensions.
+Set Up and the Builds keep everything but the libraries under `<output>/Clip Bundles/`: the Bundle Folder (`KK/`), the Extractor's work (`extracting/KK/`) and the builds folder (`builds/KK/`), holding the settings, the queue and each item's result, the state, the log, the shared stage, each kind's plan, and Blender's preferences (`config/`). Every Blender the driver starts gets `BLENDER_USER_CONFIG` pointing to that `config/` folder, which must exist first or Blender quietly uses the user's own. A tool that runs the driver against a throwaway profile must pass the profile's `BLENDER_USER_RESOURCES` to the driver too, or its Blenders read the user's real extensions.
 
 ## Rules the code follows
 
