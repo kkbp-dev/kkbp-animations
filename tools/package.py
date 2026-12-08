@@ -46,7 +46,12 @@ ALLOWED_NAMES = {"LICENSE", "NOTICE"}
 # The Built-in Cards, cards/<Game>/<name>.png: made in the maker, not game content (ADR 0005). They are in
 # git LFS, so a checkout without LFS has a small text pointer in their place.
 PNG = b"\x89PNG\r\n\x1a\n"
+# The thumbnails (ADR 0017): thumbnails/<Game>.zip of WebP renders and the Stand-in's two pictures, in LFS
+# too; and the Clip Listings (ADR 0018), listings/<Game>.json. Neither is game content.
+ZIP = b"PK\x03\x04"
+PICTURES = {"mark.png", "not-built.png"}
 MAX_FILE_BYTES = 2 * 2**20
+MAX_BYTES = {"thumbnails": 64 * 2**20, "listings": 16 * 2**20}
 SKIPPED_DIRS = {"__pycache__", "wheels"}
 ZIP_TIME = (2026, 1, 1, 0, 0, 0)
 
@@ -193,10 +198,24 @@ def is_card(rel: Path) -> bool:
     return len(rel.parts) == 3 and rel.parts[0] == "cards" and rel.suffix == ".png"
 
 
+def is_thumbnails(rel: Path) -> bool:
+    return len(rel.parts) == 2 and rel.parts[0] == "thumbnails" and (rel.suffix == ".zip" or rel.name in PICTURES)
+
+
+def is_listing(rel: Path) -> bool:
+    return len(rel.parts) == 2 and rel.parts[0] == "listings" and rel.suffix == ".json"
+
+
+def binary_head(rel: Path) -> bool:
+    """Whether the file's first bytes are checked: the binary files kept in LFS."""
+    return is_card(rel) or is_thumbnails(rel)
+
+
 def file_problem(rel: Path, size: int) -> str | None:
-    if rel.suffix not in ALLOWED_SUFFIXES and rel.name not in ALLOWED_NAMES and not is_card(rel):
+    if rel.suffix not in ALLOWED_SUFFIXES and rel.name not in ALLOWED_NAMES and not is_card(rel) \
+            and not is_thumbnails(rel):
         return f"a {rel.suffix or 'suffix-less'} file"
-    if size > MAX_FILE_BYTES:
+    if size > (MAX_BYTES[rel.parts[0]] if is_thumbnails(rel) or is_listing(rel) else MAX_FILE_BYTES):
         return f"{size / 2**20:.1f} MB, more than code or tables take"
     return None
 
@@ -204,6 +223,8 @@ def file_problem(rel: Path, size: int) -> str | None:
 def content_problem(rel: Path, head: bytes) -> str | None:
     if is_card(rel) and not head.startswith(PNG):
         return "a Built-in Card that isn't a PNG (a git LFS pointer? run `git lfs pull`)"
+    if is_thumbnails(rel) and not head.startswith(ZIP if rel.suffix == ".zip" else PNG):
+        return f"not a {rel.suffix[1:].upper()} (a git LFS pointer? run `git lfs pull`)"
     return None
 
 
@@ -223,7 +244,7 @@ def zip_problems(path: Path, lock: dict) -> list[str]:
     with zipfile.ZipFile(path) as z:
         names = [n for n in z.namelist() if not n.endswith("/")]
         manifest = tomllib.loads(z.read("blender_manifest.toml").decode("utf-8"))
-        heads = {n: z.read(n)[:len(PNG)] for n in names if is_card(Path(n))}
+        heads = {n: z.read(n)[:len(PNG)] for n in names if binary_head(Path(n))}
     problems = []
     for n in names:
         rel = Path(n)
@@ -246,9 +267,16 @@ def zip_problems(path: Path, lock: dict) -> list[str]:
     listed = {Path(w).name for w in generated.get("wheels", [])}
     if listed != shipped:
         problems.append(f"its manifest lists other wheels than it holds: {sorted(listed ^ shipped)}")
-    cards = {Path(n).parts[1] for n in heads}
+    cards = {Path(n).parts[1] for n in heads if is_card(Path(n))}
     if not cards:
         problems.append("it holds no Built-in Cards")
+    for game in sorted(cards):
+        for need in (f"thumbnails/{game}.zip", f"listings/{game}.json"):
+            if need not in names:
+                problems.append(f"it holds no {need}")
+    for picture in sorted(PICTURES):
+        if f"thumbnails/{picture}" not in names:
+            problems.append(f"it holds no thumbnails/{picture}")
     if any(left in n.lower() for n in shipped for left in deps.LEFT_OUT):
         problems.append("it holds an FMOD wheel (D22, kkbp-maps' ADR 0029)")
     return problems

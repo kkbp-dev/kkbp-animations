@@ -34,6 +34,19 @@ def test_the_built_in_cards_may_ship_but_not_an_lfs_pointer():
     assert "LFS" in package.content_problem(card, b"version https://git-lfs"[:8])
 
 
+def test_the_thumbnails_and_listings_may_ship_but_not_an_lfs_pointer():
+    pack, mark, listing = Path("thumbnails/KK.zip"), Path("thumbnails/mark.png"), Path("listings/KK.json")
+    assert package.file_problem(pack, 20 * 2**20) is None
+    assert package.file_problem(listing, 5 * 2**20) is None
+    assert package.file_problem(mark, 6000) is None
+    assert package.content_problem(pack, b"PK\x03\x04\x14\x00\x00\x00") is None
+    assert package.content_problem(mark, package.PNG) is None
+    assert "LFS" in package.content_problem(pack, b"version https://git-lfs"[:8])
+    assert "LFS" in package.content_problem(mark, b"version https://git-lfs"[:8])
+    assert "MB" in package.file_problem(pack, 65 * 2**20)
+    assert package.file_problem(Path("thumbnails/KK/x.webp"), 4000) is not None
+
+
 def test_a_big_file_may_not():
     assert "MB" in package.file_problem(Path("names/KK.toml"), 3 * 2**20)
 
