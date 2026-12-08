@@ -72,8 +72,12 @@ _Avoid_: preview model, mannequin, sample character
 A character card that ships with the extension, made with the base game's own items only; the recipe a Reference Character is made from. There is one female and one male.
 _Avoid_: default card, sample card, preset
 
+**Stand-in**:
+An asset in a library that isn't built yet: its name, catalog, tags and a thumbnail shipped with the extension, marked as not built, but no motion. Building it puts the asset in its place.
+_Avoid_: placeholder, stub, unbuilt asset
+
 **Apply**:
-Putting a Pose or Animation from a library onto the selected KKBP character's Rig, fitted to that character's height.
+Putting a Pose or Animation from a library onto the selected KKBP character's Rig, fitted to that character's height. Applying a Stand-in builds it first.
 _Avoid_: import, load, assign
 
 ### The tool
@@ -95,17 +99,25 @@ KKBP's term: the folder KKBP imports a character from. The Extractor writes one 
 _Avoid_: character export, KKBP export
 
 **Bundle Folder**:
-The folder beside a library where a Build keeps the Clip Bundle and the Reference Characters' Export Bundles between Builds, so the next Build decodes only what changed.
+The folder beside the libraries where Set Up keeps the Clip Bundle and the Reference Characters' Export Bundles, for the Builds that follow and so the next Set Up decodes only what changed.
 _Avoid_: cache, work folder
+
+**Clip Listing**:
+The list that ships with the extension for each Game, of every game Clip the Source Lists name and which Clip it is merged into, so Set Up need not compare Clips it already knows.
+_Avoid_: index, manifest, dedupe list
 
 **Name Tables**:
 The curated English names, tag words in every language, Posture corrections and camera angles that give assets their names, catalogs and tags.
 _Avoid_: translations, dictionary
 
+**Set Up**:
+The first run on a Game install: it extracts the Game and writes both the Pose Library and the Animation Library as Stand-ins, in minutes.
+_Avoid_: install, initialise, import
+
 **Build**:
-One run that turns a Game install into a Pose Library or an Animation Library. It can be cancelled and resumed.
+One run that turns Stand-ins into assets: those picked in the Asset Browser, one being applied, or whole catalogs. It can be cancelled and resumed.
 _Avoid_: job, export
 
 **Build Report**:
-What a Build tells its user afterwards: what was built and skipped, and which names the Name Tables didn't know.
+What Set Up or a Build tells its user afterwards: what was made and skipped, and which names the Name Tables didn't know.
 _Avoid_: log

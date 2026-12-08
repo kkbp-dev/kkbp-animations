@@ -10,7 +10,7 @@ The order of work. Decisions (D1 onwards) are in [README.md](README.md).
 | 3 KK Extractor | Game detection, the Source Lists, the Clip decoder, Height Blends, the card reader, the Built-in Cards' Export Bundles (body, then hair, then clothes), a resumable Bundle Folder | Golden Clips and both Reference Characters pass the contract check, and KKBP imports both |
 | 4 KK Builder | KKBP's public retarget (the one KKBP change, D9), Postures, the Name Tables, catalogs and tags, both kinds of library, thumbnails | Golden libraries match their snapshots on both Blender builds |
 | 5 Apply | The context menus and sidebar button, Height Blends at the character's height, the hip-height fit, resampling, Repeat | Applied actions match KKBP's Import Animation within tolerance |
-| 6 Product shell | Wheels inside a zip per platform, the N-panel, the background Build, library registration, packaging, the release checklist | **v0.1, KK only**, checked on Linux, Windows and macOS arm64 |
+| 6 Product shell | Wheels inside a zip per platform, the N-panel, Set Up and libraries of Stand-ins built on demand (ADR 0016), the shipped thumbnails (ADR 0017), the Clip Listing and parallel decoding (ADR 0018), the background Build and its queue, library registration, packaging, the release checklist | **v0.1, KK only**, checked on Linux, Windows and macOS arm64 |
 | 7 KKS | KKS's Source Lists, skeleton and Built-in Cards; library names that tell the Games apart | KKS Golden Clips pass the snapshots |
 | 8 SVS | SVS's skeleton, IL2CPP lists and its own Rig | SVS Golden Clips pass the snapshots |
 | 9 Mods | KK and KKS Sideloader animation zipmods read in place, with their Studio lists | A sample of modded Clips builds |
