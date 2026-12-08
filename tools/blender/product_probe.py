@@ -1,10 +1,15 @@
 """In Blender, with a throwaway profile where the packaged extension and KKBP are installed: what
 tools/product_check.py asks of the extension as a user's Blender has it.
 
-    blender -b --python product_probe.py -- RESULT.json request GAME_FOLDER OUTPUT KIND LANGUAGE...
+    blender -b --python product_probe.py -- RESULT.json setup GAME_FOLDER OUTPUT NSFW KEEP_BUNDLE LANGUAGE...
     ...                                      RESULT.json register LIBRARY KIND
+    ...                                      RESULT.json apply-stand-in BUNDLE_FOLDER OUTPUT
     ...                                      RESULT.json apply BUNDLE_FOLDER POSE_LIBRARY ANIMATION_LIBRARY
     ...                                      RESULT.json kkbp-off
+
+`setup` queues a Set Up with the settings the panel's own code makes, and leaves the driver to the check;
+`apply-stand-in` applies a Stand-in as Apply does: a Build queued first, a driver started by this Blender,
+then the asset applied once it is built.
 
 Runs without --factory-startup, so the profile's preferences load with both extensions enabled.
 """
@@ -26,32 +31,90 @@ def ext():
     return sys.modules[MODULE]
 
 
-def request():
-    game, output, kind, languages = args[0], args[1], args[2], args[3:]
+def setup():
+    game, output, nsfw, keep, languages = args[0], args[1], args[2] == "1", args[3] == "1", args[4:]
     from importlib import import_module
 
     props = import_module(f"{MODULE}.ui.props")
     session = import_module(f"{MODULE}.ui.session")
+    driver = import_module(f"{MODULE}.jobs.driver")
     prefs = props.preferences()
-    prefs.game_folder, prefs.output_folder, prefs.kind, prefs.nsfw = game, output, kind, True
+    leaves_by_default = sorted(prefs.leaves)
+    prefs.game_folder, prefs.output_folder, prefs.nsfw = game, output, nsfw
     prefs.languages = set(languages)
     s = session.session()
     s.detect(prefs.game_folder)
-    ticking = getattr(import_module(f"{MODULE}.ui.operators"), "ticked_leaves", None)   # zips before the checkboxes
-    if ticking is None:
-        req = session.request_for(s.install, prefs.output_folder, prefs.kind, prefs.nsfw, prefs.languages)
-    else:   # every catalog is ticked by default
-        req = session.request_for(s.install, prefs.output_folder, prefs.kind, prefs.nsfw, prefs.languages,
-                                  ticking(bpy.context))
-    req.keep_bundle, req.parent_pid = True, None   # the Golden Clips' Bundle Folder; the check runs the driver
-    path = req.save()
-    return {"request": str(path), "python": sys.executable, "kkbp_module": req.kkbp_module,
-            "kkbp_version": req.kkbp_version, "site": req.site, "problems": s.problems,
+    settings = session.settings_for(s.install, prefs.output_folder, prefs.nsfw, prefs.languages)
+    settings.keep_bundle, settings.parent_pid = keep, None   # the check runs the driver
+    item = driver.enqueue(settings, driver.Item("setup", replace_old=True))
+    return {"builds": str(settings.folder), "item": item.id, "python": sys.executable,
+            "kkbp_module": settings.kkbp_module, "kkbp_version": settings.kkbp_version, "problems": s.problems,
             "kkbp_problem": import_module(f"{MODULE}.kkbp").problem(),
             "unitypy_loaded": any(m.split(".")[0] == "UnityPy" for m in sys.modules),
-            "panel": hasattr(bpy.types, "KKBP_ANIMATIONS_PT_main") and hasattr(bpy.types, "KKBP_ANIMATIONS_PT_catalogs"),
-            "leaves": getattr(req, "leaves", None),
+            "panel": all(hasattr(bpy.types, c) for c in ("KKBP_ANIMATIONS_PT_main", "KKBP_ANIMATIONS_PT_queue",
+                                                          "KKBP_ANIMATIONS_PT_catalogs", "KKBP_ANIMATIONS_PT_libraries",
+                                                          "KKBP_ANIMATIONS_OT_build_selected")),
+            "leaves_by_default": leaves_by_default,
             "extension": str(Path(ext().__file__).parent)}
+
+
+def apply_stand_in():
+    """The first Stand-in of the Pose Library, applied as Apply does it: queued, built, then applied."""
+    import time
+    from importlib import import_module
+
+    bundle, output = Path(args[0]), args[1]
+    kkbp = import_module(f"{MODULE}.kkbp").api()
+    props = import_module(f"{MODULE}.ui.props")
+    operators = import_module(f"{MODULE}.ui.operators")
+    session = import_module(f"{MODULE}.ui.session")
+    driver = import_module(f"{MODULE}.jobs.driver")
+    ui = import_module(f"{MODULE}.ui.apply")
+    applying = import_module(f"{MODULE}.apply.blender.apply")
+    bpy.ops.wm.read_homefile(use_empty=True)
+    prefs = props.preferences()
+    prefs.game_folder, prefs.output_folder = str(game_of(output)), output
+    s = session.session()
+    s.detect(prefs.game_folder)
+    imported = kkbp.import_bundle(str(bundle / "characters" / "female"))
+    if not imported.ok:
+        raise RuntimeError(f"{imported.failed_step}: {imported.error}")
+    ch = kkbp.Character(imported.character_key)
+    library = operators.library_folder(bpy.context, "pose")
+    s.watch(operators.builds_folder(bpy.context))
+    plan = s.plan("pose")
+    a = plan["assets"][0]
+    asset = SimpleNamespace(local_id=None, full_library_path=str(library / a["file"]), name=a["name"])
+    with ui.asset_action(asset) as action:   # Apply refuses the Stand-in itself
+        try:
+            applying.meta(action)
+            refused = False
+        except applying.StandIn:
+            refused = True
+    started = time.time()
+    item = operators.queue_build(bpy.context, "pose", keys=[a["key"]], apply=True)
+    while driver.result(s.folder, item.id) is None:
+        if time.time() - started > 600:
+            raise RuntimeError("the Build of one Stand-in took over 10 minutes")
+        time.sleep(0.25)
+    seconds = time.time() - started
+    outcome = driver.result(s.folder, item.id)
+    if outcome["status"] != "done":
+        raise RuntimeError(f"the Build {outcome['status']}: {outcome.get('message')}")
+    before = set(bpy.data.actions)
+    with ui.asset_action(asset) as action:
+        done = applying.apply(bpy.context.scene, ch, action)
+    return {"asset": a["name"], "refused_as_stand_in": refused, "seconds": round(seconds, 1),
+            "built": outcome.get("built"), "action": done.action.name,
+            "active": ch.rig.animation_data.action == done.action,
+            "left": [x.name for x in bpy.data.actions if x not in before]}
+
+
+def game_of(output):
+    """The game folder the check's Set Up recorded in the builds folder's settings."""
+    for settings in Path(output, "Clip Bundles", "builds").glob("*/settings.json"):
+        return json.loads(settings.read_text(encoding="utf-8"))["game_folder"]
+    raise RuntimeError(f"no Set Up in {output}")
 
 
 def register():
@@ -108,11 +171,12 @@ def kkbp_off():
     addon_utils.disable(name, default_set=True)
     problem = import_module(f"{MODULE}.kkbp").problem()
     operators = import_module(f"{MODULE}.ui.operators")
-    return {"problem": problem, "build_possible": operators.can_build(bpy.context)}
+    return {"problem": problem, "build_possible": operators.ready(bpy.context)}
 
 
 try:
-    out = {"request": request, "register": register, "apply": apply, "kkbp-off": kkbp_off}[command]()
+    out = {"setup": setup, "register": register, "apply-stand-in": apply_stand_in, "apply": apply,
+           "kkbp-off": kkbp_off}[command]()
     out["ok"] = True
 except Exception:
     out = {"ok": False, "error": traceback.format_exc()}

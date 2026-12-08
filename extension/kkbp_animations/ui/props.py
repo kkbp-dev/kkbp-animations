@@ -1,5 +1,5 @@
-"""The extension's preferences, kept with Blender's own (D21): the game and output folders, the kind of
-library, the NSFW option and the tag languages."""
+"""The extension's preferences, kept with Blender's own (D21): the game and output folders, the NSFW option
+and the tag languages Set Up uses, and the library and catalogs the N-panel's Build Catalogs builds."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ from ..builder.names import LANGUAGES, NameTables
 from ..builder.plan import leaf_choices
 
 KINDS = [
-    ("pose", "Poses", "A Pose Library: one frame of every Clip, the middle one, for Blender's pose library and Apply"),
-    ("animation", "Animations", "An Animation Library: every Clip, frame for frame"),
+    ("pose", "Poses", "Build catalogs of the Pose Library: one frame of every Clip, the middle one"),
+    ("animation", "Animations", "Build catalogs of the Animation Library: every Clip, frame for frame"),
 ]
 # KKBP's languages besides English, which every library has (D13). Blender's two Portuguese share a table.
 LANGUAGE_NAMES = {"de_DE": "German", "es": "Spanish", "fr_FR": "French", "id_ID": "Indonesian", "ja_JP": "Japanese",
@@ -55,8 +55,9 @@ class KKBPAnimationsPreferences(bpy.types.AddonPreferences):
                                 description="The folder of your KK install, the one that holds Koikatu_Data and abdata")
     output_folder: StringProperty(
         name="Output Folder", subtype="DIR_PATH",
-        description="Where the library (KK Poses or KK Animations) and its Clip Bundles go")
-    kind: EnumProperty(name="Library", items=KINDS, default="pose")
+        description="Where the libraries (KK Poses and KK Animations) and their Clip Bundles go")
+    kind: EnumProperty(name="Library", items=KINDS, default="pose",
+                       description="The library whose catalogs Build Catalogs builds")
     nsfw: BoolProperty(name="NSFW", default=False,
                        description="Include the H animations and story mode's NSFW states. They go in their own "
                                    "NSFW catalogs, and take longer and more disk")
@@ -83,11 +84,12 @@ def register():
         name="Tag Languages", items=TAG_LANGUAGES, options={"ENUM_FLAG"}, default=interface_language(),
         description="Languages the assets' tags are written in besides English, so the Asset Browser's search "
                     "finds them in yours")
-    # The catalog leaves to build: all by default (D21). An unticked leaf already built stays in the library.
+    # The catalog leaves Build Catalogs builds whole (D21): none by default, since Apply and Build Poses
+    # build what is wanted.
     items = leaf_items()
     KKBPAnimationsPreferences.__annotations__["leaves"] = EnumProperty(
         name="Catalogs", items=[(i, n, d) for i, n, d, _ in items], options={"ENUM_FLAG"},
-        default={i for i, *_ in items}, description="The catalogs to build")
+        default=set(), description="The catalogs to build whole")
     for c in CLASSES:
         bpy.utils.register_class(c)
 

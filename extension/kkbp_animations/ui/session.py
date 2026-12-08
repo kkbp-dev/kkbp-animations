@@ -1,11 +1,18 @@
-"""What the N-panel knows between redraws: the game install detected, the Build it started or found,
-and a timer that reads the driver's state file and redraws. Nothing here is saved in a .blend file."""
+"""What the N-panel and the Asset Browser know between redraws: the game install detected, the builds
+folder they queue work in, the driver's state, and a timer that reads it and redraws. Nothing here is
+saved in a .blend file.
+
+Work goes through the driver's queue (jobs/driver.py): Set Up, Build Catalogs, Build Poses and Apply on a
+Stand-in each add an item to it and start a driver if none is running. The driver stops when this
+Blender is gone and leaves the queue; Resume starts another.
+"""
 
 from __future__ import annotations
 
+import json
 import os
-import subprocess
 import sys
+import time
 from pathlib import Path
 
 import bpy
@@ -15,6 +22,7 @@ from ..extractor.games import Install, NotAGameFolder, UnsupportedGame, detect
 from ..jobs import driver
 
 POLL_SECONDS = 0.5
+STARTING_SECONDS = 10.0   # a driver just started may not hold its lock yet
 
 
 class Session:
@@ -22,10 +30,13 @@ class Session:
         self.install: Install | None = None
         self.install_error = ""
         self.detected_folder: str | None = None
-        self.process: subprocess.Popen | None = None
+        self.folder: Path | None = None      # the builds folder the panel shows
         self.state: driver.State | None = None
-        self.state_folder: Path | None = None
+        self.queue: list[driver.Item] = []
+        self.driving = False                 # whether a driver works through the queue
         self.problems = deps.problems()
+        self.kicked = 0.0                    # when this Blender last started a driver
+        self._plans: dict = {}
 
     # --- the game install ------------------------------------------------------------------------
 
@@ -38,50 +49,81 @@ class Session:
         except (NotAGameFolder, UnsupportedGame) as e:
             self.install_error = str(e)
             if isinstance(e, UnsupportedGame):
-                self.install_error += ". v0.1 builds KK only; KKS and SVS come later"
+                self.install_error += ". v0.1 sets up KK only; KKS and SVS come later"
         return self.install
 
-    # --- the Build -------------------------------------------------------------------------------
+    # --- the queue -------------------------------------------------------------------------------
 
-    def start(self, request: driver.Request):
-        path = request.save()
-        (request.folder / driver.CANCEL_FILE).unlink(missing_ok=True)
-        self.process = subprocess.Popen([sys.executable, "-I", str(driver.JOBS / "driver.py"), "--request", str(path)],
-                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **driver._quiet())
-        self.state_folder = request.folder
-        self.state = None
+    def queue_item(self, settings: driver.Settings, item: driver.Item) -> driver.Item:
+        """Queues `item` with these settings and starts a driver if none is running."""
+        driver.enqueue(settings, item)
+        (settings.folder / driver.CANCEL_ALL).unlink(missing_ok=True)
+        self.watch(settings.folder)
+        self._start(settings)
+        return item
+
+    def resume(self, settings: driver.Settings):
+        """Starts a driver for what is left in the queue, with this Blender's settings."""
+        settings.save()
+        self._start(settings)
+
+    def _start(self, settings: driver.Settings):
+        driver.start(settings.folder, sys.executable)
+        self.kicked = time.time()
+        self.refresh()
         start_timer()
 
-    def watch(self, folder: Path):
-        """Reads the state of the Build in `folder`, if there is one, such as after Blender restarts."""
-        if self.state_folder != folder:
-            self.state_folder = folder
-            self.state = driver.State.load(folder)
-            if self.running():
+    def watch(self, folder: Path | None):
+        """Shows the builds folder `folder`, such as after the output folder changes or Blender restarts."""
+        if self.folder != folder:
+            self.folder = folder
+            self.refresh()
+            if self.driving:
                 start_timer()
 
-    def running(self) -> bool:
-        if self.process is not None and self.process.poll() is None:
-            return True
-        return bool(self.state and self.state.status == "running" and driver.alive(self.state.pid))
-
-    def cancel(self):
-        if self.state_folder:
-            driver.cancel(self.state_folder)
-
     def refresh(self) -> bool:
-        """Reads the state file; whether a Build is still going on."""
-        if self.state_folder:
-            self.state = driver.State.load(self.state_folder) or self.state
-        if self.process is not None and self.process.poll() is not None:
-            self.process = None
-            self.state = driver.State.load(self.state_folder) if self.state_folder else None
-        return self.running()
+        """Reads the driver's state and the queue; whether a driver is working."""
+        if self.folder is None:
+            self.state, self.queue, self.driving = None, [], False
+            return False
+        self.state = driver.State.load(self.folder)
+        self.queue = driver.queued(self.folder)
+        self.driving = driver.running(self.folder)
+        return self.driving or (bool(self.queue) and self._starting())
 
-    def stop(self):
-        """Blender is unloading the extension: a Build it started is cancelled."""
-        if self.process is not None and self.process.poll() is None:
-            self.cancel()
+    def _starting(self) -> bool:
+        return time.time() - self.kicked < STARTING_SECONDS
+
+    def cancel(self, item_id: str | None = None):
+        if self.folder is not None:
+            driver.cancel(self.folder, item_id)
+
+    def stopped(self) -> bool:
+        """Work is left in the queue with no driver: Blender closed, or the driver failed."""
+        return bool(self.queue) and not self.driving and not self._starting()
+
+    def setting_up(self) -> bool:
+        return any(i.type == "setup" for i in self.queue)
+
+    # --- what Set Up made ------------------------------------------------------------------------
+
+    def plan(self, kind: str) -> dict | None:
+        """The kind's plan, read again only when it changes."""
+        if self.folder is None:
+            return None
+        path = self.folder / kind / "plan.json"
+        try:
+            stamp = path.stat().st_mtime
+        except OSError:
+            return None
+        cached = self._plans.get(path)
+        if cached is None or cached[0] != stamp:
+            try:
+                cached = (stamp, json.loads(path.read_text(encoding="utf-8")))
+            except (OSError, ValueError):
+                cached = (stamp, None)
+            self._plans[path] = cached
+        return cached[1]
 
 
 SESSION: Session | None = None
@@ -98,7 +140,7 @@ def _tick():
     going = session().refresh()
     for window in bpy.context.window_manager.windows:
         for area in window.screen.areas:
-            if area.type in ("VIEW_3D", "PREFERENCES"):
+            if area.type in ("VIEW_3D", "PREFERENCES", "FILE_BROWSER"):
                 area.tag_redraw()
     return POLL_SECONDS if going else None
 
@@ -108,21 +150,32 @@ def start_timer():
         bpy.app.timers.register(_tick, first_interval=POLL_SECONDS, persistent=True)
 
 
-def request_for(install: Install, output: str, kind: str, nsfw: bool, languages, leaves=None) -> driver.Request:
-    """The Build request for this Blender: its binary and Python, where its wheels are, and the KKBP it has.
-    `leaves`: the catalog leaves to build, or None for all."""
-    return driver.Request(
-        game=install.game.id, game_folder=str(install.root), output=output, kind=kind, nsfw=nsfw,
-        languages=sorted(languages), leaves=None if leaves is None else sorted(leaves),
-        blender=bpy.app.binary_path, python=sys.executable, site=deps.site_folders(),
+def settings_for(install: Install, output: str, nsfw: bool, languages) -> driver.Settings:
+    """The settings Set Up and the Builds run with: this Blender's binary and Python, where its wheels are,
+    and the KKBP it has."""
+    return driver.Settings(
+        game=install.game.id, game_folder=str(install.root), output=output, nsfw=nsfw,
+        languages=sorted(languages), blender=bpy.app.binary_path, python=sys.executable, site=deps.site_folders(),
         kkbp_module=kkbp.module_name() or "", kkbp_version=kkbp.version(), blender_version=compat.version_string(),
         extension_version=VERSION, parent_pid=os.getpid())
 
 
+def settings_in(folder: Path) -> driver.Settings | None:
+    """The settings Set Up last ran with in a builds folder, now for this Blender: a Build must run with
+    Set Up's game, NSFW and languages, or its plan is out of date."""
+    try:
+        old = driver.Settings.load(folder)
+    except (OSError, ValueError, TypeError):
+        return None
+    old.blender, old.python, old.site = bpy.app.binary_path, sys.executable, deps.site_folders()
+    old.kkbp_module, old.kkbp_version = kkbp.module_name() or "", kkbp.version()
+    old.blender_version, old.extension_version, old.parent_pid = compat.version_string(), VERSION, os.getpid()
+    return old
+
+
 def unregister():
+    """The driver goes on while this Blender lives, and stops by itself when it is gone."""
     global SESSION
-    if SESSION is not None:
-        SESSION.stop()
     if bpy.app.timers.is_registered(_tick):
         bpy.app.timers.unregister(_tick)
     SESSION = None

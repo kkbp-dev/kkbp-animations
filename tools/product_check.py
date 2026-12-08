@@ -8,20 +8,24 @@ Usage (any Python 3.11 or later; run it in the background, it takes a while):
 For each Blender build, in a throwaway profile under tests/.work/product/<build>/ (never your own):
 
 1. KKBP (a copy of ../kkbp/importer/kkbp, with its Pillow) and this platform's zip from dist/ are installed.
-2. In that Blender: no dependency problem, UnityPy not loaded, the N-panel registered, and a Build request
-   made by the panel's own code.
-3. The Golden Clips' Bundle Folder (golden/<Game>/golden) is copied into the output, and the driver builds
-   each kind from it, as the panel starts it. The library must match the Golden library snapshot, and its
-   keyed values the developer build's (tools/build_golden.py) within its tolerance. The profile's
-   userpref.blend must be byte for byte the same afterwards. A second run keeps every leaf.
-4. The library is added to the asset libraries (an entry of the same name pointing elsewhere stays), a
+2. In that Blender: no dependency problem, UnityPy not loaded, the N-panel registered, no catalog ticked by
+   default, and a Set Up queued by the panel's own code, on the Golden Clips' Bundle Folder
+   (golden/<Game>/golden) copied into the output. The driver runs it as the panel starts it: both libraries
+   hold every planned asset as a Stand-in with a drawn thumbnail, and the profile's userpref.blend is byte
+   for byte the same afterwards.
+3. Apply on a Stand-in: the Stand-in is refused as an asset, a Build of it is queued and run by a driver
+   that Blender starts, and the built asset applies.
+4. A Build of every catalog of both kinds: the libraries match the Golden library snapshot, their keyed
+   values the developer build's (tools/build_golden.py) within its tolerance. Set Up again keeps every
+   built asset and makes nothing again.
+5. Both libraries are added to the asset libraries (an entry of the same name pointing elsewhere stays), a
    Pose and an Animation are applied to a Reference Character, and with KKBP turned off the panel says so.
-5. Unless --no-extract: a Build from the whole KK install through the driver, SFW, with only the Hands
-   catalog ticked: the installed Extractor on the shipped wheels, a Bundle Folder that passes the deep
-   check, only the Hands leaf built, and a catalog file listing only it.
+6. Unless --no-extract: Set Up on the whole KK install with NSFW, timed, then a Build of the Hands catalog
+   of the Pose Library: the installed Extractor on the shipped wheels and Clip Listing, a Bundle Folder
+   that passes the deep check, and only the Hands files built.
 
-With --full (after every build's checks, on the first Blender build): full KK Builds with NSFW, a Pose Library
-then an Animation Library sharing one Bundle Folder, from the installed extension in the same throwaway
+With --full (after every build's checks, on the first Blender build): full KK Builds with NSFW, both
+libraries of the whole-install Set Up built whole, from the installed extension in the same throwaway
 profile, into tests/.work/product/full/ (game content, ignored by git). Each step's time and peak memory,
 and the disk, go to full.json there, for the release checklist and the driver's estimates. Hours long.
 """
@@ -72,6 +76,7 @@ def main(argv) -> int:
     zip_path = REPO / "dist" / f"kkbp_animations-{VERSION}-{PLATFORM}.zip"
     failures = []
     builds = args.blender or ["min", "latest"]
+    # each build's check has its own output: both libraries, one Bundle Folder
     for build in builds:   # one Blender at a time
         failures += [f"{build}: {f}" for f in check(build, zip_path, golden, args.kind or ["pose", "animation"],
                                                     extract=not args.no_extract)]
@@ -123,47 +128,66 @@ def check(build: str, zip_path: Path, golden: Path, kinds: list[str], *, extract
                 name="install")
     say(f"installed {zip_path.name} and KKBP into {profile}")
 
-    # 2. the extension in Blender, and a request from the panel's code
+    # 2. Set Up from the panel's code, on the Golden Clips
+    shutil.copytree(golden, out / "Clip Bundles" / "KK")
+    r = probe("setup", "setup", str(GAME), str(out), "1", "1", *build_golden.LANGUAGES)
+    if r["problems"] or r["kkbp_problem"] or r["unitypy_loaded"] or not r["panel"] or r["leaves_by_default"]:
+        fails.append(f"in Blender: problems {r['problems']}, KKBP {r['kkbp_problem']}, UnityPy loaded "
+                     f"{r['unitypy_loaded']}, panel {r['panel']}, ticked by default {r['leaves_by_default']}")
+    say(f"Set Up queued; KKBP {r['kkbp_module']} {r['kkbp_version']}")
+    builds = Path(r["builds"])
+    prefs = profile / "config" / "userpref.blend"
+    before = _sha(prefs)
+    outcome, seconds = drive(r, builds, env, r["item"])
+    say(f"Set Up {outcome['status']} in {seconds:.0f} s")
+    if outcome["status"] != "done":
+        return fails + [f"Set Up {outcome['status']}: {outcome.get('message')}"]
+    libraries = {k: out / f"KK {'Poses' if k == 'pose' else 'Animations'}" for k in ("pose", "animation")}
+    for kind, library in libraries.items():
+        got = summarize(build, library, work, f"{kind}-stand-ins", env)
+        assets = [a for f in got["files"].values() for a in f["assets"].values()]
+        planned = len(json.loads((builds / kind / "plan.json").read_text(encoding="utf-8"))["assets"])
+        bad = [a for a in assets if not a["meta"].get("stand_in") or not a["preview_drawn"]
+               or "not built" not in a["tags"]]
+        say(f"{kind}: {len(assets)} Stand-ins of {planned} planned, {len(bad)} without the mark, tag or thumbnail")
+        if len(assets) != planned or bad:
+            fails.append(f"{kind}: after Set Up {len(assets)} Stand-ins of {planned}; {len(bad)} unmarked")
+    if _sha(prefs) != before:
+        fails.append("Set Up changed the profile's userpref.blend")
+    # 3. Apply on a Stand-in
+    a = probe("apply-stand-in", "apply-stand-in", str(out / "Clip Bundles" / "KK"), str(out))
+    say(f"Apply on the Stand-in {a['asset']}: built in {a['seconds']} s, then applied as {a['action']}")
+    if not a["refused_as_stand_in"] or not ok_applied(a):
+        fails.append(f"Apply on a Stand-in: {a}")
+    # 4. every catalog built, compared with the snapshot; Set Up again keeps them
     for kind in kinds:
-        output = out / kind   # a library per output folder, so each kind's Bundle Folder is its own copy
-        r = probe(f"request-{kind}", "request", str(GAME), str(output), kind, *build_golden.LANGUAGES)
-        if r["problems"] or r["kkbp_problem"] or r["unitypy_loaded"] or not r["panel"] or len(r["leaves"]) != 13:
-            fails.append(f"in Blender: problems {r['problems']}, KKBP {r['kkbp_problem']}, UnityPy loaded "
-                         f"{r['unitypy_loaded']}, panel {r['panel']}, ticked by default {r['leaves']}")
-        say(f"{kind}: request made; KKBP {r['kkbp_module']} {r['kkbp_version']}")
-        shutil.copytree(golden, output / "Clip Bundles" / "KK")
-        # 3. the Build, as the panel starts it
-        prefs = profile / "config" / "userpref.blend"
-        before = _sha(prefs)
-        driver = Path(r["extension"]) / "jobs" / "driver.py"
-        started = time.time()
-        code = subprocess.run([r["python"], "-I", str(driver), "--request", r["request"]],
-                              stdout=subprocess.DEVNULL, env=env).returncode
-        state = json.loads((Path(r["request"]).parent / "build-state.json").read_text(encoding="utf-8"))
-        say(f"{kind}: Build {state['status']} in {time.time() - started:.0f} s, peak "
-            f"{max((s['peak_gb'] for s in state['steps']), default=0):.2f} GB")
-        if code or state["status"] != "done" or state["message"]:
-            fails.append(f"{kind}: the Build {state['status']}: {state['message']}")
+        item = enqueue(r, builds, {"type": "build", "kind": kind, "leaves": _leaves(builds, kind)})
+        outcome, seconds = drive(r, builds, env, item)
+        say(f"{kind}: every catalog built: {outcome['status']} in {seconds:.0f} s, {len(outcome.get('built', []))} "
+            f"assets")
+        if outcome["status"] != "done":
+            fails.append(f"{kind}: the Build {outcome['status']}: {outcome.get('message')}")
             continue
-        if _sha(prefs) != before:
-            fails.append(f"{kind}: the Build changed the profile's userpref.blend")
-        library = output / f"KK {'Poses' if kind == 'pose' else 'Animations'}"
-        fails += [f"{kind}: {d}" for d in compare(build, kind, library, work, env)]
-        code = subprocess.run([r["python"], "-I", str(driver), "--request", r["request"]],
-                              stdout=subprocess.DEVNULL, env=env).returncode
-        again = json.loads((Path(r["request"]).parent / "build-state.json").read_text(encoding="utf-8"))
-        redone = [s["id"] for s in again["steps"] if s["status"] not in ("kept",) and s["id"] not in ("finish",)]
-        say(f"{kind}: a second Build: {again['status']}, made again: {redone or 'nothing'}")
-        if code or redone:
-            fails.append(f"{kind}: a second Build made {redone} again")
-        # 4. the asset libraries
+        fails += [f"{kind}: {d}" for d in compare(build, kind, libraries[kind], work, env)]
+    item = enqueue(r, builds, {"type": "setup"})
+    outcome, seconds = drive(r, builds, env, item)
+    state = json.loads((builds / "state.json").read_text(encoding="utf-8"))
+    redone = [st["id"] for st in state["steps"] if st["status"] != "kept" and not st["id"].startswith(("library:",
+                                                                                                       "finish"))]
+    say(f"Set Up again: {outcome['status']} in {seconds:.0f} s, kept {outcome.get('kept')}, made again: "
+        f"{redone or 'nothing'}")
+    built = {k: len(json.loads((builds / k / "plan.json").read_text(encoding="utf-8"))["assets"]) for k in kinds}
+    if outcome["status"] != "done" or redone or any(outcome.get("kept", {}).get(k) != n for k, n in built.items()):
+        fails.append(f"Set Up again made {redone} again and kept {outcome.get('kept')} of {built}")
+    # 5. the asset libraries, Apply on built assets, KKBP off
+    for kind in kinds:
+        library = libraries[kind]
         reg = probe(f"register-{kind}", "register", str(library), kind)
         root = "KKBP Poses" if kind == "pose" else "KKBP Animations"
         if reg["entries"].get(f"{root} (KK)") != str(library) or reg["entries"].get(root) != str(library.parent):
             fails.append(f"{kind}: registering gave {reg['entries']}")
         say(f"{kind}: {reg['said']}")
-    built = [out / k / f"KK {'Poses' if k == 'pose' else 'Animations'}" for k in kinds]
-    applied = probe("apply", "apply", str(out / kinds[0] / "Clip Bundles" / "KK"), *map(str, built))
+    applied = probe("apply", "apply", str(out / "Clip Bundles" / "KK"), *(str(libraries[k]) for k in kinds))
     for name, a in applied.items():
         if not ok_applied(a):
             fails.append(f"Apply from {name}: {a}")
@@ -172,49 +196,67 @@ def check(build: str, zip_path: Path, golden: Path, kinds: list[str], *, extract
     if not off["problem"] or off["build_possible"]:
         fails.append(f"without KKBP: {off}")
     say(f"without KKBP the panel says: {off['problem']}")
-    # 5. the installed Extractor on the shipped wheels
+    # 6. the installed Extractor on the shipped wheels and Clip Listing
     if extract:
-        fails += extraction(work, r, say, env)
+        fails += extraction(work, probe, say, env)
     return fails
 
 
+def enqueue(r: dict, builds: Path, item: dict) -> str:
+    """Queues an item as the panel does, written here so the check, not Blender, runs the driver. The
+    settings lose the pid of the last Blender that queued (a panel writes its own), so the driver runs on."""
+    settings = builds / "settings.json"
+    settings.write_text(json.dumps({**json.loads(settings.read_text(encoding="utf-8")), "parent_pid": None}),
+                        encoding="utf-8")
+    item = {"id": hashlib.sha256(f"{time.time()}{item}".encode()).hexdigest()[:12], "created": time.time(), **item}
+    path = builds / "queue" / f"{item['id']}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(item), encoding="utf-8")
+    return item["id"]
+
+
+def drive(r: dict, builds: Path, env: dict, item: str) -> tuple[dict, float]:
+    """Runs the installed driver on the queue, as the panel starts it; the item's result and the seconds."""
+    started = time.time()
+    subprocess.run([r["python"], "-I", str(Path(r["extension"]) / "jobs" / "driver.py"), "--builds", str(builds)],
+                   stdout=subprocess.DEVNULL, env=env)
+    done = builds / "done" / f"{item}.json"
+    outcome = json.loads(done.read_text(encoding="utf-8")) if done.is_file() else {"status": "not run"}
+    return outcome, time.time() - started
+
+
+def _leaves(builds: Path, kind: str) -> list[str]:
+    return sorted({a["leaf"] for a in json.loads((builds / kind / "plan.json").read_text(encoding="utf-8"))["assets"]})
+
+
 def full(build: str) -> list[str]:
-    """Full KK Builds with NSFW, both kinds, through the installed extension of `build`'s check."""
+    """Both libraries of the whole-install Set Up of `build`'s check built whole, through its driver."""
     work = WORK / build
-    profile, out = work / "profile", WORK / "full" / "out"
+    profile = work / "profile"
     env = {**{k: v for k, v in os.environ.items() if not k.startswith("BLENDER_USER")},
            "BLENDER_USER_RESOURCES": str(profile)}
-    blender = str(build_library.BLENDERS[build])
+    setup = work / "setup-whole.json"
+    if not setup.is_file():
+        return ["no whole-install Set Up to build from: run the check without --no-extract first"]
+    r = json.loads(setup.read_text(encoding="utf-8"))
+    builds = Path(r["builds"])
     fails, results = [], {}
     for kind in ("pose", "animation"):
-        result = WORK / "full" / f"request-{kind}.json"
-        result.parent.mkdir(parents=True, exist_ok=True)
-        with open(result.with_suffix(".log"), "w") as f:
-            run_watched([blender, "-b", "--python-exit-code", "1", "--python", str(PROBE), "--", str(result), "request",
-                         str(GAME), str(out), kind], BUILD, env=env, stdout=f, stderr=f)
-        r = json.loads(result.read_text(encoding="utf-8"))
-        if not r.get("ok"):
-            return [f"{kind}: no request: {r.get('error')}"]
-        req = json.loads(Path(r["request"]).read_text(encoding="utf-8"))
-        req.update(keep_bundle=False, languages=[])
-        Path(r["request"]).write_text(json.dumps(req, indent=1), encoding="utf-8")
-        driver = Path(r["extension"]) / "jobs" / "driver.py"
-        started = time.time()
         print(f"[{build}] full {kind} Build started", flush=True)
-        code = subprocess.run([r["python"], "-I", str(driver), "--request", r["request"]], stdout=subprocess.DEVNULL,
-                              env=env).returncode
-        state = json.loads((Path(r["request"]).parent / "build-state.json").read_text(encoding="utf-8"))
-        library = out / f"KK {'Poses' if kind == 'pose' else 'Animations'}"
-        report = json.loads((library / "build-report.json").read_text(encoding="utf-8")) \
-            if (library / "build-report.json").is_file() else {}
-        results[kind] = {"status": state["status"], "message": state["message"],
-                         "minutes": round((time.time() - started) / 60, 1), "steps": state["steps"],
-                         "assets": report.get("assets"), "not_built": report.get("not_built"),
-                         "unknown": len(report.get("unknown", [])), "disk_gb": report.get("disk_gb")}
-        print(f"[{build}] full {kind} Build {state['status']} in {results[kind]['minutes']} min: "
-              f"{report.get('assets')}, disk {report.get('disk_gb')}", flush=True)
-        if code or state["status"] != "done" or state["message"]:
-            fails.append(f"{kind}: {state['status']}: {state['message']}")
+        item = enqueue(r, builds, {"type": "build", "kind": kind, "leaves": _leaves(builds, kind)})
+        outcome, seconds = drive(r, builds, env, item)
+        state = json.loads((builds / "state.json").read_text(encoding="utf-8"))
+        library = Path(json.loads((builds / "settings.json").read_text(encoding="utf-8"))["output"]) / \
+            f"KK {'Poses' if kind == 'pose' else 'Animations'}"
+        results[kind] = {"status": outcome["status"], "message": outcome.get("message"),
+                         "minutes": round(seconds / 60, 1), "steps": state["steps"],
+                         "built": len(outcome.get("built", [])), "failed": len(outcome.get("failed", {})),
+                         "disk_gb": round(sum(f.stat().st_size for f in library.rglob("*.blend")) / 2**30, 2)}
+        print(f"[{build}] full {kind} Build {outcome['status']} in {results[kind]['minutes']} min: "
+              f"{results[kind]['built']} assets, {results[kind]['disk_gb']} GB", flush=True)
+        if outcome["status"] != "done":
+            fails.append(f"{kind}: {outcome['status']}: {outcome.get('message')}")
+    (WORK / "full").mkdir(parents=True, exist_ok=True)
     (WORK / "full" / "full.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
     return fails
 
@@ -223,21 +265,25 @@ def ok_applied(a) -> bool:
     return not isinstance(a, dict) or a is True or (a.get("active") and a.get("left") == [a.get("action")])
 
 
-def compare(build: str, kind: str, library: Path, work: Path, env: dict) -> list[str]:
-    summary, values = work / f"{kind}.summary.json", work / f"{kind}.values.json"
+def summarize(build: str, library: Path, work: Path, name: str, env: dict) -> dict:
+    summary, values = work / f"{name}.summary.json", work / f"{name}.values.json"
     cmd = [str(build_library.BLENDERS[build]), "--background", "--factory-startup", "--python-exit-code", "1",
            "--python", str(build_golden.SUMMARIZE), "--", str(library), str(summary), str(values)]
     code, _, reason = run_watched(cmd, BUILD, stdout=subprocess.DEVNULL, env=env)
     if code:
-        return [f"summarizing the library failed {reason}"]
-    got = json.loads(summary.read_text(encoding="utf-8"))
+        raise RuntimeError(f"summarizing {library} failed ({reason or code})")
+    return json.loads(summary.read_text(encoding="utf-8"))
+
+
+def compare(build: str, kind: str, library: Path, work: Path, env: dict) -> list[str]:
+    got = summarize(build, library, work, kind, env)
     got["unknown_names"] = len(json.loads((library / "build-report.json").read_text(encoding="utf-8"))["unknown"])
     snapshot = json.loads((build_golden.SNAPSHOTS / "KK.json").read_text(encoding="utf-8")).get(kind)
     diff = build_golden._diff(snapshot, got)
     out = [f"the library differs from the snapshot: {d}" for d in diff[:10]]
     developer = REPO / "golden" / "KK" / "libraries" / build / f"{kind}.values.json"
     if developer.is_file():
-        worst = build_golden._motion(developer, values)
+        worst = build_golden._motion(developer, work / f"{kind}.values.json")
         print(f"  {kind}: keyed values against the developer build: largest difference {worst[0]:.2e}")
         if worst[0] > build_golden.MOTION_TOLERANCE:
             out.append(f"keyed values differ from the developer build by {worst[0]:.2e} at {worst[1]}")
@@ -246,40 +292,31 @@ def compare(build: str, kind: str, library: Path, work: Path, env: dict) -> list
     return out
 
 
-def extraction(work: Path, r: dict, say, env: dict) -> list[str]:
-    """A Build from the whole install through the driver, as the panel starts it with one catalog ticked: the
-    installed Extractor on the shipped wheels (SFW), then only the Hands leaf."""
+def extraction(work: Path, probe, say, env: dict) -> list[str]:
+    """Set Up on the whole install with NSFW, as the panel queues it, timed: the installed Extractor on the
+    shipped wheels and Clip Listing. Then a Build of the Pose Library's Hands catalog only."""
     if not (GAME / "abdata").is_dir():
-        say(f"no KK install in {GAME}: the whole-install Build is left out")
+        say(f"no KK install in {GAME}: the whole-install Set Up is left out")
         return []
     output = work / "whole"
-    blender = str(build_library.BLENDERS[work.name])
-    result = work / "request-whole.json"
-    with open(result.with_suffix(".log"), "w") as f:
-        run_watched([blender, "-b", "--python-exit-code", "1", "--python", str(PROBE), "--", str(result), "request",
-                     str(GAME), str(output), "pose"], BUILD, env=env, stdout=f, stderr=f)
-    w = json.loads(result.read_text(encoding="utf-8"))
-    if not w.get("ok"):
-        return [f"whole install: no request: {w.get('error')}"]
-    req = json.loads(Path(w["request"]).read_text(encoding="utf-8"))
-    req.update(keep_bundle=False, nsfw=False, languages=[], leaves=["SFW/Hands.blend"])
-    Path(w["request"]).write_text(json.dumps(req, indent=1), encoding="utf-8")
-    started = time.time()
-    code = subprocess.run([w["python"], "-I", str(Path(w["extension"]) / "jobs" / "driver.py"), "--request",
-                           w["request"]], stdout=subprocess.DEVNULL, env=env).returncode
-    state = json.loads((Path(w["request"]).parent / "build-state.json").read_text(encoding="utf-8"))
-    steps = {s["id"]: s for s in state["steps"]}
-    say(f"whole install, SFW, Hands only: Build {state['status']} in {time.time() - started:.0f} s; extraction "
-        f"{steps['extract']['seconds']:.0f} s, peak {steps['extract']['peak_gb']:.2f} GB; steps {sorted(steps)}")
+    w = probe("setup-whole", "setup", str(GAME), str(output), "1", "0")
+    builds = Path(w["builds"])
+    outcome, seconds = drive(w, builds, env, w["item"])
+    state = json.loads((builds / "state.json").read_text(encoding="utf-8"))
+    steps = {st["id"]: st for st in state["steps"]}
+    say(f"whole install with NSFW: Set Up {outcome['status']} in {seconds:.0f} s; "
+        + ", ".join(f"{k} {v['seconds']:.0f} s" for k, v in steps.items())
+        + f"; peak {max(v['peak_gb'] for v in steps.values()):.2f} GB")
+    if outcome["status"] != "done":
+        return [f"whole install: Set Up {outcome['status']}: {outcome.get('message')}"]
     fails = []
-    if code or state["status"] != "done" or state["message"]:
-        return [f"whole install: the Build {state['status']}: {state['message']}"]
-    if any(s.startswith(("part:", "join:")) and "SFW/Hands.blend" not in s for s in steps):
-        fails.append(f"whole install: built more than the Hands leaf: {sorted(steps)}")
-    library = output / "KK Poses"
-    cats = (library / "blender_assets.cats.txt").read_text(encoding="utf-8")
-    if "KKBP Poses/SFW/Hands:" not in cats or "Standing" in cats:
-        fails.append("whole install: the catalog file doesn't list just the Hands leaf")
+    item = enqueue(w, builds, {"type": "build", "kind": "pose", "leaves": ["SFW/Hands.blend"]})
+    outcome, seconds = drive(w, builds, env, item)
+    state = json.loads((builds / "state.json").read_text(encoding="utf-8"))
+    files = sorted(st["id"].split(":", 2)[2] for st in state["steps"] if st["id"].startswith("build:"))
+    say(f"whole install: the Hands catalog built: {outcome['status']} in {seconds:.0f} s, files {files}")
+    if outcome["status"] != "done" or not files or any(not f.startswith("SFW/Hands/") for f in files):
+        fails.append(f"whole install: the Hands Build {outcome['status']} built {files}")
     check = subprocess.run([sys.executable, str(REPO / "tools" / "check_bundle.py"), str(output / "Clip Bundles" / "KK")],
                            capture_output=True, text=True)
     say(f"deep check: {check.stdout.strip().splitlines()[-1] if check.stdout.strip() else check.returncode}")
