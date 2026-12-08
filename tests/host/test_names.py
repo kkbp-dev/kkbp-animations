@@ -2,6 +2,8 @@
 
 import tomllib
 
+import pytest
+
 from kkbp_animations.builder import names
 from kkbp_animations.builder.postures import POSTURES
 
@@ -33,3 +35,10 @@ def test_a_personalitys_own_story_state_takes_the_shared_states_corrections():
     mine = {"source": "story", "personality": 30, "controller": "c30", "state": "ChangeMind9", "actions": []}
     assert t.posture_for(mine) == "Sitting"
     assert t.camera_for({**mine, "state": "Idle"}) == "front"
+
+
+@pytest.mark.parametrize("row", [{"entry": "studio/0/4/0", "hand": "middle"}, {"hand": "left"},
+                                 {"entry": 3, "hand": "left"}])
+def test_a_hand_shape_row_needs_an_entry_key_and_a_hand(row):
+    with pytest.raises(ValueError, match="Hand Shapes"):
+        names.NameTables({"hand_shapes": {"Bad": row}})

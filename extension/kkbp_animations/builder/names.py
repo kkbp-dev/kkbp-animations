@@ -12,6 +12,9 @@ mod can change the text; KKBP's ADR 0004): its `key`.
     h/<list>/<row>                    an H row; H rows are named from their position and state instead
 
 An entry the tables don't name gets a fallback name from what they do know, and is reported (`unknown`).
+
+The Hand Shapes (ADR 0019) are named here too: `[hand_shapes]` maps a name to the entry whose Pose it is
+and the hand the game poses. The hand-made ones are in names/hand_made.json (builder/shapes.py).
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ TABLES = Path(__file__).resolve().parent.parent / "names"
 # Blender's locales with a table of tag words (KKBP's languages); Blender's two Portuguese share one.
 LANGUAGES = {"de_DE": "de_DE", "es": "es", "fr_FR": "fr_FR", "id_ID": "id_ID", "ja_JP": "ja_JP", "pt_BR": "pt_BR",
              "pt_PT": "pt_BR", "ru_RU": "ru_RU", "th_TH": "th_TH", "zh_HANS": "zh_HANS"}
+HANDS = ("left", "right")
 CAMERAS = ("three_quarter", "front", "side", "back", "top", "palm", "knuckles")
 # The tag words every library has, in English; the languages' tables translate each of them.
 WORDS = ("SFW", "NSFW", "female", "male", "loop", "once", "still", "hands open", "hands relaxed", "fists",
@@ -77,6 +81,11 @@ class NameTables:
         bad = sorted(v for v in self.cameras.values() if v not in CAMERAS)
         if bad:
             raise ValueError(f"{source}: unknown camera angles {bad}; use one of {', '.join(CAMERAS)}")
+        self.hand_shapes: dict[str, dict] = data.get("hand_shapes", {})
+        bad = sorted(n for n, row in self.hand_shapes.items()
+                     if not isinstance(row.get("entry"), str) or row.get("hand") not in HANDS)
+        if bad:
+            raise ValueError(f"{source}: Hand Shapes {bad} need an entry key and a hand ({' or '.join(HANDS)})")
         self.languages = languages or {}
         self.unknown: set[tuple[str, str]] = set()   # (what, key) the tables didn't name
 
