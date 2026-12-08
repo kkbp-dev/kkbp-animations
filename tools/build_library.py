@@ -1,13 +1,14 @@
 """Builds a Pose Library or an Animation Library from a Bundle Folder, one Blender at a time, under the
-memory watchdog (D21's steps, for developers until the N-panel's Build exists).
+memory watchdog: D21's steps for developers, without the driver's queue.
 
 Usage (any Python 3.11+; Blender does the building):
 
     python3 tools/build_library.py BUNDLE_FOLDER LIBRARY_FOLDER --kind pose [--nsfw] [--languages ja_JP]
            [--blender min|latest] [--work WORK] [--leaf SFW/Standing.blend ...] [--no-thumbnails]
 
-The plan is made here (builder/plan.py, no Blender), then Blender makes the stage and each catalog leaf in
-a process of its own, with a throwaway profile holding a copy of ../kkbp/importer/kkbp: nothing is
+The plan is made here (builder/plan.py, no Blender), then Blender makes the stage, writes every library
+file as Stand-ins (ADR 0016), and builds the files of the leaves asked for (all by default), each in a
+process of its own, with a throwaway profile holding a copy of ../kkbp/importer/kkbp: nothing is
 installed into Blender or your profile. The library is game content: write it outside the repository.
 """
 
@@ -84,9 +85,19 @@ def build(bundle: Path, library: Path, kind: str, *, nsfw=False, languages=(), b
     (work / "reports").mkdir(exist_ok=True)
     results = {"stage": step("stage", "stage", str(bundle), str(work))}
     if results["stage"].get("ok"):
-        for leaf in leaves or sorted(p.leaves()):
-            results[leaf] = step(leaf, "leaf", str(bundle), str(work), str(plan_file), leaf, str(library),
-                                 *([] if thumbnails else ["--no-thumbnails"]))
+        library.mkdir(parents=True, exist_ok=True)
+        results["library"] = step("library", "library", str(plan_file), str(library))
+    if results.get("library", {}).get("ok"):
+        wanted = set(leaves or p.leaves())
+        files: dict[str, list[str]] = {}
+        for a in p.assets:
+            if a.leaf in wanted:
+                files.setdefault(a.file, []).append(a.key)
+        for file, keys in sorted(files.items()):
+            keys_file = work / "reports" / f"{file.replace('/', '_')}.keys.json"
+            keys_file.write_text(json.dumps(keys), encoding="utf-8")
+            results[file] = step(file, "build", str(bundle), str(work), str(plan_file), file, str(library),
+                                 str(keys_file), *([] if thumbnails else ["--no-thumbnails"]))
     library.mkdir(parents=True, exist_ok=True)
     (library / catalogs.FILE_NAME).write_text(catalogs.catalog_file(p.catalogs), encoding="utf-8", newline="\n")
     report = {"kind": kind, "blender": blender, "counts": p.counts, "unknown": [list(u) for u in p.unknown],

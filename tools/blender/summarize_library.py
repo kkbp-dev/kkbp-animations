@@ -62,7 +62,7 @@ for path in sorted(library.rglob("*.blend")):
             "description_sha": hashlib.sha256(data.description.encode()).hexdigest()[:16],
             "frames": list(action.frame_range), "controls": len(controls), "slots": [s.name_display for s in action.slots],
             "preview": list(size), "preview_drawn": covered > 0.05,
-            "meta": {k: meta[k] for k in sorted(meta) if k in ("kind", "sex", "frames", "fps", "loop", "motion", "thresholds")},
+            "meta": {k: meta[k] for k in sorted(meta) if k in ("kind", "sex", "frames", "fps", "loop", "motion", "thresholds", "stand_in")},
             "height_blend_members": members}
     summary["files"][rel] = {"assets": assets, "others": sorted(others, key=lambda o: o["name"])}
     for a in list(dst.actions):

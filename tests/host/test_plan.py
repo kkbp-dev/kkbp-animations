@@ -189,8 +189,9 @@ def test_every_leaf_the_golden_libraries_have_is_a_leaf_choice():
     assert len(choices) == 13 and len({c for c, _ in choices}) == 13
     snapshot = json.loads((REPO / "tests" / "snapshots" / "library" / "KK.json").read_text(encoding="utf-8"))
     for kind in ("pose", "animation"):
-        for leaf in snapshot[kind]["files"]:
-            assert (leaf, leaf.startswith("NSFW/")) in choices, leaf
+        for file in snapshot[kind]["files"]:   # SFW/Standing/01.blend is a file of the leaf SFW/Standing.blend
+            leaf = file.rsplit("/", 1)[0] + ".blend"
+            assert (leaf, leaf.startswith("NSFW/")) in choices, file
 
 
 def test_each_leaf_is_split_into_files_of_at_most_file_size_assets(cb, monkeypatch):

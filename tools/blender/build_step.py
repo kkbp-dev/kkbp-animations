@@ -2,7 +2,8 @@
 of KKBP in the throwaway profile the tool made, sets up its Pillow, and writes the step's report.
 
     blender --background --factory-startup --python build_step.py -- REPORT.json PILLOW_WHEEL stage BUNDLE WORK
-    ...                                                              REPORT.json PILLOW_WHEEL leaf BUNDLE WORK PLAN LEAF LIBRARY [--no-thumbnails]
+    ...                                                              REPORT.json PILLOW_WHEEL library PLAN LIBRARY
+    ...                                                              REPORT.json PILLOW_WHEEL build BUNDLE WORK PLAN FILE LIBRARY KEYS.json [--no-thumbnails]
 """
 
 import importlib
@@ -31,10 +32,12 @@ from kkbp_animations.builder.blender import build  # noqa: E402
 try:
     if step == "stage":
         out = {"stage": str(build.make_stage(Path(args[0]), Path(args[1])))}
+    elif step == "library":   # every file as Stand-ins
+        out = build.write_library(Path(args[0]), Path(args[1]), {})
     else:
-        bundle, work, plan, leaf, library = args[:5]
-        out = build.make_leaf(Path(work), Path(plan), leaf, Path(library), Path(bundle),
-                              thumbnails="--no-thumbnails" not in args)
+        bundle, work, plan, file, library, keys = args[:6]
+        out = build.build_file(Path(work), Path(plan), file, json.loads(Path(keys).read_text(encoding="utf-8")),
+                               Path(library), Path(bundle), thumbnails="--no-thumbnails" not in args)
     out["ok"] = True
 except Exception:
     out = {"ok": False, "error": traceback.format_exc()}
