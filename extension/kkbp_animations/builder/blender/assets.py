@@ -8,7 +8,11 @@ thumbnail, and what Apply needs to know about it (Phase 5) on the action.
   it, not assets, kept by a fake user and linked from the asset (ADR 0004).
 - Every action's slot is named `Rig`, so it doesn't carry the Reference Character's name.
 - The arms aren't lengthened: the asset holds the game's motion only.
+- A **Hand Shape** (ADR 0019) is one key on frame 1 in both kinds of library: the bones below its hand,
+  posed as builder.shapes works them out, retargeted; or a hand-made one's finger controls, keyed as
+  names/hand_made.json holds them.
 - **What Apply needs** is on the action as `kkbp_animations` (META): the Clip's length, rate and loop,
+  whether it is a Hand Shape (which tools/blender/apply_check.py leaves out: it isn't its Clip),
   the Height Blend's thresholds, and the Reference Character's Rig at rest (`rig`): where the game's hips
   joint is (`kkbp.hips_joint`) and each keyed control's rest rotation and head. Apply turns each key by
   the difference between that rest and the character's, and moves the torso about the character's own
@@ -20,6 +24,7 @@ from __future__ import annotations
 import bpy
 from mathutils import Matrix
 
+from .. import shapes
 from . import previews, source
 
 SLOT = "Rig"
@@ -30,6 +35,8 @@ VERSION = 3          # 3: Stand-ins (ADR 0016), `stand_in` on every asset's META
 
 def make(stage, cb, a, kind: str, skeleton, *, thumbnail: bool = True) -> list:
     """The asset's actions, the asset itself first."""
+    if a.shape is not None:
+        return [_hand_shape(stage, cb, a, kind, skeleton, thumbnail=thumbnail)]
     ch = stage.show(a.sex, 1 if a.nsfw else 0)
     rig = ch.rig
     clips = [m["clip"] for m in a.blend["members"]] if a.blend else [a.clip]
@@ -60,22 +67,68 @@ def make(stage, cb, a, kind: str, skeleton, *, thumbnail: bool = True) -> list:
     if a.blend:
         asset[MEMBERS] = {f"{m['threshold']:g}": made[m["clip"]] for m in a.blend["members"]}
     if thumbnail:
-        _use(rig, asset)
-        frame = 1 if kind == "pose" else cb.clips[a.clip]["frames"] // 2 + 1
-        stage.scene.frame_set(frame)
-        pixels = previews.render(stage.scene, ch, a.camera, skeleton, a.hand)
-        previews.set_preview(asset, stage.scene.render.resolution_x, pixels)
+        _thumbnail(stage, ch, asset, a, skeleton, 1 if kind == "pose" else cb.clips[a.clip]["frames"] // 2 + 1)
     _rest(rig)
     return [asset, *others]
+
+
+def _hand_shape(stage, cb, a, kind: str, skeleton, *, thumbnail: bool):
+    """A Hand Shape's asset: one key on frame 1, of its hand's finger controls only."""
+    ch = stage.show(a.sex, 0)
+    rig = ch.rig
+    _rest(rig)
+    if "made" in a.shape:
+        asset = _keyed(rig, shapes.load_hand_made()[a.shape["made"]]["LR"[shapes.side_index(a.hand)]], a.name)
+    else:
+        locals_, keep = shapes.hand_locals(cb.bones, cb.bone_index, skeleton, cb.tracks(a.clip), a.shape["frame"],
+                                           shapes.side_index(a.shape["from"]), shapes.side_index(a.hand))
+        src = source.make_from_locals(cb.bones, [locals_], keep, "kkbp_animations source", stage.scene.collection)
+        try:
+            asset = stage.kkbp.retarget(ch, src, name=a.name, stretch_arms=False)
+        finally:
+            _remove_source(src)
+    asset.name = a.name
+    if asset.slots:
+        asset.slots[0].name_display = SLOT
+    _mark(asset, a, cb, kind, _rig(stage, ch, asset))
+    if thumbnail:
+        _thumbnail(stage, ch, asset, a, skeleton, 1)
+    _rest(rig)
+    return asset
+
+
+def _keyed(rig, values: dict, name: str):
+    """An action keying each control's rotation [w, x, y, z] on frame 1."""
+    missing = sorted(set(values) - set(rig.pose.bones.keys()))
+    if missing:
+        raise RuntimeError(f"{rig.name} has no controls {missing} for a hand-made Hand Shape")
+    rig.animation_data_create()
+    rig.animation_data.action = bpy.data.actions.new(name)
+    for control, q in values.items():
+        pb = rig.pose.bones[control]
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = q
+        pb.keyframe_insert("rotation_quaternion", frame=1)
+    action = rig.animation_data.action
+    rig.animation_data.action = None
+    return action
+
+
+def _thumbnail(stage, ch, asset, a, skeleton, frame: int):
+    _use(ch.rig, asset)
+    stage.scene.frame_set(frame)
+    pixels = previews.render(stage.scene, ch, a.camera, skeleton, a.hand)
+    previews.set_preview(asset, stage.scene.render.resolution_x, pixels)
 
 
 def _mark(action, a, cb, kind, rig):
     from .standins import label
 
     label(action, a, kind, stand_in=False)
-    record = cb.clips[a.clip]
+    record = {"frames": a.frames, "loop": a.loop} if a.shape is not None else cb.clips[a.clip]
     action[META] = {"version": VERSION, "stand_in": False, "game": cb.game, "key": a.key, "kind": kind, "clip": a.clip, "sex": a.sex,
                     "frames": record["frames"], "fps": 30, "loop": record["loop"], "motion": a.motion,
+                    "hand_shape": a.shape is not None,
                     "height_blend": a.key if a.blend else "",
                     "thresholds": [m["threshold"] for m in a.blend["members"]] if a.blend else [],
                     "rig": rig}

@@ -260,7 +260,7 @@ def check(chars, targets, cb):
             action, appended = load_asset(path, name)
             try:
                 data = applying.meta(action)
-                if data["sex"] != t["sex"]:
+                if data["sex"] != t["sex"] or data.get("hand_shape"):   # a Hand Shape isn't its Clip (ADR 0019)
                     continue
                 done[kind] += 1
                 started = time.perf_counter()
@@ -362,7 +362,9 @@ def import_animation(chars, targets, cb):
     index = []   # (path, name, asset data) of every Animation, read once
     for _, path, name in library_assets(args["library"], ["animation"]):
         action, appended = load_asset(path, name)
-        index.append((path, name, applying.meta(action)))
+        data = applying.meta(action)
+        if not data.get("hand_shape"):
+            index.append((path, name, data))
         for a in appended:
             bpy.data.actions.remove(a)
     for ch, t in zip(chars, targets):
