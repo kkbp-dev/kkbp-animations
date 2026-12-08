@@ -16,6 +16,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
+# Raised whenever what counts as one Clip changes (these tolerances, the fingerprint, the order Clips are
+# kept in): a Clip Listing written under another version is not used (ADR 0018).
+IDENTITY = 1
+
 ROTATION_DEGREES = 0.5
 TRANSLATION = 0.002
 SCALE = 0.002
@@ -102,36 +106,88 @@ class _Bucket:
 
 
 class Merger:
-    """Keeps the first of every set of Clips that move the same. `load(id)` gives a kept Clip's tracks."""
+    """Keeps the first of every set of Clips that move the same. `load(id)` gives a kept Clip's tracks.
+
+    A Clip kept from the Clip Listing (ADR 0018) may be kept without its fingerprint, whose tracks may not
+    be decoded yet: its fingerprint is worked out from `load` only once a Clip the listing doesn't know
+    is compared with it."""
 
     def __init__(self, rest: Rest, load):
         self.rest = rest
         self.load = load
         self.buckets: dict[tuple, _Bucket] = {}
+        self.unknown: dict[tuple, list[int]] = {}   # rows of a bucket whose fingerprint isn't worked out
         self.compared = 0
 
     def find(self, key: tuple, tracks: Tracks, frames: int) -> tuple[str | None, np.ndarray]:
         """A kept Clip of this key (sex, frames, loop) that moves the same, and the Clip's fingerprint."""
         fp = fingerprint(tracks, frames, self.rest)
-        bucket = self.buckets.get(key)
-        if bucket is None or not bucket.ids:
+        bucket = self._bucket(key)
+        if bucket is None:
             return None, fp
-        n = len(self.rest.fingerprint_bones) * 3
-        k = len(bucket.ids)
-        rot = bucket.matrix[:k, :4 * n].reshape(k, n, 4)
-        tra = bucket.matrix[:k, 4 * n:].reshape(k, n, 3)
-        mine_r = fp[:4 * n].reshape(n, 4)
-        mine_t = fp[4 * n:].reshape(n, 3)
-        ok = (rotation_angle(rot, mine_r[None]).max(axis=1) <= ROTATION_DEGREES) & \
-             (np.linalg.norm(tra - mine_t[None], axis=2).max(axis=1) <= TRANSLATION)
-        for i in np.flatnonzero(ok):
+        for i in np.flatnonzero(self._near(bucket, key, fp)):
             self.compared += 1
             if same(tracks, self.load(bucket.ids[i]), self.rest):
                 return bucket.ids[i], fp
         return None, fp
 
-    def keep(self, key: tuple, clip_id: str, fp: np.ndarray):
+    def find_listed(self, key: tuple, matches: set[str], listed: set[str], tracks_of) -> tuple[str | None, np.ndarray | None]:
+        """The first kept Clip of this key that a listed Clip is one with: a listed kept Clip when the
+        listing says so (`matches`), any other when it moves the same. The Clip's own tracks
+        (`tracks_of()`) are read only for that comparison; its fingerprint is returned when they were."""
+        bucket = self._bucket(key, resolve=False)
+        if bucket is None:
+            return None, None
+        tracks = fp = None
+        for i, kept in enumerate(bucket.ids):
+            if kept in listed:
+                if kept in matches:
+                    return kept, fp
+                continue
+            if tracks is None:
+                tracks = tracks_of()
+                fp = fingerprint(tracks, key[1], self.rest)
+            if self._near(bucket, key, fp, i):
+                self.compared += 1
+                if same(tracks, self.load(kept), self.rest):
+                    return kept, fp
+        return None, fp
+
+    def keep(self, key: tuple, clip_id: str, fp: np.ndarray | None):
         bucket = self.buckets.get(key)
         if bucket is None:
-            bucket = self.buckets[key] = _Bucket(len(fp))
+            bucket = self.buckets[key] = _Bucket(fingerprint_width(self.rest))
+        if fp is None:
+            self.unknown.setdefault(key, []).append(len(bucket.ids))
+            fp = np.full(bucket.matrix.shape[1], np.nan)
         bucket.add(clip_id, fp)
+
+    def _bucket(self, key: tuple, *, resolve: bool = True) -> _Bucket | None:
+        bucket = self.buckets.get(key)
+        if bucket is None or not bucket.ids:
+            return None
+        if resolve:
+            for row in self.unknown.pop(key, []):
+                bucket.matrix[row] = fingerprint(self.load(bucket.ids[row]), key[1], self.rest)
+        return bucket
+
+    def _near(self, bucket: _Bucket, key: tuple, fp: np.ndarray, row: int | None = None):
+        """Which kept Clips' fingerprints are within the tolerances of `fp`: an array for all rows, or a
+        bool for one row, whose fingerprint is worked out first if it isn't yet."""
+        n = len(self.rest.fingerprint_bones) * 3
+        if row is not None and np.isnan(bucket.matrix[row]).any():
+            bucket.matrix[row] = fingerprint(self.load(bucket.ids[row]), key[1], self.rest)
+            rows_left = self.unknown.get(key)
+            if rows_left and row in rows_left:
+                rows_left.remove(row)
+        rows = bucket.matrix[:len(bucket.ids)] if row is None else bucket.matrix[row:row + 1]
+        k = len(rows)
+        rot = rows[:, :4 * n].reshape(k, n, 4)
+        tra = rows[:, 4 * n:].reshape(k, n, 3)
+        ok = (rotation_angle(rot, fp[:4 * n].reshape(n, 4)[None]).max(axis=1) <= ROTATION_DEGREES) & \
+             (np.linalg.norm(tra - fp[4 * n:].reshape(n, 3)[None], axis=2).max(axis=1) <= TRANSLATION)
+        return ok if row is None else bool(ok[0])
+
+
+def fingerprint_width(rest: Rest) -> int:
+    return len(rest.fingerprint_bones) * 3 * 7

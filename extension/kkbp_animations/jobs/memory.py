@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ctypes
 import ctypes.util
+import os
 import subprocess
 import sys
 import time
@@ -37,6 +38,20 @@ class Limits:
 
 EXTRACT = Limits(3.0)   # the Extractor reads one game bundle at a time
 BUILD = Limits(8.0)     # a Blender step
+DECODE = Limits(1.5)    # one of the Extractor's decode workers (ADR 0018)
+DECODE_WORKERS = 4      # at most
+DECODE_GB_EACH = 1.0    # memory left that each worker needs, besides the machine's own margin
+
+
+def decode_workers(jobs: int) -> int:
+    """How many decode workers to run at once: at most four, one core left for the rest, and each with a
+    gigabyte of the memory left above the margin (ADR 0018). One where the counters can't be read."""
+    cores = max(1, (os.cpu_count() or 1) - 1)
+    available = available_memory()
+    if available is None:
+        return 1
+    by_memory = int((available / GB - EXTRACT.min_available_gb) // DECODE_GB_EACH)
+    return max(1, min(DECODE_WORKERS, cores, by_memory, jobs))
 
 
 def run_watched(cmd: list[str], limits: Limits, *, stop: Callable[[], bool] = lambda: False,

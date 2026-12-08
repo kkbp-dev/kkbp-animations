@@ -4,6 +4,10 @@ Blender:
     <python> -I worker.py --extension <folder> [--site <folder>]... --result <file> extract --game-folder <install> --out <Bundle Folder> [--nsfw]
     <python> -I worker.py ... plan --bundle <Bundle Folder> --kind pose|animation --out <plan.json> [--nsfw] [--language <code>]...
     <python> -I worker.py ... finish --request <build-request.json>
+    <python> -I worker.py ... decode --game-folder <install> --out <Bundle Folder> --jobs <share.json> --parent <pid>
+
+`decode` is one of the extract step's decode workers (jobs/decoders.py), started by the extract step
+itself; it stops when the process that started it is gone.
 
 `--extension` is the folder holding the kkbp_animations package and each `--site` a folder Blender
 installed the extension's wheels into (deps.site_folders()). They go on the path before anything of the
@@ -23,7 +27,8 @@ def main(argv: list[str]) -> int:
     args = build_parser().parse_args(argv)
     sys.path[:0] = [args.extension, *args.site]
     try:
-        result = {"extract": extract_step, "plan": plan_step, "finish": finish_step}[args.command](args)
+        steps = {"extract": extract_step, "plan": plan_step, "finish": finish_step, "decode": decode_step}
+        result = steps[args.command](args)
         return _result(args.result, result, 0)
     except Exception as e:   # the whole traceback goes to the log; its last line to the Build Report
         import traceback
@@ -50,6 +55,11 @@ def build_parser() -> argparse.ArgumentParser:
     plan.add_argument("--language", action="append", default=[])
     finish = sub.add_parser("finish")
     finish.add_argument("--request", required=True)
+    decode = sub.add_parser("decode")
+    decode.add_argument("--game-folder", required=True)
+    decode.add_argument("--out", required=True)
+    decode.add_argument("--jobs", required=True)
+    decode.add_argument("--parent", type=int, required=True)
     return parser
 
 
@@ -57,9 +67,42 @@ def extract_step(args) -> dict:
     from kkbp_animations.extractor.characters import write_characters
     from kkbp_animations.extractor.extract import Options, extract
 
-    r = extract(args.game_folder, args.out, Options(nsfw=args.nsfw, characters=write_characters, keep_fresh=True),
+    r = extract(args.game_folder, args.out, Options(nsfw=args.nsfw, characters=write_characters, keep_fresh=True,
+                                                    decode=parallel_decoder(args)),
                 log=lambda text: print(f"  {text}", flush=True))
     return {"kept": r.kept, "clips": r.clips, "entries": r.entries, "skipped": r.skipped}
+
+
+def parallel_decoder(args):
+    """The extract step's Options.decode: its bundles shared out among decode workers, each a process of
+    this script, watched (ADR 0018)."""
+    import os
+
+    from kkbp_animations.extractor.extract import work_folder
+    from kkbp_animations.jobs import decoders
+
+    def command(share: Path) -> list[str]:
+        cmd = [sys.executable, "-I", str(Path(__file__).resolve()), "--extension", args.extension,
+               "--result", str(share.with_suffix(".result.json"))]
+        for s in args.site:
+            cmd += ["--site", s]
+        return cmd + ["decode", "--game-folder", args.game_folder, "--out", args.out, "--jobs", str(share),
+                      "--parent", str(os.getpid())]
+
+    def decode(out: Path, jobs: list):
+        decoders.run(jobs, command, work_folder(Path(out)) / "decoders", notice=lambda t: print(f"  {t}", flush=True))
+
+    return decode
+
+
+def decode_step(args) -> dict:
+    from kkbp_animations.extractor.extract import DecodeJob, decode_jobs
+    from kkbp_animations.jobs.driver import alive
+
+    jobs = [DecodeJob(**j) for j in json.loads(Path(args.jobs).read_text(encoding="utf-8"))]
+    decode_jobs(args.game_folder, args.out, jobs, log=lambda text: print(text, flush=True),
+                cancel=lambda: not alive(args.parent))
+    return {"bundles": len(jobs), "clips": sum(len(j.path_ids) for j in jobs)}
 
 
 def plan_step(args) -> dict:

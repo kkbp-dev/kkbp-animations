@@ -2,13 +2,17 @@
 
 1. **Lists.** The Source Lists in order (Studio's animations, hand poses and H animations, the maker's
    poses, story mode), each entry a `Draft` naming the game Clips it plays.
-2. **Decode.** Each game Clip the drafts name, one bundle at a time; its clip file goes into `clips/`
-   under its Content Hash. What each bundle gave is kept in a work folder beside the Bundle Folder
+2. **Decode.** Each game Clip the drafts name, by bundle; its clip file goes into `clips/` under its
+   Content Hash. A bundle the Game's Clip Listing knows (ADR 0018) isn't decoded here: its game Clips take
+   their listed records, and only the Clips kept from it are decoded, once the merge has chosen them.
+   Bundles are decoded by `Options.decode`, several worker processes in a Build, or here. What each
+   bundle gave is kept in a work folder beside the Bundle Folder
    (`extracting/<Bundle Folder's name>/`), so a cancelled run resumes at the next bundle. A finished
    Bundle Folder lends the next run every Clip of a game bundle that hasn't changed (its Manifest's
    sources). With `keep_fresh`, a finished Bundle Folder whose sources, Built-in Cards, extractor and
    options are all unchanged is kept as it is, without decoding or merging again.
-3. **Merge.** Clips that move the same become one (ADR 0006, identity.py), the first in list order kept.
+3. **Merge.** Clips that move the same become one (ADR 0006, identity.py), the first in list order kept;
+   the listing says which listed Clips are one, so only Clips it doesn't know are compared.
 4. **Write.** The data files, the Reference Characters, unplayed clip files removed, the Manifest last.
 
 Never imports bpy. UnityPy is loaded only by unity.py.
@@ -16,8 +20,10 @@ Never imports bpy. UnityPy is loaded only by unity.py.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime
 import json
+import pickle
 import shutil
 from collections import Counter
 from dataclasses import dataclass, field
@@ -34,6 +40,7 @@ from . import space
 from .drafts import Draft, Members, Skips
 from .games import Install, detect
 from .hpositions import animation_info, positions as h_positions
+from . import listing as listings
 from .identity import Merger, Rest
 from .maker import maker_poses
 from .output import sha256, write_bytes, write_json
@@ -63,6 +70,26 @@ class Options:
     characters: Callable | None = None
     # Keep a finished Bundle Folder that nothing has changed (fresh()) instead of extracting it again.
     keep_fresh: bool = False
+    # Use the Game's Clip Listing (ADR 0018). Developer tools turn it off to compare.
+    listing: bool = True
+    # Developer tools only: write a Clip Listing here from this extraction (NSFW on, no `select`).
+    write_listing: Path | None = None
+    # Decodes bundles: called with the Bundle Folder and the DecodeJobs; each job's records end up in the
+    # work folder's cache (decode_jobs()). None decodes them here, one after the other.
+    decode: Callable[[Path, list["DecodeJob"]], None] | None = None
+
+
+@dataclass
+class DecodeJob:
+    """Game Clips of one bundle to decode: the bundle (relative to the game folder), its file's SHA-256, and
+    the Clips' path ids."""
+    bundle: str
+    sha256: str
+    path_ids: list[int]
+
+
+class ListingMismatch(Exception):
+    """A Clip the Clip Listing named decoded to another Content Hash: the extraction is done again without it."""
 
 
 @dataclass
@@ -112,6 +139,14 @@ def fresh(install: Install, bundle_folder, options: Options, *, log: Callable[[s
 
 def extract(game_folder, bundle_folder, options: Options = Options(), *, log: Callable[[str], None] = print,
             cancel: Callable[[], bool] = lambda: False) -> Result:
+    try:
+        return _extract(game_folder, bundle_folder, options, log, cancel)
+    except ListingMismatch as e:
+        log(f"the Clip Listing doesn't match this install ({e}): extracting again without it")
+        return _extract(game_folder, bundle_folder, dataclasses.replace(options, listing=False), log, cancel)
+
+
+def _extract(game_folder, bundle_folder, options: Options, log, cancel) -> Result:
     install = detect(game_folder)
     game = install.game
     out = Path(bundle_folder)
@@ -178,29 +213,83 @@ def extract(game_folder, bundle_folder, options: Options = Options(), *, log: Ca
             by_bundle.setdefault(o.bundle, []).append(o)
         clip_dir = out / "clips"
         clip_dir.mkdir(exist_ok=True)
-        hashes: dict[str, str] = {}
-        records: dict[Origin, dict] = {}
-        reused = decoded = 0
         reader.close()
-        for n, (bundle, origins) in enumerate(sorted(by_bundle.items())):
+        _save_skeleton(work, skeleton, low_poly)
+        listing = None
+        if options.write_listing is not None:
+            if not options.nsfw or options.select is not None:
+                raise ValueError("a Clip Listing is written from a whole extraction with NSFW")
+        elif options.listing:
+            listing = listings.shipped(game.id)
+            log("using the Clip Listing" if listing else "no Clip Listing for this Game: every Clip is compared")
+        known = {r["id"] for b in listing.bundles.values() for r in b["clips"].values() if "id" in r} \
+            if listing else set()
+
+        def run(jobs: list[DecodeJob]):
+            if not jobs:
+                return
+            log(f"decoding {sum(len(j.path_ids) for j in jobs)} game Clips of {len(jobs)} bundles")
+            if options.decode is not None:
+                options.decode(out, jobs)
+            else:
+                for n, job in enumerate(jobs):
+                    log(f"[{n + 1}/{len(jobs)}] {job.bundle}: {len(job.path_ids)} Clips")
+                    _decode_job(install, out, job, skeleton, low_poly, cancel)
             if cancel():
                 raise Cancelled()
-            path = install.root / Path(*bundle.split("/"))
-            hashes[bundle] = sha256(path)
-            got = _cached(work, bundle, hashes[bundle]) or _from_previous(previous, bundle, hashes[bundle], clip_dir)
-            missing = [o for o in origins if str(o.path_id) not in got]
-            if missing:
-                log(f"[{n + 1}/{len(by_bundle)}] decoding {len(missing)} Clips of {bundle}")
-                got.update(_decode_bundle(reader, install, bundle, missing, skeleton, low_poly, clip_dir, cancel))
-                _save_cache(work, bundle, hashes[bundle], got)
-                decoded += 1
-            else:
-                reused += 1
+
+        hashes: dict[str, str] = {}
+        listed: dict[Origin, dict] = {}
+        jobs = []
+        for bundle, origins in sorted(by_bundle.items()):
+            if cancel():
+                raise Cancelled()
+            hashes[bundle] = sha256(install.root / Path(*bundle.split("/")))
+            got = _known(work, previous, bundle, hashes[bundle], clip_dir)
+            from_listing = listing.records(bundle, hashes[bundle]) if listing else None
+            missing = []
             for o in origins:
-                records[o] = got[str(o.path_id)]
+                pid = str(o.path_id)
+                if pid in got:
+                    continue
+                if from_listing is not None and pid in from_listing:
+                    listed[o] = from_listing[pid]
+                else:
+                    missing.append(o.path_id)
+            if missing:
+                jobs.append(DecodeJob(bundle, hashes[bundle], missing))
+        reused = len(by_bundle) - len(jobs)
+        decoded = len(jobs)
+        run(jobs)
+        records: dict[Origin, dict] = {}
+        for bundle, origins in by_bundle.items():
+            got = _known(work, previous, bundle, hashes[bundle], clip_dir)
+            for o in origins:
+                r = got.get(str(o.path_id)) or listed.get(o)
+                if r is None:
+                    raise RuntimeError(f"{bundle} {o.path_id} wasn't decoded")
+                records[o] = r
         for o, r in records.items():
             if r.get("skip"):
                 skips.add(r["skip"], f"{o.bundle} {o.path_id} {r.get('name', '')}")
+        if listed:
+            log(f"{len(listed)} game Clips of {len({o.bundle for o in listed})} bundles from the Clip Listing")
+        origin_of: dict[str, Origin] = {}
+        for o, r in records.items():
+            if "id" in r:
+                origin_of.setdefault(r["id"], o)
+
+        def ensure(cid: str) -> Path:
+            """The clip file of a Clip, decoded now from a game Clip that has it if it isn't yet."""
+            path = clip_dir / f"{cid}.bin"
+            if not path.is_file():
+                o = origin_of[cid]   # with the other kept Clips of its bundle not decoded yet: one opening
+                ids = {o.path_id} | {origin_of[k].path_id for k in kept if origin_of[k].bundle == o.bundle
+                                     and not (clip_dir / f"{k}.bin").is_file()}
+                _decode_job(install, out, DecodeJob(o.bundle, hashes[o.bundle], sorted(ids)), skeleton, low_poly, cancel)
+                if not path.is_file():
+                    raise ListingMismatch(f"{o.bundle} {o.path_id} didn't decode to {cid}")
+            return path
 
         # --- merge ----------------------------------------------------------------------------------
         log("telling Clips apart")
@@ -211,10 +300,10 @@ def extract(game_folder, bundle_folder, options: Options = Options(), *, log: Ca
             if cid not in loaded:
                 if len(loaded) > 256:
                     loaded.clear()
-                rec = kept[cid]
-                loaded[cid] = clipdec.read_file((clip_dir / f"{cid}.bin").read_bytes(), rec["frames"])
+                loaded[cid] = clipdec.read_file(ensure(cid).read_bytes(), frames_of[cid])
             return loaded[cid]
 
+        frames_of = {r["id"]: r["frames"] for r in records.values() if "id" in r}
         merger = Merger(rest, load)
         kept: dict[str, dict] = {}         # clip id -> its clips.json record
         clip_of: dict[Origin, str] = {}
@@ -233,8 +322,10 @@ def extract(game_folder, bundle_folder, options: Options = Options(), *, log: Ca
                     kept[r["id"]]["origins"].append(origin)
                 continue
             key = (sex, r["frames"], r["loop"])
-            tracks = clipdec.read_file((clip_dir / f"{r['id']}.bin").read_bytes(), r["frames"])
-            match, fp = merger.find(key, tracks, r["frames"])
+            if r["id"] in known:
+                match, fp = merger.find_listed(key, listing.matching(r["id"]), known, lambda: load(r["id"]))
+            else:
+                match, fp = merger.find(key, load(r["id"]), r["frames"])
             if match is not None:
                 clip_of[o] = match
                 kept[match]["origins"].append(origin)
@@ -304,6 +395,24 @@ def extract(game_folder, bundle_folder, options: Options = Options(), *, log: Ca
         blends = {k: v for k, v in blends.items() if k in used_blends}
         used |= {m["clip"] for b in blends.values() for m in b["members"]}
         clips_out = [c for c in kept.values() if c["id"] in used]
+        missing: dict[str, list[int]] = {}
+        for c in clips_out:
+            if not (clip_dir / f"{c['id']}.bin").is_file():
+                o = origin_of[c["id"]]
+                missing.setdefault(o.bundle, []).append(o.path_id)
+        run([DecodeJob(b, hashes[b], ids) for b, ids in sorted(missing.items())])
+        for c in clips_out:
+            if not (clip_dir / f"{c['id']}.bin").is_file():
+                o = origin_of[c["id"]]
+                raise ListingMismatch(f"{o.bundle} {o.path_id} didn't decode to {c['id']}")
+        if options.write_listing is not None:
+            log("matching every Clip for the Clip Listing")
+            matches = listings.compute_matches({r["id"]: (r["frames"], r["loop"]) for r in records.values() if "id" in r},
+                                               load, rest, log=log)
+            listings.write(Path(options.write_listing), game.id,
+                           {b: (hashes[b], {str(o.path_id): records[o] for o in os}) for b, os in by_bundle.items()},
+                           matches)
+            log(f"wrote the Clip Listing to {options.write_listing}")
 
         # --- write ------------------------------------------------------------------------------------
         log(f"writing {len(clips_out)} Clips, {len(entries)} entries")
@@ -352,25 +461,60 @@ def extract(game_folder, bundle_folder, options: Options = Options(), *, log: Ca
 
 # --- decoding, with the work folder's cache -----------------------------------------------------------
 
-def _decode_bundle(reader: Reader, install: Install, bundle: str, origins: list[Origin], skeleton: Skeleton,
+SKELETON_FILE = "skeleton.pickle"
+
+
+def _save_skeleton(work: Path, skeleton: Skeleton, low_poly: set[int]):
+    """The skeleton the decoders need, for the worker processes; written by this extraction, read by its workers."""
+    write_bytes(work / SKELETON_FILE, pickle.dumps((skeleton, low_poly)))
+
+
+def decode_jobs(game_folder, bundle_folder, jobs: list[DecodeJob], *, log: Callable[[str], None] = print,
+                cancel: Callable[[], bool] = lambda: False):
+    """A decode worker's work: each job's game Clips decoded into the Bundle Folder's `clips/` and its
+    records into the work folder's cache, where the extraction that started it reads them."""
+    install = detect(game_folder)
+    out = Path(bundle_folder)
+    skeleton, low_poly = pickle.loads((work_folder(out) / SKELETON_FILE).read_bytes())
+    for job in jobs:
+        if cancel():
+            raise Cancelled()
+        log(f"  {job.bundle}: {len(job.path_ids)} Clips")
+        _decode_job(install, out, job, skeleton, low_poly, cancel)
+
+
+def _decode_job(install: Install, out: Path, job: DecodeJob, skeleton: Skeleton, low_poly: set[int], cancel):
+    work = work_folder(out)
+    got = _cached(work, job.bundle, job.sha256)
+    got.update(_decode_bundle(install, job.bundle, job.path_ids, skeleton, low_poly, out / "clips", cancel))
+    _save_cache(work, job.bundle, job.sha256, got)
+
+
+def _known(work: Path, previous: dict | None, bundle: str, digest: str, clip_dir: Path) -> dict[str, dict]:
+    """What earlier decoding gave a bundle: the last finished Bundle Folder's Clips and this run's cache."""
+    return {**_from_previous(previous, bundle, digest, clip_dir), **_cached(work, bundle, digest)}
+
+
+def _decode_bundle(install: Install, bundle: str, path_ids: list[int], skeleton: Skeleton,
                    low_poly: set[int], clip_dir: Path, cancel) -> dict[str, dict]:
     from .unity import UnityStore
 
     out = {}
+    clip_dir.mkdir(parents=True, exist_ok=True)
     with UnityStore(install.root / Path(*bundle.split("/"))) as store:
         refs = {ref[1]: ref for ref in store.refs("AnimationClip")}
-        for o in origins:
+        for path_id in path_ids:
             if cancel():
                 raise Cancelled()
-            ref = refs.get(o.path_id)
+            ref = refs.get(path_id)
             if ref is None:
-                out[str(o.path_id)] = {"skip": "missing_clip", "name": ""}
+                out[str(path_id)] = {"skip": "missing_clip", "name": ""}
                 continue
             tree = store.tree(ref)
             try:
                 d = clipdec.decode(tree, skeleton, low_poly)
             except clipdec.Skip as e:
-                out[str(o.path_id)] = {"skip": e.reason, "name": tree.get("m_Name", "")}
+                out[str(path_id)] = {"skip": e.reason, "name": tree.get("m_Name", "")}
                 store.forget(ref)
                 continue
             store.forget(ref)
@@ -379,8 +523,8 @@ def _decode_bundle(reader: Reader, install: Install, bundle: str, origins: list[
             path = clip_dir / f"{cid}.bin"
             if not path.is_file():
                 write_bytes(path, data)
-            out[str(o.path_id)] = {"name": d.name, "id": cid, "frames": d.frames, "loop": d.loop,
-                                   "tracks": len(d.tracks), "floats": d.float_count, "dropped": dict(d.dropped)}
+            out[str(path_id)] = {"name": d.name, "id": cid, "frames": d.frames, "loop": d.loop,
+                                 "tracks": len(d.tracks), "floats": d.float_count, "dropped": dict(d.dropped)}
     return out
 
 

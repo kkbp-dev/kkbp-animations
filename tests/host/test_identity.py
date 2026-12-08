@@ -36,3 +36,47 @@ def test_the_merger_keeps_the_first():
         m.keep(("female", 1, False), cid, fp)
     assert m.find(("female", 1, False), clip(10.2), 1)[0] == "first"
     assert m.find(("male", 1, False), clip(10.2), 1)[0] is None
+
+
+# --- the Clip Listing's side of the merge (ADR 0018) ---------------------------------------------------
+
+KEY = ("female", 1, False)
+
+
+def test_a_listed_clip_follows_the_listing_without_its_tracks():
+    store = {"a": clip(10), "b": clip(40)}
+    m = Merger(REST, store.__getitem__)
+    m.keep(KEY, "a", None)                       # listed, never decoded
+    m.keep(KEY, "b", None)
+    read = []
+    match, fp = m.find_listed(KEY, {"b"}, {"a", "b", "c"}, lambda: read.append(1) or clip(40))
+    assert (match, fp, read) == ("b", None, [])  # the listing says so: nothing read, nothing compared
+    assert m.find_listed(KEY, set(), {"a", "b", "c"}, lambda: read.append(1))[0] is None
+    assert read == [] and m.compared == 0
+
+
+def test_a_listed_clip_is_compared_with_kept_clips_the_listing_doesnt_know():
+    store = {"listed": clip(40), "new": clip(10)}
+    m = Merger(REST, store.__getitem__)
+    m.keep(KEY, "listed", None)
+    m.keep(KEY, "new", m.find(KEY, store["new"], 1)[1])   # an unlisted Clip, compared and kept
+    match, fp = m.find_listed(KEY, set(), {"listed", "mine"}, lambda: clip(10.2))
+    assert match == "new" and fp is not None and m.compared == 1
+
+
+def test_the_first_kept_wins_whether_listed_or_not():
+    store = {"new": clip(10), "listed": clip(10.1)}
+    m = Merger(REST, store.__getitem__)
+    m.keep(KEY, "new", m.find(KEY, store["new"], 1)[1])
+    m.keep(KEY, "listed", None)
+    assert m.find_listed(KEY, {"listed"}, {"listed", "mine"}, lambda: clip(10.2))[0] == "new"
+
+
+def test_an_unlisted_clip_works_out_the_listed_fingerprints_it_needs():
+    loads = []
+    store = {"listed": clip(10)}
+    m = Merger(REST, lambda cid: loads.append(cid) or store[cid])
+    m.keep(KEY, "listed", None)
+    assert m.find(KEY, clip(10.3), 1)[0] == "listed"
+    assert m.find(KEY, clip(30), 1)[0] is None
+    assert loads.count("listed") == 2            # once for its fingerprint, once to compare; then known
