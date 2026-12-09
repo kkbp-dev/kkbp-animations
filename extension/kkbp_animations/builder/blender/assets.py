@@ -12,7 +12,7 @@ thumbnail, and what Apply needs to know about it (Phase 5) on the action.
   posed as builder.shapes works them out, retargeted; or a hand-made one's finger controls, keyed as
   names/hand_made.json holds them.
 - **What Apply needs** is on the action as `kkbp_animations` (META): the Clip's length, rate and loop,
-  whether it is a Hand Shape (which tools/blender/apply_check.py leaves out: it isn't its Clip),
+  whether it is a Hand Shape and where it comes from (tools/blender/apply_check.py rebuilds its truth),
   the Height Blend's thresholds, and the Reference Character's Rig at rest (`rig`): where the game's hips
   joint is (`kkbp.hips_joint`) and each keyed control's rest rotation and head. Apply turns each key by
   the difference between that rest and the character's, and moves the torso about the character's own
@@ -128,7 +128,7 @@ def _mark(action, a, cb, kind, rig):
     record = {"frames": a.frames, "loop": a.loop} if a.shape is not None else cb.clips[a.clip]
     action[META] = {"version": VERSION, "stand_in": False, "game": cb.game, "key": a.key, "kind": kind, "clip": a.clip, "sex": a.sex,
                     "frames": record["frames"], "fps": 30, "loop": record["loop"], "motion": a.motion,
-                    "hand_shape": a.shape is not None,
+                    "hand_shape": a.shape is not None, "shape": a.shape or {}, "hand": a.hand or "",
                     "height_blend": a.key if a.blend else "",
                     "thresholds": [m["threshold"] for m in a.blend["members"]] if a.blend else [],
                     "rig": rig}
