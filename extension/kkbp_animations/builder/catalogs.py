@@ -1,5 +1,5 @@
-"""Asset catalogs (D12): `KKBP Poses` or `KKBP Animations`, then `SFW/<Posture>`, `SFW/Hands` or
-`NSFW/<H kind>`. A catalog's UUID is uuid5 of its path, so it stays the same across rebuilds and assets
+"""Asset catalogs (D12): `KKBP Poses` or `KKBP Animations`, then `SFW/<Posture>`, `SFW/Hands`, an SFW
+catalog the Name Tables name (`SFW/Battle`, ADR 0020) or `NSFW/<H kind>`. A catalog's UUID is uuid5 of its path, so it stays the same across rebuilds and assets
 in users' files keep their catalog. Never imports bpy.
 """
 

@@ -1,7 +1,8 @@
 """Adding a library to Blender's asset libraries (D21), as "KKBP Poses" or "KKBP Animations". An entry
 of that name that points to another folder, such as the legacy Pose library 2.0, is never changed: the
 library is added under a name with its Game instead. Never saves the preferences itself: Blender does
-that when its auto-save is on."""
+that when its auto-save is on. And having Blender read its asset libraries again after the driver wrote
+them (ui/session.py)."""
 
 from __future__ import annotations
 
@@ -53,3 +54,23 @@ def register_library(name: str, game: str, directory: Path) -> str:
     if prefs.use_preferences_save:
         return what + "; Blender saves it with your preferences"
     return what + ". Auto-save of preferences is off: save them (Preferences > Save Preferences) to keep it"
+
+
+def refresh_libraries(context):
+    """Has Blender read the asset libraries again, so built assets replace their Stand-ins on screen: in
+    each Asset Browser showing assets and each 3D View's asset shelf. Blender's refresh needs one of them
+    as its context: from a timer, a bare call is refused."""
+    for window in context.window_manager.windows:
+        for area in window.screen.areas:
+            if area.type == "FILE_BROWSER" and getattr(area.spaces.active, "browse_mode", None) == "ASSETS":
+                places = [None]
+            elif area.type == "VIEW_3D":
+                places = [r for r in area.regions if r.type == "ASSET_SHELF"]
+            else:
+                continue
+            for region in places:
+                with context.temp_override(window=window, area=area, **({"region": region} if region else {})):
+                    try:
+                        bpy.ops.asset.library_refresh()
+                    except RuntimeError:   # a shelf that isn't showing has no library to refresh
+                        pass

@@ -7,10 +7,13 @@ Usage (Python with Pillow and numpy, such as KKBP's dev venv; Blender reads the 
     ../kkbp/importer/.venv/bin/python -I tools/render_thumbnails.py LIBRARY PLAN [--game KK] [--blender min]
 
 LIBRARY is the full Build's Pose Library folder and PLAN its plan.json (under `Clip Bundles/builds/<Game>/`),
-which names each asset's key. One set serves both libraries: an Animation's thumbnail is its middle frame,
+which names each asset's key. With --add, the pack keeps its thumbnails and gets those of the assets the
+library has built (a Build of some catalog leaves, such as SFW/Hands for new Hand Shapes, ADR 0019), a new
+picture replacing an old one of the same key. Stand-ins are never read. One set serves both libraries: an Animation's thumbnail is its middle frame,
 which is its Pose. Commit the zip through LFS. Renders the set again only in the sense that it reads a new
 full Build's previews; make that Build first, with NSFW, when the Reference Characters, the thumbnails' look
-or the Name Tables' camera angles change (about 2 h).
+or the Name Tables' camera angles change (about 2 h), with --sfw-thumbnails so every thumbnail shows Outfit 00:
+tools/build_library.py BUNDLE "<out>/KK Poses" --kind pose --nsfw --sfw-thumbnails --work <new folder>.
 """
 
 from __future__ import annotations
@@ -56,6 +59,7 @@ def main(argv) -> int:
     parser.add_argument("plan", type=Path)
     parser.add_argument("--game", default="KK")
     parser.add_argument("--blender", choices=sorted(build_library.BLENDERS), default="min")
+    parser.add_argument("--add", action="store_true", help="keep the pack's thumbnails and add the built assets'")
     args = parser.parse_args(argv)
     plan = json.loads(args.plan.read_text(encoding="utf-8"))
     keys = keys_of(plan)
@@ -80,8 +84,13 @@ def main(argv) -> int:
                     unplanned.append(f"{rel}: {name}")
                 elif key not in found:
                     found[key] = webp(pixels)
-    missing = sorted({k for k in keys.values()} - set(found))
     target = OUT / f"{args.game}.zip"
+    added = len(found)
+    if args.add and target.is_file():
+        with zipfile.ZipFile(target) as old:
+            kept = {n.removesuffix(".webp"): old.read(n) for n in old.namelist()}
+        found = {**kept, **found}
+    missing = sorted({k for k in keys.values()} - set(found))
     target.parent.mkdir(parents=True, exist_ok=True)
     new = target.with_suffix(".zip.new")
     with zipfile.ZipFile(new, "w", zipfile.ZIP_STORED) as z:
@@ -89,7 +98,8 @@ def main(argv) -> int:
             z.writestr(zipfile.ZipInfo(f"{key}.webp", STAMP), found[key])
     new.replace(target)
     size = target.stat().st_size
-    print(f"wrote {target}: {len(found)} thumbnails, {size / 1e6:.1f} MB, {size / max(1, len(found)) / 1e3:.1f} KB each")
+    print(f"wrote {target}: {len(found)} thumbnails ({added} from this library), {size / 1e6:.1f} MB, "
+          f"{size / max(1, len(found)) / 1e3:.1f} KB each")
     if unplanned:
         print(f"{len(unplanned)} actions the plan doesn't name (left out), such as {unplanned[:3]}")
     if missing:

@@ -43,7 +43,9 @@ import kkbp_animations  # noqa: E402
 from kkbp_animations import kkbp  # noqa: E402
 from kkbp_animations.apply import fit  # noqa: E402
 from kkbp_animations.apply.blender import apply as applying  # noqa: E402
+from kkbp_animations.builder import shapes  # noqa: E402
 from kkbp_animations.builder.blender import source  # noqa: E402
+from kkbp_animations.builder.games import SKELETONS  # noqa: E402
 from kkbp_animations.bundle import pose  # noqa: E402
 from kkbp_animations.bundle.reader import ClipBundle  # noqa: E402
 
@@ -102,6 +104,18 @@ def locals_at(cb, bones, tracks, frames, t):
     b = pose.frame_locals(bones, tracks, hi)
     return [[fit.v_blend([x[0], y[0]], [1 - share, share]), fit.q_blend([x[1], y[1]], [1 - share, share]),
              fit.v_blend([x[2], y[2]], [1 - share, share])] for x, y in zip(a, b)]
+
+
+def hand_shape_truth(cb, ch, data, name):
+    """A game Hand Shape's hand, as builder.shapes works it out, put on the character by KKBP's retarget."""
+    shape = data["shape"]
+    sk = SKELETONS[cb.game]
+    locals_, keep = shapes.hand_locals(cb.bones, cb.bone_index, sk, cb.tracks(data["clip"]), shape["frame"],
+                                       shapes.side_index(shape["from"]), shapes.side_index(data["hand"]))
+    src = source.make_from_locals(cb.bones, [locals_], keep, name, bpy.context.scene.collection)
+    truth = API.retarget(ch, src, name=name, stretch_arms=False)
+    remove_object(src)
+    return truth
 
 
 def blended_source(cb, members, weights, times, name):
@@ -260,7 +274,8 @@ def check(chars, targets, cb):
             action, appended = load_asset(path, name)
             try:
                 data = applying.meta(action)
-                if data["sex"] != t["sex"]:
+                made = data.get("hand_shape") and "made" in (data.get("shape") or {})
+                if data["sex"] != t["sex"] or made:   # a hand-made Hand Shape has no Clip to check it by (ADR 0019)
                     continue
                 done[kind] += 1
                 started = time.perf_counter()
@@ -269,6 +284,18 @@ def check(chars, targets, cb):
                 if t.get("gone"):   # KKBP's retarget needs the bundle: Apply alone, with its estimates
                     results.append({"target": t["name"], "kind": kind, "asset": name, "height": round(applied.height, 4),
                                     "estimated": applied.estimated, "apply_seconds": round(took, 3), "gone": True})
+                    rig.animation_data.action = None
+                    bpy.data.actions.remove(applied.action)
+                    continue
+                if data.get("hand_shape"):   # its hand alone at the Pose's frame, mirrored or not (ADR 0019)
+                    truth = hand_shape_truth(cb, ch, data, f"truth {name}")
+                    r = compare(rig, applied.action, truth, [1] if data["kind"] == "pose" else [1, 2], joint)
+                    r.update({"target": t["name"], "kind": kind, "asset": name, "hand_shape": True,
+                              "height": round(applied.height, 4), "estimated": applied.estimated,
+                              "weights": [1.0], "mixed": False, "uneven": False, "apply_seconds": round(took, 3)})
+                    results.append(r)
+                    print(json.dumps(r), flush=True)
+                    bpy.data.actions.remove(truth)
                     rig.animation_data.action = None
                     bpy.data.actions.remove(applied.action)
                     continue
@@ -362,7 +389,9 @@ def import_animation(chars, targets, cb):
     index = []   # (path, name, asset data) of every Animation, read once
     for _, path, name in library_assets(args["library"], ["animation"]):
         action, appended = load_asset(path, name)
-        index.append((path, name, applying.meta(action)))
+        data = applying.meta(action)
+        if not data.get("hand_shape"):
+            index.append((path, name, data))
         for a in appended:
             bpy.data.actions.remove(a)
     for ch, t in zip(chars, targets):

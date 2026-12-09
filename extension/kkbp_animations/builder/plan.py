@@ -8,10 +8,14 @@ Bundle and the Name Tables before Blender makes anything (D4, D5, D7, D12, D13).
   its H animations, the maker, story mode, preferring an SFW entry. It is NSFW only if every entry
   playing it is NSFW.
 - **A Height Blend's asset** holds its middle member (`_M`, ADR 0004); the others go beside it.
-- **Catalogs** (D12): `SFW/<Posture>`, `SFW/Hands` for hand poses, `NSFW/<H kind>`. Each catalog leaf is
-  a folder of .blend files of at most FILE_SIZE assets each, in plan order (D21, ADR 0016): building an
-  asset rewrites only its own file.
+- **Catalogs** (D12): `SFW/<Posture>`, `SFW/Hands` for hand poses, `NSFW/<H kind>/<H Position>` (ADR 0021),
+  or the SFW catalog the Name Tables give the first entry instead of its Posture (`SFW/Battle`, ADR 0020).
+  A catalog leaf, what a catalog checkbox builds, is the path's first two levels (`NSFW/Service`). Each is a
+  folder of .blend files of at most FILE_SIZE assets each, by catalog then in plan order (D21, ADR 0016):
+  building an asset rewrites only its own file.
 - **Tags** (D13): everything searchable, in English plus the Build's languages where it is a tag word.
+- **Hand Shapes** (ADR 0019): after every other asset, a Left and a Right asset for each Hand Shape the Name
+  Tables or names/hand_made.json name, under `SFW/Hands`, in both kinds of library (builder/shapes.py).
 """
 
 from __future__ import annotations
@@ -21,9 +25,9 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass, field
 
 from ..bundle import pose
-from . import catalogs, hands, motion, postures
+from . import catalogs, hands, motion, postures, shapes
 from .games import SKELETONS
-from .names import NameTables, entry_key
+from .names import HANDS, NameTables, entry_key
 
 ORDER = ("studio", "studio_hand", "studio_h", "maker", "story")
 FPS = 30
@@ -52,6 +56,8 @@ class Asset:
     partners: list = field(default_factory=list)
     frames: int = 0
     loop: bool = False
+    shape: dict | None = None    # a Hand Shape's source (ADR 0019): {"entry", "source", "of", "from", "frame"}
+                                 # from a game Pose, or {"made": its name in hand_made.json}
 
     @property
     def first(self) -> int:
@@ -93,9 +99,11 @@ class Plan:
         return cls(**d)
 
 
-def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = None) -> Plan:
+def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = None,
+         hand_made: dict | None = None) -> Plan:
     """The plan for a Pose Library (`kind` "pose") or an Animation Library ("animation") of the Clip
-    Bundle `cb`. NSFW entries come only when `nsfw` is on and the bundle has them."""
+    Bundle `cb`. NSFW entries come only when `nsfw` is on and the bundle has them. `hand_made`: the
+    hand-made Hand Shapes, by default names/hand_made.json's."""
     nsfw = nsfw and cb.nsfw
     skeleton = SKELETONS[game or cb.game]
     entries = [(i, e) for i, e in enumerate(cb.entries) if nsfw or not e["nsfw"]]
@@ -130,7 +138,7 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
         a.hand = first.get("hand") if first["source"] == "studio_hand" else None
         _analyse(cb, skeleton, tables, a, first)
         a.catalog = f"{root}/{_catalog(tables, a, first, positions)}"
-        a.leaf = a.catalog.split("/", 1)[1] + ".blend"
+        a.leaf = "/".join(a.catalog.split("/")[1:3]) + ".blend"   # an H kind, not its positions (ADR 0021)
         a.camera = tables.camera_for(first) or ("palm" if a.hand else "three_quarter")
 
     ordered = list(assets.values())
@@ -139,8 +147,10 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
         a.partners = _partners(cb, a, positions, assets, middle_of)
         a.tags = _tags(cb, tables, a, positions)
         a.description = _description(cb, tables, a, positions, kind)
+    ordered += _hand_shapes(cb, skeleton, tables, ordered, root,
+                            shapes.load_hand_made() if hand_made is None else hand_made)
     for leaf, members in Plan(kind, ordered, [], [], {}).leaves().items():
-        for n, a in enumerate(members):
+        for n, a in enumerate(sorted(members, key=lambda a: a.catalog)):   # a position's assets together
             a.file = f"{leaf.removesuffix('.blend')}/{n // FILE_SIZE + 1:02d}.blend"
     counts = {"assets": len(ordered), "nsfw": sum(a.nsfw for a in ordered),
               "height_blends": sum(a.blend is not None for a in ordered),
@@ -150,11 +160,11 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
 
 def leaf_choices(tables: NameTables) -> list[tuple[str, bool]]:
     """Every catalog leaf a library of this Game can have (D12), as (library-relative .blend path, NSFW), in
-    the order the N-panel lists them: the Postures, the hand poses, then the H kinds. A Build can be limited
-    to some of them (D21)."""
+    the order the N-panel lists them: the Postures, the hand poses, the Name Tables' own SFW catalogs
+    (ADR 0020), then the H kinds. A Build can be limited to some of them (D21)."""
     from ..bundle import closed_sets
 
-    sfw = [*(f"SFW/{p}" for p in postures.POSTURES), "SFW/Hands"]
+    sfw = [*(f"SFW/{p}" for p in postures.POSTURES), "SFW/Hands", *(f"SFW/{c}" for c in tables.sfw_catalogs())]
     nsfw = [f"NSFW/{tables.kind(k)}" for k in closed_sets()["h-group"]]
     return [(f"{leaf}.blend", False) for leaf in sfw] + [(f"{leaf}.blend", True) for leaf in nsfw]
 
@@ -190,19 +200,24 @@ def _positions(cb) -> dict[int, tuple[dict, int, int]]:
     return out
 
 
+def _position(a: Asset, positions) -> dict | None:
+    """The H Position of the asset's first H entry, or None."""
+    return next((positions[i][0] for i, _ in a.plays if i in positions), None)
+
+
 def _kind(a: Asset, positions) -> str:
-    for i, _ in a.plays:
-        if i in positions:
-            return positions[i][0]["group"]
-    return "lesbian"   # the story states the Game lists as NSFW (KK: the lesbian states, D3)
+    pos = _position(a, positions)
+    return pos["group"] if pos else "lesbian"   # the story states the Game lists as NSFW (KK: the lesbian states, D3)
 
 
 def _catalog(tables, a: Asset, first: dict, positions) -> str:
     if a.hand:
         return "SFW/Hands"
     if not a.nsfw:
-        return f"SFW/{a.posture}"
-    return f"NSFW/{tables.kind(_kind(a, positions))}"
+        return f"SFW/{tables.catalog_for(first) or a.posture}"
+    pos = _position(a, positions)
+    where = f"/{tables.position(pos['characters'][0]['list'])}" if pos else ""   # ADR 0021
+    return f"NSFW/{tables.kind(_kind(a, positions))}{where}"
 
 
 def _base_name(cb, tables, a: Asset, positions) -> str:
@@ -263,6 +278,77 @@ def _partners(cb, a: Asset, positions, assets, middle_of) -> list[str]:
                 if key in assets and assets[key].name not in out:
                     out.append(assets[key].name)
     return out
+
+
+# --- Hand Shapes (ADR 0019) ------------------------------------------------------------------------
+
+def _hand_shapes(cb, skeleton, tables, assets: list, root: str, hand_made: dict) -> list:
+    """A Left and a Right asset for each Hand Shape, in their names' order. A row whose entry plays no SFW
+    asset in this plan is reported, not made."""
+    by_entry: dict[str, Asset] = {}
+    for a in assets:
+        for i, _ in a.plays:
+            by_entry.setdefault(entry_key(cb.entries[i]), a)
+    taken = {a.name for a in assets}
+    out = []
+    for name, row in tables.hand_shapes.items():
+        src = by_entry.get(row["entry"])
+        if src is None or src.nsfw:
+            tables.unknown.add(("Hand Shape entry", f"{name}: {row['entry']}"))
+            continue
+        frame = cb.clips[src.clip]["frames"] // 2   # the Pose's frame (D7)
+        source = row["hand"]
+        state = _shape_state(cb, skeleton, src.clip, frame, shapes.side_index(source))
+        e = cb.entries[src.first]
+        for hand in HANDS:
+            mirror = "" if hand == source else f", mirrored from its {source} hand"
+            description = "\n".join([f"Hand Shape: the {hand} hand of {src.name}{mirror}",
+                                     *src.description.split("\n")[:2], f"The Pose's frame, {frame}"])
+            out.append(_shape_asset(name, hand, root, taken, shapes.game_key(src.clip, frame, source, hand),
+                                    src.clip, src.sex, state, description,
+                                    {"entry": row["entry"], "source": src.key, "of": src.name, "from": source,
+                                     "frame": frame},
+                                    tables, cb.game, [tables.source_name(e["source"]), src.name]))
+    for name, made in hand_made.items():
+        for hand in HANDS:
+            values = made["LR"[shapes.side_index(hand)]]
+            out.append(_shape_asset(name, hand, root, taken, shapes.made_key(values), "", "female", made["state"],
+                                    "Hand Shape: hand-made in Blender (from the legacy Pose library 2.0)",
+                                    {"made": name}, tables, cb.game, []))
+    out.sort(key=lambda a: (_natural(a.name.rsplit(" (", 1)[0]), HANDS.index(a.hand)))
+    return out
+
+
+def _shape_asset(name, hand, root, taken, key, clip, sex, state, description, shape, tables, game, extra) -> Asset:
+    side = "LR"[shapes.side_index(hand)]
+    full = f"{name} ({hand.title()})"
+    if full in taken:   # another asset has the name: say what this one is
+        full = f"{name} (Hand Shape, {hand.title()})"
+    taken.add(full)
+    a = Asset(key, clip, None, sex, name=full, hand=hand, hand_states=((side, state),), motion="still",
+              catalog=f"{root}/SFW/Hands", leaf="SFW/Hands.blend", camera="palm", description=description,
+              frames=1, shape=shape)
+    words: list[str] = []
+    for english, translated in (("SFW", True), (sex, True), ("still", True), ("hand pose", True),
+                                *((w, True) for w in _hands_words(a.hand_states)), (game, False),
+                                *((w, False) for w in extra)):
+        for w in (tables.words(english) if translated else [english]):
+            if w and w not in words:
+                words.append(w)
+    a.tags = words
+    return a
+
+
+def _shape_state(cb, skeleton, clip: str, frame: int, side: int) -> str:
+    """The hand's state (D13) in a game Hand Shape."""
+    locals_, _ = shapes.hand_locals(cb.bones, cb.bone_index, skeleton, cb.tracks(clip), frame, side, side)
+    return hands.state(hands.bend(cb.bones, cb.bone_index, skeleton, locals_, side))
+
+
+def _natural(name: str) -> tuple:
+    """"Claw 10" after "Claw 9"."""
+    head, _, tail = name.rpartition(" ")
+    return (head, int(tail)) if tail.isdigit() else (name, 0)
 
 
 # --- tags and description --------------------------------------------------------------------------

@@ -822,6 +822,51 @@
 "20" = "Hard Hold"  # hard_hold
 "21" = "Flat Hand"  # par_straight
 
+[hand_shapes]
+# Hand Shapes (ADR 0019): one hand of a Pose, taken alone as a hand pose under SFW/Hands, in both libraries.
+# By name: the entry whose Pose it is (its key, as above) and the hand the game poses; the other hand is
+# mirrored. The hand-made Hand Shapes are in hand_made.json. Each asset's name gets (Left) or (Right).
+"Claw 1" = { entry = "studio/0/11/9", hand = "left" }  # Shy, Hand Touched
+"Claw 2" = { entry = "studio/0/2/14", hand = "left" }  # Anger 5
+"Claw 3" = { entry = "studio/0/2/30", hand = "left" }  # Surprise & Shy 1
+"Claw 4" = { entry = "studio/0/2/31", hand = "left" }  # Surprise & Shy 2
+"Claw 5" = { entry = "studio/0/2/25", hand = "right" }  # Sorrow 6
+"Claw 6" = { entry = "studio/7/65/5", hand = "right" }  # Stand 6 (Holiday)
+"Claw 7" = { entry = "studio/0/9/6", hand = "left" }  # Eat C 2
+"Claw 8" = { entry = "studio/0/9/4", hand = "left" }  # Eat B 2
+"Closed Fist 1" = { entry = "studio/8/25/2", hand = "left" }  # Attack 3 (Female Martial Arts A)
+"Closed Fist 2" = { entry = "studio/0/2/10", hand = "left" }  # Anger 1
+"Closed Fist 3" = { entry = "story/base/Club_Cheer 0 0", hand = "right" }  # Cheer Dance (step 0 0)
+"Closed Fist 4" = { entry = "studio/0/2/4", hand = "left" }  # Joy 5
+"Closed Fist 5" = { entry = "studio/0/3/5", hand = "left" }  # Run 4
+"Finger Pose 1" = { entry = "studio/7/65/0", hand = "right" }  # Stand 1 (Holiday)
+"Finger Pose 2" = { entry = "studio/0/2/27", hand = "left" }  # Sorrow 8
+"Finger Pose 3" = { entry = "studio/7/65/11", hand = "left" }  # Stand 12 (Holiday)
+"Finger Pose 4" = { entry = "studio/7/65/6", hand = "left" }  # Stand 7 (Holiday)
+"Finger Pose 7" = { entry = "maker/30", hand = "right" }  # Stand 29 (Maker)
+"Finger Pose 9" = { entry = "studio/7/65/13", hand = "right" }  # Sit 1 (Holiday)
+"Grip 1" = { entry = "studio/7/20/4", hand = "left" }  # Pose 5 (Japanese Style)
+"Grip 2" = { entry = "studio/7/23/0", hand = "right" }  # Pose 1 (Fantasy)
+"Grip 3" = { entry = "studio/7/20/2", hand = "left" }  # Pose 3 (Japanese Style)
+"Grip 4" = { entry = "story/base/Dinner", hand = "left" }  # Eat A
+"Grip 5" = { entry = "studio/0/9/4", hand = "right" }  # Eat B 2
+"Grip 6" = { entry = "story/c35/Idle", hand = "left" }  # Idle (Dialect Girl)
+"Hand Around Hips 1" = { entry = "story/c02/talk", hand = "left" }  # Talk (Snobby)
+"Hand Around Hips 2" = { entry = "studio/0/0/10", hand = "right" }  # Stand 10 (Basic)
+"Open Palm 1" = { entry = "studio/7/69/1", hand = "left" }  # Pose 2 (Christmas)
+"Open Palm 2" = { entry = "studio/10/62/0", hand = "left" }  # Stretch 1 (Stretching)
+"Open Palm 3" = { entry = "studio/10/62/1", hand = "left" }  # Stretch 2 (Stretching)
+"Open Palm 4" = { entry = "studio/10/62/3", hand = "left" }  # Stretch 4 (Stretching)
+"Open Palm 5" = { entry = "studio/11/10/1", hand = "left" }  # Beach Ball 2
+"Relaxed Hand 1" = { entry = "story/player/Lewd3", hand = "left" }  # Protagonist Lewd 3
+"Relaxed Hand 2" = { entry = "studio/0/11/11", hand = "left" }  # Cover Up
+"Relaxed Hand 3" = { entry = "studio/0/11/12", hand = "left" }  # Cover Up Loop
+"Relaxed Hand 4" = { entry = "studio/0/2/16", hand = "left" }  # Anger 7
+"Relaxed Hand 5" = { entry = "story/c11/Idle", hand = "left" }  # Idle (Motherly)
+"Relaxed Hand 6" = { entry = "studio/0/11/1", hand = "left" }  # Shy 2
+"Relaxed Hand 7" = { entry = "story/base/Sport2 0", hand = "left" }  # Side Stretch (step 0)
+"Relaxed Hand 8" = { entry = "studio/0/11/0", hand = "left" }  # Shy 1
+
 [maker]
 "0" = "Basic"  # 基本 (Stand_D_00)
 "1" = "Sway"  # 揺れ (Stand_D_01)
@@ -1473,7 +1518,7 @@
 "special" = "Special"
 "lesbian" = "Lesbian"
 "multiple_girls" = "Multiple Girls"
-"darkness" = "Darkness"
+"darkness" = "Multiple Guys"  # the game's darkness group
 
 [variants.motion]
 "0" = "Pattern 1"
@@ -1496,6 +1541,11 @@
 "studio/0/7/16" = "Sitting"  # 机に座る: sitting on a desk
 "studio/0/7/17" = "Sitting"  # 机によりかかる
 "story/base/ChangeMind9" = "Sitting"  # 机の座り
+
+[catalogs]
+# SFW catalogs other than the Posture (ADR 0020): a Studio group (studio/<group>), a Studio category
+# (studio/<group>/<category>) or an entry key, to the catalog under SFW its assets go in.
+"studio/8" = "Battle"  # バトル
 
 [cameras]
 # Camera angles other than the defaults (three_quarter; palm for hand poses), by entry key.

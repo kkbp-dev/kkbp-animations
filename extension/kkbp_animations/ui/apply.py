@@ -147,7 +147,7 @@ class KKBP_ANIMATIONS_OT_apply(bpy.types.Operator):
             why = outcome.get("message") or outcome.get("status")
             self.report({"ERROR"}, f"{self._asset.name} wasn't built: {why}")
             return {"CANCELLED"}
-        refresh_libraries(context)
+        session().refresh_libraries(context)
         try:
             api = kkbp.api()
             chars = [api.Character(k) for k in self._characters]
@@ -179,26 +179,6 @@ class KKBP_ANIMATIONS_OT_apply(bpy.types.Operator):
     def _end(self, context):
         context.window_manager.event_timer_remove(self._timer)
         self._header(None)
-
-
-def refresh_libraries(context):
-    """Has Blender read the asset libraries again, so the built asset replaces its Stand-in on screen."""
-    done = False
-    for window in context.window_manager.windows:
-        for area in window.screen.areas:
-            space = area.spaces.active
-            if area.type == "FILE_BROWSER" and getattr(space, "browse_mode", None) == "ASSETS":
-                with context.temp_override(window=window, area=area):
-                    try:
-                        bpy.ops.asset.library_refresh()
-                        done = True
-                    except RuntimeError:
-                        pass
-    if not done:
-        try:
-            bpy.ops.asset.library_refresh()
-        except RuntimeError:
-            pass
 
 
 def _menu(self, context):

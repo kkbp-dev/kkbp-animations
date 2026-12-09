@@ -3,7 +3,7 @@ of KKBP in the throwaway profile the tool made, sets up its Pillow, and writes t
 
     blender --background --factory-startup --python build_step.py -- REPORT.json PILLOW_WHEEL stage BUNDLE WORK
     ...                                                              REPORT.json PILLOW_WHEEL library PLAN LIBRARY
-    ...                                                              REPORT.json PILLOW_WHEEL build BUNDLE WORK PLAN FILE LIBRARY KEYS.json [--no-thumbnails]
+    ...                                                              REPORT.json PILLOW_WHEEL build BUNDLE WORK PLAN FILE LIBRARY KEYS.json [--no-thumbnails] [--sfw-thumbnails]
 """
 
 import importlib
@@ -37,7 +37,8 @@ try:
     else:
         bundle, work, plan, file, library, keys = args[:6]
         out = build.build_file(Path(work), Path(plan), file, json.loads(Path(keys).read_text(encoding="utf-8")),
-                               Path(library), Path(bundle), thumbnails="--no-thumbnails" not in args)
+                               Path(library), Path(bundle), thumbnails="--no-thumbnails" not in args,
+                               thumbnail_outfit=0 if "--sfw-thumbnails" in args else None)
     out["ok"] = True
 except Exception:
     out = {"ok": False, "error": traceback.format_exc()}

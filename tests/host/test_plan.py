@@ -10,7 +10,7 @@ import pytest
 from bundle.clipfile import Track
 from bundle.reader import ClipBundle
 from bundle_builder import ClipBundleBuilder
-from kkbp_animations.builder import hands, motion, plan, postures
+from kkbp_animations.builder import hands, motion, plan, postures, shapes
 from kkbp_animations.builder.names import NameTables
 
 TABLES = {
@@ -26,6 +26,13 @@ TABLES = {
     "sources": {"studio": "Studio", "studio_hand": "Studio hand poses", "studio_h": "Studio H", "maker": "Maker",
                 "story": "Story mode"},
 }
+
+
+@pytest.fixture(autouse=True)
+def no_hand_made(monkeypatch):
+    """The tests below give the hand-made Hand Shapes they want (`hand_made=`); names/hand_made.json is
+    checked on its own."""
+    monkeypatch.setattr(plan.shapes, "load_hand_made", lambda: {})
 
 
 @pytest.fixture
@@ -80,11 +87,25 @@ def test_nsfw_off_leaves_every_nsfw_entry_out(cb):
 def test_h_assets_are_named_by_position_state_and_sex_and_tagged_with_their_partners(cb):
     a = names(plan.make(cb, NameTables(TABLES), "pose", nsfw=True))
     female, male = a["Missionary - Idle (Female)"], a["Missionary - Idle (Male)"]
-    assert female.catalog == "KKBP Poses/NSFW/Insertion" and female.nsfw
+    assert female.catalog == "KKBP Poses/NSFW/Insertion/Missionary" and female.nsfw
     assert female.partners == ["Missionary - Idle (Male)"] and male.partners == ["Missionary - Idle (Female)"]
     assert "Missionary - Idle (Male)" in female.tags
     assert a["Caress - Idle"].partners == []
     assert {"Missionary - Slow loop (Female) - Pattern 1", "Missionary - Slow loop (Female) - Pattern 2"} <= set(a)
+
+
+def test_nsfw_catalogs_split_by_h_position_and_leaves_stay_per_h_kind(cb, monkeypatch):
+    monkeypatch.setattr(plan, "FILE_SIZE", 2)
+    p = plan.make(cb, NameTables(TABLES), "pose", nsfw=True)
+    a = names(p)
+    assert a["Missionary - Idle (Male)"].catalog == "KKBP Poses/NSFW/Insertion/Missionary"
+    assert a["Caress - Idle"].catalog == "KKBP Poses/NSFW/Caress/Caress"
+    h = [x for x in p.assets if x.nsfw and x.catalog.count("/") == 3]
+    assert h and all(x.leaf == "/".join(x.catalog.split("/")[1:3]) + ".blend" for x in h)
+    assert {"KKBP Poses/NSFW", "KKBP Poses/NSFW/Insertion"}.isdisjoint(p.catalogs)   # parents come from catalogs.with_parents
+    for leaf, members in p.leaves().items():   # within a leaf, each file holds the catalogs in order
+        cats = [x.catalog for f in sorted({m.file for m in members}) for x in members if x.file == f]
+        assert cats == sorted(cats), leaf
 
 
 def test_story_nsfw_states_go_under_lesbian_and_name_the_personality(cb):
@@ -186,12 +207,26 @@ def test_every_leaf_the_golden_libraries_have_is_a_leaf_choice():
     from kkbp_animations.builder.plan import leaf_choices
 
     choices = leaf_choices(NameTables.load("KK"))
-    assert len(choices) == 13 and len({c for c, _ in choices}) == 13
+    assert len(choices) == 14 and len({c for c, _ in choices}) == 14
+    assert [c for c, _ in choices].index("SFW/Battle.blend") == [c for c, _ in choices].index("SFW/Hands.blend") + 1
     snapshot = json.loads((REPO / "tests" / "snapshots" / "library" / "KK.json").read_text(encoding="utf-8"))
     for kind in ("pose", "animation"):
         for file in snapshot[kind]["files"]:   # SFW/Standing/01.blend is a file of the leaf SFW/Standing.blend
             leaf = file.rsplit("/", 1)[0] + ".blend"
             assert (leaf, leaf.startswith("NSFW/")) in choices, file
+
+
+def test_a_catalog_row_puts_an_sfw_asset_in_its_catalog_and_keeps_its_posture_as_a_tag(cb):
+    tables = NameTables({**TABLES, "catalogs": {"studio/0/9": "Eating", "hand/0": "Not Hands"}})
+    p = plan.make(cb, tables, "pose", nsfw=True)
+    a = names(p)
+    eat = a["Eat"]
+    assert eat.catalog == "KKBP Poses/SFW/Eating" and eat.leaf == "SFW/Eating.blend"
+    assert eat.posture == "Standing" and "Standing" in eat.tags
+    assert a["Stand"].catalog == "KKBP Poses/SFW/Standing"
+    assert a["Fist (Left)"].catalog == "KKBP Poses/SFW/Hands"   # a hand pose stays under Hands
+    assert all(x.catalog.split("/")[1] == "NSFW" for x in p.assets if x.nsfw)
+    assert "KKBP Poses/SFW/Eating" in p.catalogs
 
 
 def test_each_leaf_is_split_into_files_of_at_most_file_size_assets(cb, monkeypatch):
@@ -202,3 +237,87 @@ def test_each_leaf_is_split_into_files_of_at_most_file_size_assets(cb, monkeypat
         assert [a.file for a in members] == [f"{stem}/{k // 2 + 1:02d}.blend" for k in range(len(members))]
     assert all(len(v) <= 2 for v in p.files().values())
     assert sum(len(v) for v in p.files().values()) == len(p.assets)
+
+
+# --- Hand Shapes (ADR 0019) -------------------------------------------------------------------------
+
+SHAPE_TABLES = {**TABLES, "hand_shapes": {"Grab 2": {"entry": "studio/0/4/0", "hand": "left"},
+                                          "Les": {"entry": "story/c10/Les_WLoop", "hand": "right"},
+                                          "Gone": {"entry": "studio/9/9/9", "hand": "left"}}}
+MADE = {"Grab 10": {"state": "open", "L": {"IndexFinger1_L": [1.0, 0.0, 0.0, 0.0]},
+                    "R": {"IndexFinger1_R": [0.9, 0.1, 0.0, 0.0]}},
+        "Fist": {"state": "fist", "L": {"IndexFinger1_L": [0.5, 0.5, 0.5, 0.5]},
+                 "R": {"IndexFinger1_R": [0.5, -0.5, 0.5, 0.5]}}}
+
+
+@pytest.fixture
+def shaped(cb, monkeypatch):
+    monkeypatch.setattr(plan, "_shape_state", lambda cb, skeleton, clip, frame, side: "relaxed")
+    tables = NameTables(SHAPE_TABLES)
+    return plan.make(cb, tables, "pose", nsfw=True, hand_made=MADE), tables
+
+
+def test_a_hand_shape_is_a_left_and_a_right_asset_of_the_pose_s_fingers_under_hands(cb, shaped):
+    p, _ = shaped
+    a = names(p)
+    stand = a["Stand"]
+    left, right = a["Grab 2 (Left)"], a["Grab 2 (Right)"]
+    for x, hand in ((left, "left"), (right, "right")):
+        assert x.hand == hand and x.catalog == "KKBP Poses/SFW/Hands" and x.leaf == "SFW/Hands.blend"
+        assert x.clip == stand.clip and x.sex == stand.sex and x.camera == "palm" and x.posture is None
+        assert x.frames == 1 and x.motion == "still" and not x.nsfw and not x.plays and x.blend is None
+        assert x.shape == {"entry": "studio/0/4/0", "source": stand.key, "of": "Stand", "from": "left",
+                           "frame": cb.clips[stand.clip]["frames"] // 2}
+        assert {"hand pose", "SFW", "still", "Studio", "Stand"} <= set(x.tags)
+    assert left.hand_states == (("L", "relaxed"),) and "left hand relaxed" in left.tags
+    assert right.hand_states == (("R", "relaxed"),) and "right hand relaxed" in right.tags
+    assert left.key != right.key != stand.key
+    assert "mirrored from its left hand" in right.description and "mirrored" not in left.description
+
+
+def test_hand_shapes_come_last_in_their_names_order_left_first(shaped):
+    p, _ = shaped
+    shaped_names = [a.name for a in p.assets if a.shape]
+    assert [a.shape is not None for a in p.assets] == [False] * (len(p.assets) - 6) + [True] * 6
+    assert shaped_names == ["Fist (Hand Shape, Left)", "Fist (Right)", "Grab 2 (Left)", "Grab 2 (Right)",
+                            "Grab 10 (Left)", "Grab 10 (Right)"]
+
+
+def test_a_hand_made_shape_has_no_clip_and_its_key_comes_from_its_values(shaped):
+    p, _ = shaped
+    a = names(p)
+    left, right = a["Grab 10 (Left)"], a["Grab 10 (Right)"]
+    assert left.shape == {"made": "Grab 10"} and left.clip == "" and left.sex == "female"
+    assert left.key == shapes.made_key(MADE["Grab 10"]["L"]) and right.key == shapes.made_key(MADE["Grab 10"]["R"])
+    assert left.hand_states == (("L", "open"),) and "Studio" not in left.tags
+    assert left.catalog == "KKBP Poses/SFW/Hands" and "hand-made" in left.description
+
+
+def test_a_name_another_asset_has_says_it_is_a_hand_shape(shaped):
+    a = names(shaped[0])
+    assert "Fist (Left)" in a and a["Fist (Left)"].shape is None   # Studio's hand pose keeps its name
+    assert a["Fist (Hand Shape, Left)"].shape == {"made": "Fist"}
+    assert a["Fist (Right)"].shape == {"made": "Fist"}               # the test bundle has no right-hand Fist
+
+
+def test_a_row_whose_entry_plays_no_sfw_asset_is_reported_not_made(shaped):
+    p, tables = shaped
+    assert not [a for a in p.assets if a.shape and a.name.startswith(("Les", "Gone"))]
+    assert {("Hand Shape entry", "Les: story/c10/Les_WLoop"), ("Hand Shape entry", "Gone: studio/9/9/9")} <= set(p.unknown)
+
+
+def test_hand_shapes_are_in_both_kinds_of_library_and_survive_the_plan_file(cb, monkeypatch):
+    monkeypatch.setattr(plan, "_shape_state", lambda *a: "fist")
+    p = plan.make(cb, NameTables(SHAPE_TABLES), "animation", nsfw=False, hand_made=MADE)
+    left = names(p)["Grab 2 (Left)"]
+    assert left.catalog == "KKBP Animations/SFW/Hands" and left.frames == 1
+    again = plan.Plan.from_json(p.to_json())
+    assert names(again)["Grab 2 (Left)"] == left and names(again)["Stand"].shape is None
+
+
+def test_the_shipped_hand_made_shapes_are_planned_by_default(cb, monkeypatch):
+    monkeypatch.undo()   # the real names/hand_made.json
+    monkeypatch.setattr(plan, "_analyse", lambda cb, skeleton, tables, a, first: setattr(a, "posture", "Standing"))
+    p = plan.make(cb, NameTables(TABLES), "pose", nsfw=False)
+    made = [a.name for a in p.assets if a.shape]
+    assert made[:2] == ["Finger Pose 5 (Left)", "Finger Pose 5 (Right)"] and len(made) == 8

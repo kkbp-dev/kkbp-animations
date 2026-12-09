@@ -8,7 +8,7 @@ fitted to that character.
   character's own hips joint.
 - An Animation is resampled onto whole frames of the scene's frame rate; a Pose stays one key on frame 1.
 - The new action becomes the Rig's active action. The one it replaces stays in the file (a fake user
-  keeps it when nothing else uses it). The limbs are switched to FK, as the assets were made, and an
+  keeps it when nothing else uses it). The limbs and fingers are switched to FK, as the assets were made, and an
   Animation sets the scene's frame range. Repeat makes a looping Clip's action cycle.
 """
 
@@ -21,15 +21,14 @@ from mathutils import Euler, Quaternion
 
 from ... import kkbp
 from ...extractor.cards import CardError, read_card
-from .. import fit, games
+from .. import fit, games, switches
 
 META = "kkbp_animations"
 MEMBERS = "kkbp_animations_members"
 VERSION = 3            # the asset data Apply reads (builder/blender/assets.py)
 SLOT = "Rig"
 # The Rig's own controls and switches that KKBP's retarget sets (Rigify's names, from KKBP's Rigify Hook).
-TORSO = "torso"
-LIMBS = ("Left arm", "Right arm", "Left leg", "Right leg")
+TORSO = switches.TORSO
 
 
 class ApplyError(Exception):
@@ -140,14 +139,18 @@ def fcurves(action) -> list:
 
 
 class _Channels:
-    """One action's keyed controls: for each, its rotation curves (quaternion or Euler) and location."""
+    """One action's keyed controls: for each, its rotation curves (quaternion or Euler) and location. A
+    Pose's keyed switches (`pose.bones["Left arm_parent"]["IK_FK"]`, builder/blender/assets.py) aren't
+    controls: _fk sets them instead, and keying them on the character's action would lock its sliders."""
 
     def __init__(self, action):
         self.controls = {}
         for fc in fcurves(action):
             if not fc.data_path.startswith('pose.bones["'):
                 continue
-            name, _, prop = fc.data_path[len('pose.bones["'):].partition('"].')
+            name, found, prop = fc.data_path[len('pose.bones["'):].partition('"].')
+            if not found:   # a custom property, such as a switch
+                continue
             self.controls.setdefault(name, {}).setdefault(prop, {})[fc.array_index] = fc
         start, end = action.frame_range
         self.start, self.length = start, end - start
@@ -217,7 +220,7 @@ def apply(scene, ch, asset, *, repeat: bool = False) -> Applied:
 
     action = _write(f"{asset.name} ({ch.name})", rig, keys, data["loop"] and repeat and not pose)
     _use(rig, action)
-    _fk(rig)
+    _fk(rig, keys)
     if not pose:
         scene.frame_start, scene.frame_end = 1, 1 + frames
     return Applied(ch.name, action, value, estimated, note)
@@ -289,15 +292,8 @@ def _use(rig, action):
         ad.action_slot = action.slots[0]
 
 
-def _fk(rig):
-    """The limbs in FK and the head and neck following the torso, as the assets were made."""
-    for limb in LIMBS:
-        pb = rig.pose.bones.get(f"{limb}_parent")
-        if pb is not None and "IK_FK" in pb:
-            pb["IK_FK"] = 1.0
-    torso = rig.pose.bones.get(TORSO)
-    if torso is not None:
-        for prop in ("neck_follow", "head_follow"):
-            if prop in torso:
-                torso[prop] = 1.0
+def _fk(rig, keyed):
+    """The limbs, and the chains the asset poses through their FK controls such as the fingers, in FK,
+    and the head and neck following the torso, as the assets were made (apply/switches.py)."""
+    switches.set_all(rig, switches.values(rig, keyed, body=True))
     rig.update_tag()

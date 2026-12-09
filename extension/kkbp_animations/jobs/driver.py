@@ -150,6 +150,25 @@ def result(folder, item_id: str) -> dict | None:
     return _json(Path(folder) / DONE / f"{item_id}.json")
 
 
+def library_stamps(folder) -> dict[str, tuple[int, int]]:
+    """When each library of the builds folder `folder` last changed: its build.json's time stamp and size, which the
+    driver writes after Set Up and after every library file it builds, by kind. A library without one is
+    left out, and so is everything when Set Up hasn't run. Blender reads its asset libraries again when
+    these change (ui/session.py)."""
+    try:
+        settings = Settings.load(folder)
+    except (OSError, ValueError, TypeError):
+        return {}
+    out = {}
+    for kind in KINDS:
+        try:
+            found = (settings.library(kind) / LIBRARY_STATE).stat()
+            out[kind] = (found.st_mtime_ns, found.st_size)
+        except OSError:
+            continue
+    return out
+
+
 def cancel(folder, item_id: str | None = None):
     """Cancels one item, queued or running, or with no id everything queued and the item running."""
     folder = Path(folder)

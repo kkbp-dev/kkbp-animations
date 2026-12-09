@@ -1,4 +1,5 @@
-"""What the Builder needs to know about each Game's skeleton: the bones it measures a pose by.
+"""What the Builder needs to know about each Game's skeleton: the bones it measures a pose by, and how a
+bone's name says its side (to mirror a Hand Shape, ADR 0019).
 
 These names are the only markers the games give for the hips, knees, feet and fingers in a Clip
 (CLAUDE.md, "Find things by meaning"), so they are listed here, once per Game.
@@ -21,6 +22,16 @@ class Skeleton:
     ankles: tuple[str, str]
     hands: tuple[str, str]
     fingers: dict                # side -> finger -> the finger's joints, base first, tip last
+    side_marks: tuple[str, str] = ("_L", "_R")   # what ends a left and a right bone's name
+
+    def other_side(self, name: str) -> str | None:
+        """The name of the bone on the other side mirroring `name`, or None for a bone of neither side."""
+        left, right = self.side_marks
+        if name.endswith(left):
+            return name[: -len(left)] + right
+        if name.endswith(right):
+            return name[: -len(right)] + left
+        return None
 
 
 def _kk_fingers():

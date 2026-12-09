@@ -53,8 +53,9 @@ for path in sorted(library.rglob("*.blend")):
         if preview is not None and preview.image_size[0]:
             size = tuple(preview.image_size)
             px = preview.image_pixels_float[:]
-            first = px[:3]
-            covered = sum(1 for i in range(0, len(px), 4) if abs(px[i] - first[0]) > 0.02) / (len(px) // 4)
+            first = px[:4]   # a corner: the background, transparent since ADR 0022
+            covered = sum(1 for i in range(0, len(px), 4)
+                          if abs(px[i] - first[0]) > 0.02 or abs(px[i + 3] - first[3]) > 0.02) / (len(px) // 4)
         meta = action["kkbp_animations"].to_dict() if "kkbp_animations" in action else {}
         members = sorted(action["kkbp_animations_members"].keys()) if "kkbp_animations_members" in action else []
         assets[action.name] = {
