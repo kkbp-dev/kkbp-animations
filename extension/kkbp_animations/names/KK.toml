@@ -1518,7 +1518,7 @@
 "special" = "Special"
 "lesbian" = "Lesbian"
 "multiple_girls" = "Multiple Girls"
-"darkness" = "Darkness"
+"darkness" = "Multiple Guys"  # the game's darkness group
 
 [variants.motion]
 "0" = "Pattern 1"
