@@ -11,6 +11,10 @@ thumbnail, and what Apply needs to know about it (Phase 5) on the action.
 - A **Hand Shape** (ADR 0019) is one key on frame 1 in both kinds of library: the bones below its hand,
   posed as builder.shapes works them out, retargeted; or a hand-made one's finger controls, keyed as
   names/hand_made.json holds them.
+- **A Pose keys the Rig's switches** (Pose Library only) on frame 1, as the asset was made, so Blender's own
+  Apply Pose works on a Rig left in IK (kkbp-dev/kkbp-animations#9, apply/switches.py): a body Pose the
+  limbs in FK and the neck and head following the torso; any Pose each chain it keys the FK controls of,
+  such as a hand's fingers, in FK. Apply leaves these curves out: it sets the switches itself.
 - **What Apply needs** is on the action as `kkbp_animations` (META): the Clip's length, rate and loop,
   whether it is a Hand Shape and where it comes from (tools/blender/apply_check.py rebuilds its truth),
   the Height Blend's thresholds, and the Reference Character's Rig at rest (`rig`): where the game's hips
@@ -24,6 +28,7 @@ from __future__ import annotations
 import bpy
 from mathutils import Matrix
 
+from ...apply import switches
 from .. import shapes
 from . import previews, source
 
@@ -64,6 +69,8 @@ def make(stage, cb, a, kind: str, skeleton, *, thumbnail: bool = True) -> list:
         if action.slots:
             action.slots[0].name_display = SLOT
     _mark(asset, a, cb, kind, _rig(stage, ch, asset))
+    if kind == "pose":
+        _switches(rig, asset, body=a.hand is None)
     if a.blend:
         asset[MEMBERS] = {f"{m['threshold']:g}": made[m["clip"]] for m in a.blend["members"]}
     if thumbnail:
@@ -91,6 +98,8 @@ def _hand_shape(stage, cb, a, kind: str, skeleton, *, thumbnail: bool):
     if asset.slots:
         asset.slots[0].name_display = SLOT
     _mark(asset, a, cb, kind, _rig(stage, ch, asset))
+    if kind == "pose":
+        _switches(rig, asset, body=a.hand is None)
     if thumbnail:
         _thumbnail(stage, ch, asset, a, skeleton, 1)
     _rest(rig)
@@ -112,6 +121,18 @@ def _keyed(rig, values: dict, name: str):
     action = rig.animation_data.action
     rig.animation_data.action = None
     return action
+
+
+def _switches(rig, action, body: bool):
+    """Keys on frame 1 of `action`, in its slot, the switches it was made with (apply/switches.py)."""
+    keyed = {fc.data_path.split('"')[1] for fc in fcurves(action) if '"].' in fc.data_path}
+    _use(rig, action)
+    for path, (control, prop, value) in switches.values(rig, keyed, body=body).items():
+        pb = rig.pose.bones[control]
+        pb[prop] = value
+        if not pb.keyframe_insert(f'["{prop}"]', frame=1):
+            raise RuntimeError(f"couldn't key {path} on {action.name}")
+    rig.animation_data.action = None
 
 
 def _thumbnail(stage, ch, asset, a, skeleton, frame: int):
