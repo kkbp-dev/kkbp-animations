@@ -193,12 +193,26 @@ def test_every_leaf_the_golden_libraries_have_is_a_leaf_choice():
     from kkbp_animations.builder.plan import leaf_choices
 
     choices = leaf_choices(NameTables.load("KK"))
-    assert len(choices) == 13 and len({c for c, _ in choices}) == 13
+    assert len(choices) == 14 and len({c for c, _ in choices}) == 14
+    assert [c for c, _ in choices].index("SFW/Battle.blend") == [c for c, _ in choices].index("SFW/Hands.blend") + 1
     snapshot = json.loads((REPO / "tests" / "snapshots" / "library" / "KK.json").read_text(encoding="utf-8"))
     for kind in ("pose", "animation"):
         for file in snapshot[kind]["files"]:   # SFW/Standing/01.blend is a file of the leaf SFW/Standing.blend
             leaf = file.rsplit("/", 1)[0] + ".blend"
             assert (leaf, leaf.startswith("NSFW/")) in choices, file
+
+
+def test_a_catalog_row_puts_an_sfw_asset_in_its_catalog_and_keeps_its_posture_as_a_tag(cb):
+    tables = NameTables({**TABLES, "catalogs": {"studio/0/9": "Eating", "hand/0": "Not Hands"}})
+    p = plan.make(cb, tables, "pose", nsfw=True)
+    a = names(p)
+    eat = a["Eat"]
+    assert eat.catalog == "KKBP Poses/SFW/Eating" and eat.leaf == "SFW/Eating.blend"
+    assert eat.posture == "Standing" and "Standing" in eat.tags
+    assert a["Stand"].catalog == "KKBP Poses/SFW/Standing"
+    assert a["Fist (Left)"].catalog == "KKBP Poses/SFW/Hands"   # a hand pose stays under Hands
+    assert all(x.catalog.split("/")[1] == "NSFW" for x in p.assets if x.nsfw)
+    assert "KKBP Poses/SFW/Eating" in p.catalogs
 
 
 def test_each_leaf_is_split_into_files_of_at_most_file_size_assets(cb, monkeypatch):

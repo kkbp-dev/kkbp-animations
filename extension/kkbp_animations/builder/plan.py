@@ -8,7 +8,8 @@ Bundle and the Name Tables before Blender makes anything (D4, D5, D7, D12, D13).
   its H animations, the maker, story mode, preferring an SFW entry. It is NSFW only if every entry
   playing it is NSFW.
 - **A Height Blend's asset** holds its middle member (`_M`, ADR 0004); the others go beside it.
-- **Catalogs** (D12): `SFW/<Posture>`, `SFW/Hands` for hand poses, `NSFW/<H kind>`. Each catalog leaf is
+- **Catalogs** (D12): `SFW/<Posture>`, `SFW/Hands` for hand poses, `NSFW/<H kind>`, or the SFW catalog the
+  Name Tables give the first entry instead of its Posture (`SFW/Battle`, ADR 0020). Each catalog leaf is
   a folder of .blend files of at most FILE_SIZE assets each, in plan order (D21, ADR 0016): building an
   asset rewrites only its own file.
 - **Tags** (D13): everything searchable, in English plus the Build's languages where it is a tag word.
@@ -158,11 +159,11 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
 
 def leaf_choices(tables: NameTables) -> list[tuple[str, bool]]:
     """Every catalog leaf a library of this Game can have (D12), as (library-relative .blend path, NSFW), in
-    the order the N-panel lists them: the Postures, the hand poses, then the H kinds. A Build can be limited
-    to some of them (D21)."""
+    the order the N-panel lists them: the Postures, the hand poses, the Name Tables' own SFW catalogs
+    (ADR 0020), then the H kinds. A Build can be limited to some of them (D21)."""
     from ..bundle import closed_sets
 
-    sfw = [*(f"SFW/{p}" for p in postures.POSTURES), "SFW/Hands"]
+    sfw = [*(f"SFW/{p}" for p in postures.POSTURES), "SFW/Hands", *(f"SFW/{c}" for c in tables.sfw_catalogs())]
     nsfw = [f"NSFW/{tables.kind(k)}" for k in closed_sets()["h-group"]]
     return [(f"{leaf}.blend", False) for leaf in sfw] + [(f"{leaf}.blend", True) for leaf in nsfw]
 
@@ -209,7 +210,7 @@ def _catalog(tables, a: Asset, first: dict, positions) -> str:
     if a.hand:
         return "SFW/Hands"
     if not a.nsfw:
-        return f"SFW/{a.posture}"
+        return f"SFW/{tables.catalog_for(first) or a.posture}"
     return f"NSFW/{tables.kind(_kind(a, positions))}"
 
 
