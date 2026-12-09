@@ -65,7 +65,7 @@ The Rigify control rig KKBP gives a character it imports; the bones every Pose a
 _Avoid_: armature, skeleton, control rig
 
 **Posture**:
-What a Pose's body is doing as a whole, such as standing, sitting, kneeling or lying; the catalog an SFW asset goes in.
+What a Pose's body is doing as a whole, such as standing, sitting, kneeling or lying; the catalog an SFW asset goes in, unless the Name Tables give it another (Battle).
 _Avoid_: stance, position
 
 **Reference Character**:
@@ -111,7 +111,7 @@ The list that ships with the extension for each Game, of every game Clip the Sou
 _Avoid_: index, manifest, dedupe list
 
 **Name Tables**:
-The curated English names, tag words in every language, Posture corrections and camera angles that give assets their names, catalogs and tags.
+The curated English names, tag words in every language, Posture corrections, catalogs and camera angles that give assets their names, catalogs and tags.
 _Avoid_: translations, dictionary
 
 **Set Up**:
