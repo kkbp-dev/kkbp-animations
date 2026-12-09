@@ -4,7 +4,9 @@ saved in a .blend file.
 
 Work goes through the driver's queue (jobs/driver.py): Set Up, Build Catalogs, Build Poses and Apply on a
 Stand-in each add an item to it and start a driver if none is running. The driver stops when this
-Blender is gone and leaves the queue; Resume starts another.
+Blender is gone and leaves the queue; Resume starts another. When the driver has nothing left to do and a
+library changed, Blender reads its asset libraries again, once, so built assets replace their Stand-ins on
+screen (an Apply does that itself as soon as its asset is built).
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ import bpy
 from .. import VERSION, compat, deps, kkbp
 from ..extractor.games import Install, NotAGameFolder, UnsupportedGame, detect
 from ..jobs import driver
+from . import library
 
 POLL_SECONDS = 0.5
 STARTING_SECONDS = 10.0   # a driver just started may not hold its lock yet
@@ -37,6 +40,7 @@ class Session:
         self.problems = deps.problems()
         self.kicked = 0.0                    # when this Blender last started a driver
         self._plans: dict = {}
+        self._stamps: dict = {}              # the libraries' stamps the asset libraries were last read at
 
     # --- the game install ------------------------------------------------------------------------
 
@@ -77,6 +81,7 @@ class Session:
         """Shows the builds folder `folder`, such as after the output folder changes or Blender restarts."""
         if self.folder != folder:
             self.folder = folder
+            self._stamps = driver.library_stamps(folder) if folder is not None else {}
             self.refresh()
             if self.driving:
                 start_timer()
@@ -90,6 +95,16 @@ class Session:
         self.queue = driver.queued(self.folder)
         self.driving = driver.running(self.folder)
         return self.driving or (bool(self.queue) and self._starting())
+
+    def libraries_changed(self) -> bool:
+        """Whether the driver wrote a library since the asset libraries were last read."""
+        return self.folder is not None and driver.library_stamps(self.folder) != self._stamps
+
+    def refresh_libraries(self, context):
+        """Has Blender read its asset libraries again, and notes the libraries as read."""
+        if self.folder is not None:
+            self._stamps = driver.library_stamps(self.folder)
+        library.refresh_libraries(context)
 
     def _starting(self) -> bool:
         return time.time() - self.kicked < STARTING_SECONDS
@@ -137,7 +152,10 @@ def session() -> Session:
 
 
 def _tick():
-    going = session().refresh()
+    s = session()
+    going = s.refresh()
+    if not going and s.libraries_changed():   # the whole run is over: read the libraries again, once
+        s.refresh_libraries(bpy.context)
     for window in bpy.context.window_manager.windows:
         for area in window.screen.areas:
             if area.type in ("VIEW_3D", "PREFERENCES", "FILE_BROWSER"):

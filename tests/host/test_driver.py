@@ -349,3 +349,20 @@ def test_the_finish_step_writes_both_catalog_files_and_reports(tmp_path):
         cats = (s.library(kind) / "blender_assets.cats.txt").read_text()
         assert f"KKBP {kind}/SFW/Standing:" in cats and f"KKBP {kind}/SFW/Sitting:" in cats
         assert json.loads((s.library(kind) / driver.REPORT_JSON).read_text())["assets"]["stand_ins"] == 153
+
+
+# --- what Blender watches to read its asset libraries again ------------------------------------------
+
+def test_library_stamps_change_when_set_up_or_a_build_writes_a_library(tmp_path):
+    s = settings(tmp_path)
+    assert driver.library_stamps(s.folder) == {}   # no Set Up yet
+    s.save()
+    assert driver.library_stamps(s.folder) == {}   # settings, but no library yet
+    serve(s, Item("setup"))
+    before = driver.library_stamps(s.folder)
+    assert set(before) == set(driver.KINDS)
+    serve(s, Item("build", kind="pose", keys=["s3"]))
+    after = driver.library_stamps(s.folder)
+    assert after["pose"] != before["pose"] and after["animation"] == before["animation"]
+    serve(s, Item("build", kind="pose", keys=["s3"]))   # nothing left to build: nothing written
+    assert driver.library_stamps(s.folder) == after
