@@ -4,7 +4,7 @@ Stand-ins (ADR 0016) need thumbnails before anything is built, and a thumbnail c
 
 A thumbnail isn't game content in the sense of ADR 0005. It is an image rendered in Blender, outside the game, of the Reference Character made from a Built-in Card; no mesh, texture or Clip from the game's files is in it, and none can be taken back out of it. ADR 0005 still keeps everything else out: bundles, decoded Clips, Export Bundles, built libraries, meshes and textures.
 
-The thumbnails are WebP at quality 85, 256 pixels, about 3.8 KB each: one file per Game (`extension/kkbp_animations/thumbnails/KK.zip`, about 16 MB for KK's 4,305 assets with NSFW), committed through LFS like the Built-in Cards, and written by a developer tool from a full Build. Each is named after its asset's key, the Content Hash of its Clip or Height Blend, which is the same on every install with the same game data. One set serves both libraries: an Animation's thumbnail shows its middle frame, which is its Pose.
+The thumbnails are WebP at quality 85, 256 pixels, with a transparent background since ADR 0022, about 3.8 KB each: one file per Game (`extension/kkbp_animations/thumbnails/KK.zip`, about 16 MB for KK's 4,305 assets with NSFW), committed through LFS like the Built-in Cards, and written by a developer tool from a full Build. Each is named after its asset's key, the Content Hash of its Clip or Height Blend, which is the same on every install with the same game data. One set serves both libraries: an Animation's thumbnail shows its middle frame, which is its Pose.
 
 ## Considered Options
 
