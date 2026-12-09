@@ -1,5 +1,5 @@
 """The Name Tables (D13, D14): the English names of assets, catalogs and tag words, the Posture
-corrections and the camera angles, curated per Game in names/<Game>.toml, and the tag words in other
+corrections, the SFW catalogs other than the Posture (ADR 0020) and the camera angles, curated per Game in names/<Game>.toml, and the tag words in other
 languages in names/languages/<locale>.toml. This module only reads them. Never imports bpy.
 
 The tables find an entry by its identity in its Source List, never by its Japanese text (a translation
@@ -22,11 +22,15 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
+from .postures import POSTURES
+
 TABLES = Path(__file__).resolve().parent.parent / "names"
 # Blender's locales with a table of tag words (KKBP's languages); Blender's two Portuguese share one.
 LANGUAGES = {"de_DE": "de_DE", "es": "es", "fr_FR": "fr_FR", "id_ID": "id_ID", "ja_JP": "ja_JP", "pt_BR": "pt_BR",
              "pt_PT": "pt_BR", "ru_RU": "ru_RU", "th_TH": "th_TH", "zh_HANS": "zh_HANS"}
 HANDS = ("left", "right")
+# SFW catalogs the plan makes itself: a `[catalogs]` row can't name one.
+OWN_CATALOGS = ("Hands", *POSTURES)
 CAMERAS = ("three_quarter", "front", "side", "back", "top", "palm", "knuckles")
 # The tag words every library has, in English; the languages' tables translate each of them.
 WORDS = ("SFW", "NSFW", "female", "male", "loop", "once", "still", "hands open", "hands relaxed", "fists",
@@ -77,6 +81,12 @@ class NameTables:
         self.variants: dict[str, dict[str, str]] = data.get("variants", {})
         self.sources: dict[str, str] = data.get("sources", {})
         self.postures: dict[str, str] = data.get("postures", {})
+        self.catalogs: dict[str, str] = data.get("catalogs", {})
+        bad = sorted(k for k, v in self.catalogs.items()
+                     if not isinstance(v, str) or not v.strip() or "/" in v or v in OWN_CATALOGS)
+        if bad:
+            raise ValueError(f"{source}: catalogs {bad} need a catalog name of their own, without '/', "
+                             f"other than {', '.join(OWN_CATALOGS)}")
         self.cameras: dict[str, str] = data.get("cameras", {})
         bad = sorted(v for v in self.cameras.values() if v not in CAMERAS)
         if bad:
@@ -167,6 +177,18 @@ class NameTables:
         if e["source"] == "studio":
             return self.postures.get(f"studio/{e['group']}/{e['category']}")
         return None
+
+    def catalog_for(self, e: dict) -> str | None:
+        """The SFW catalog the tables give this entry, its Studio category or its Studio group instead of
+        its Posture (ADR 0020), or None."""
+        keys = _keys(e)
+        if e["source"] == "studio":
+            keys += [f"studio/{e['group']}/{e['category']}", f"studio/{e['group']}"]
+        return next((self.catalogs[k] for k in keys if k in self.catalogs), None)
+
+    def sfw_catalogs(self) -> list[str]:
+        """The SFW catalogs the tables add, in the order they first appear."""
+        return list(dict.fromkeys(self.catalogs.values()))
 
     def camera_for(self, e: dict) -> str | None:
         return next((self.cameras[k] for k in _keys(e) if k in self.cameras), None)
