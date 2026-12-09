@@ -12,7 +12,8 @@ library has built (a Build of some catalog leaves, such as SFW/Hands for new Han
 picture replacing an old one of the same key. Stand-ins are never read. One set serves both libraries: an Animation's thumbnail is its middle frame,
 which is its Pose. Commit the zip through LFS. Renders the set again only in the sense that it reads a new
 full Build's previews; make that Build first, with NSFW, when the Reference Characters, the thumbnails' look
-or the Name Tables' camera angles change (about 2 h).
+or the Name Tables' camera angles change (about 2 h), with --sfw-thumbnails so every thumbnail shows Outfit 00:
+tools/build_library.py BUNDLE "<out>/KK Poses" --kind pose --nsfw --sfw-thumbnails --work <new folder>.
 """
 
 from __future__ import annotations

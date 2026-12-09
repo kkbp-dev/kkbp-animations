@@ -84,7 +84,8 @@ def write_library(plan_file, library, carry: dict[str, dict], *, thumbnails_fold
     return {"files": files}
 
 
-def build_file(work, plan_file, file: str, keys: list[str], library, bundle_folder, *, thumbnails: bool = True) -> dict:
+def build_file(work, plan_file, file: str, keys: list[str], library, bundle_folder, *, thumbnails: bool = True,
+               thumbnail_outfit: int | None = None) -> dict:
     """Makes the assets `keys` of the library file `file` and writes the file again, each in its Stand-in's
     place; returns what was made."""
     bpy.ops.wm.open_mainfile(filepath=str(Path(work) / STAGE_FILE))
@@ -99,7 +100,7 @@ def build_file(work, plan_file, file: str, keys: list[str], library, bundle_fold
         if a.key not in wanted:
             continue
         started = time.perf_counter()
-        actions = assets.make(st, cb, a, plan.kind, skeleton, thumbnail=thumbnails)
+        actions = assets.make(st, cb, a, plan.kind, skeleton, thumbnail=thumbnails, thumbnail_outfit=thumbnail_outfit)
         made.update(actions)
         report.append({"key": a.key, "name": a.name, "actions": [x.name for x in actions],
                        "seconds": round(time.perf_counter() - started, 2)})

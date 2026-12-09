@@ -38,8 +38,9 @@ MEMBERS = "kkbp_animations_members"
 VERSION = 3          # 3: Stand-ins (ADR 0016), `stand_in` on every asset's META
 
 
-def make(stage, cb, a, kind: str, skeleton, *, thumbnail: bool = True) -> list:
-    """The asset's actions, the asset itself first."""
+def make(stage, cb, a, kind: str, skeleton, *, thumbnail: bool = True, thumbnail_outfit: int | None = None) -> list:
+    """The asset's actions, the asset itself first. `thumbnail_outfit`: the Outfit its thumbnail shows, if
+    not the asset's own; the shipped pack shows every asset in Outfit 00."""
     if a.shape is not None:
         return [_hand_shape(stage, cb, a, kind, skeleton, thumbnail=thumbnail)]
     ch = stage.show(a.sex, 1 if a.nsfw else 0)
@@ -74,6 +75,8 @@ def make(stage, cb, a, kind: str, skeleton, *, thumbnail: bool = True) -> list:
     if a.blend:
         asset[MEMBERS] = {f"{m['threshold']:g}": made[m["clip"]] for m in a.blend["members"]}
     if thumbnail:
+        if thumbnail_outfit is not None:
+            ch = stage.show(a.sex, thumbnail_outfit)
         _thumbnail(stage, ch, asset, a, skeleton, 1 if kind == "pose" else cb.clips[a.clip]["frames"] // 2 + 1)
     _rest(rig)
     return [asset, *others]
