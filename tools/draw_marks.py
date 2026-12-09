@@ -2,7 +2,8 @@
 `extension/kkbp_animations/thumbnails/`:
 
 - `mark.png`: the Stand-in's mark, a 256 px RGBA overlay that Set Up lays over each shipped thumbnail: a
-  dashed outline and a hammer badge in the top right corner.
+  dashed outline, light with a dark edge so it shows on a light theme and a dark one (the thumbnails are
+  transparent, ADR 0022), and a hammer badge in the top right corner.
 - `not-built.png`: what a Stand-in with no shipped thumbnail shows: the mark on a plain grey tile, with a
   larger hammer in the middle.
 
@@ -20,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "extension" / "kkbp_animations" / "thumbnails"
 SIZE = 256
 K = 4                                   # drawn at 4x, then shrunk, for smooth edges
-OUTLINE = (70, 70, 80, 255)
+DASH, DASH_EDGE = (215, 215, 222, 255), (25, 25, 30, 230)   # light with a dark edge: seen on any theme
 BADGE = (45, 45, 50, 235)
 WHITE = (255, 255, 255, 255)
 TILE = (88, 88, 94, 255)
@@ -37,17 +38,18 @@ def hammer(size: int) -> Image.Image:
 
 
 def dashes(d: ImageDraw.ImageDraw, w: int):
-    m, dash, gap, width = 6 * K, 14 * K, 9 * K, 3 * K
-    for y in (m, w - m):
-        x = m
-        while x < w - m:
-            d.line([x, y, min(x + dash, w - m), y], fill=OUTLINE, width=width)
-            x += dash + gap
-    for x in (m, w - m):
-        y = m
-        while y < w - m:
-            d.line([x, y, x, min(y + dash, w - m)], fill=OUTLINE, width=width)
-            y += dash + gap
+    m, dash, gap = 6 * K, 14 * K, 9 * K
+    for colour, width, grow in ((DASH_EDGE, 5 * K, K), (DASH, 3 * K, 0)):
+        for y in (m, w - m):
+            x = m
+            while x < w - m:
+                d.line([x - grow, y, min(x + dash, w - m) + grow, y], fill=colour, width=width)
+                x += dash + gap
+        for x in (m, w - m):
+            y = m
+            while y < w - m:
+                d.line([x, y - grow, x, min(y + dash, w - m) + grow], fill=colour, width=width)
+                y += dash + gap
 
 
 def mark() -> Image.Image:
