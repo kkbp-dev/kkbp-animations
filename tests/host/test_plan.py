@@ -87,11 +87,25 @@ def test_nsfw_off_leaves_every_nsfw_entry_out(cb):
 def test_h_assets_are_named_by_position_state_and_sex_and_tagged_with_their_partners(cb):
     a = names(plan.make(cb, NameTables(TABLES), "pose", nsfw=True))
     female, male = a["Missionary - Idle (Female)"], a["Missionary - Idle (Male)"]
-    assert female.catalog == "KKBP Poses/NSFW/Insertion" and female.nsfw
+    assert female.catalog == "KKBP Poses/NSFW/Insertion/Missionary" and female.nsfw
     assert female.partners == ["Missionary - Idle (Male)"] and male.partners == ["Missionary - Idle (Female)"]
     assert "Missionary - Idle (Male)" in female.tags
     assert a["Caress - Idle"].partners == []
     assert {"Missionary - Slow loop (Female) - Pattern 1", "Missionary - Slow loop (Female) - Pattern 2"} <= set(a)
+
+
+def test_nsfw_catalogs_split_by_h_position_and_leaves_stay_per_h_kind(cb, monkeypatch):
+    monkeypatch.setattr(plan, "FILE_SIZE", 2)
+    p = plan.make(cb, NameTables(TABLES), "pose", nsfw=True)
+    a = names(p)
+    assert a["Missionary - Idle (Male)"].catalog == "KKBP Poses/NSFW/Insertion/Missionary"
+    assert a["Caress - Idle"].catalog == "KKBP Poses/NSFW/Caress/Caress"
+    h = [x for x in p.assets if x.nsfw and x.catalog.count("/") == 3]
+    assert h and all(x.leaf == "/".join(x.catalog.split("/")[1:3]) + ".blend" for x in h)
+    assert {"KKBP Poses/NSFW", "KKBP Poses/NSFW/Insertion"}.isdisjoint(p.catalogs)   # parents come from catalogs.with_parents
+    for leaf, members in p.leaves().items():   # within a leaf, each file holds the catalogs in order
+        cats = [x.catalog for f in sorted({m.file for m in members}) for x in members if x.file == f]
+        assert cats == sorted(cats), leaf
 
 
 def test_story_nsfw_states_go_under_lesbian_and_name_the_personality(cb):

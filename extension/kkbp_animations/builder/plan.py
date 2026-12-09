@@ -8,10 +8,11 @@ Bundle and the Name Tables before Blender makes anything (D4, D5, D7, D12, D13).
   its H animations, the maker, story mode, preferring an SFW entry. It is NSFW only if every entry
   playing it is NSFW.
 - **A Height Blend's asset** holds its middle member (`_M`, ADR 0004); the others go beside it.
-- **Catalogs** (D12): `SFW/<Posture>`, `SFW/Hands` for hand poses, `NSFW/<H kind>`, or the SFW catalog the
-  Name Tables give the first entry instead of its Posture (`SFW/Battle`, ADR 0020). Each catalog leaf is
-  a folder of .blend files of at most FILE_SIZE assets each, in plan order (D21, ADR 0016): building an
-  asset rewrites only its own file.
+- **Catalogs** (D12): `SFW/<Posture>`, `SFW/Hands` for hand poses, `NSFW/<H kind>/<H Position>` (ADR 0021),
+  or the SFW catalog the Name Tables give the first entry instead of its Posture (`SFW/Battle`, ADR 0020).
+  A catalog leaf, what a catalog checkbox builds, is the path's first two levels (`NSFW/Service`). Each is a
+  folder of .blend files of at most FILE_SIZE assets each, by catalog then in plan order (D21, ADR 0016):
+  building an asset rewrites only its own file.
 - **Tags** (D13): everything searchable, in English plus the Build's languages where it is a tag word.
 - **Hand Shapes** (ADR 0019): after every other asset, a Left and a Right asset for each Hand Shape the Name
   Tables or names/hand_made.json name, under `SFW/Hands`, in both kinds of library (builder/shapes.py).
@@ -137,7 +138,7 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
         a.hand = first.get("hand") if first["source"] == "studio_hand" else None
         _analyse(cb, skeleton, tables, a, first)
         a.catalog = f"{root}/{_catalog(tables, a, first, positions)}"
-        a.leaf = a.catalog.split("/", 1)[1] + ".blend"
+        a.leaf = "/".join(a.catalog.split("/")[1:3]) + ".blend"   # an H kind, not its positions (ADR 0021)
         a.camera = tables.camera_for(first) or ("palm" if a.hand else "three_quarter")
 
     ordered = list(assets.values())
@@ -149,7 +150,7 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
     ordered += _hand_shapes(cb, skeleton, tables, ordered, root,
                             shapes.load_hand_made() if hand_made is None else hand_made)
     for leaf, members in Plan(kind, ordered, [], [], {}).leaves().items():
-        for n, a in enumerate(members):
+        for n, a in enumerate(sorted(members, key=lambda a: a.catalog)):   # a position's assets together
             a.file = f"{leaf.removesuffix('.blend')}/{n // FILE_SIZE + 1:02d}.blend"
     counts = {"assets": len(ordered), "nsfw": sum(a.nsfw for a in ordered),
               "height_blends": sum(a.blend is not None for a in ordered),
@@ -199,11 +200,14 @@ def _positions(cb) -> dict[int, tuple[dict, int, int]]:
     return out
 
 
+def _position(a: Asset, positions) -> dict | None:
+    """The H Position of the asset's first H entry, or None."""
+    return next((positions[i][0] for i, _ in a.plays if i in positions), None)
+
+
 def _kind(a: Asset, positions) -> str:
-    for i, _ in a.plays:
-        if i in positions:
-            return positions[i][0]["group"]
-    return "lesbian"   # the story states the Game lists as NSFW (KK: the lesbian states, D3)
+    pos = _position(a, positions)
+    return pos["group"] if pos else "lesbian"   # the story states the Game lists as NSFW (KK: the lesbian states, D3)
 
 
 def _catalog(tables, a: Asset, first: dict, positions) -> str:
@@ -211,7 +215,9 @@ def _catalog(tables, a: Asset, first: dict, positions) -> str:
         return "SFW/Hands"
     if not a.nsfw:
         return f"SFW/{tables.catalog_for(first) or a.posture}"
-    return f"NSFW/{tables.kind(_kind(a, positions))}"
+    pos = _position(a, positions)
+    where = f"/{tables.position(pos['characters'][0]['list'])}" if pos else ""   # ADR 0021
+    return f"NSFW/{tables.kind(_kind(a, positions))}{where}"
 
 
 def _base_name(cb, tables, a: Asset, positions) -> str:

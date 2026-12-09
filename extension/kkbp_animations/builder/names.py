@@ -51,6 +51,11 @@ def entry_key(e: dict) -> str:
     return f"h/{e['list']}/{e['row']}"
 
 
+def _path_safe(name: str) -> bool:
+    """Whether a name can be a level of a catalog path: Blender's catalog file splits on '/' and ':'."""
+    return "/" not in name and ":" not in name
+
+
 def _keys(e: dict) -> list[str]:
     """The entry's key, and for a personality's own story state also the shared state's, which the
     tables use for every personality."""
@@ -75,6 +80,9 @@ class NameTables:
         self.personalities: dict[str, str] = story.get("personalities", {})
         h = data.get("h", {})
         self.positions: dict[str, str] = h.get("positions", {})
+        bad = sorted(k for k, v in self.positions.items() if not _path_safe(v))
+        if bad:   # an H Position's name is part of a catalog path (ADR 0021)
+            raise ValueError(f"{source}: H Positions {bad} have a '/' or ':' in their names")
         self.h_states: dict[str, str] = h.get("states", {})
         self.h_rows: dict[str, str] = h.get("rows", {})
         self.kinds: dict[str, str] = h.get("kinds", {})
@@ -83,9 +91,9 @@ class NameTables:
         self.postures: dict[str, str] = data.get("postures", {})
         self.catalogs: dict[str, str] = data.get("catalogs", {})
         bad = sorted(k for k, v in self.catalogs.items()
-                     if not isinstance(v, str) or not v.strip() or "/" in v or v in OWN_CATALOGS)
+                     if not isinstance(v, str) or not v.strip() or not _path_safe(v) or v in OWN_CATALOGS)
         if bad:
-            raise ValueError(f"{source}: catalogs {bad} need a catalog name of their own, without '/', "
+            raise ValueError(f"{source}: catalogs {bad} need a catalog name of their own, without '/' or ':', "
                              f"other than {', '.join(OWN_CATALOGS)}")
         self.cameras: dict[str, str] = data.get("cameras", {})
         bad = sorted(v for v in self.cameras.values() if v not in CAMERAS)

@@ -65,7 +65,7 @@ def test_the_most_specific_catalog_row_wins():
     assert t.catalog_for({**e, "category": 26}) == "Battle"
 
 
-@pytest.mark.parametrize("value", ["Standing", "Hands", "SFW/Battle", "", 3])
+@pytest.mark.parametrize("value", ["Standing", "Hands", "SFW/Battle", "Battle: 1", "", 3])
 def test_a_catalog_row_needs_a_catalog_of_its_own(value):
     with pytest.raises(ValueError, match="catalogs"):
         names.NameTables({"catalogs": {"studio/8": value}})
@@ -75,3 +75,9 @@ def test_the_kk_tables_put_studios_battle_group_in_its_own_catalog():
     t = names.NameTables.load("KK")
     assert t.catalog_for({"source": "studio", "group": 8, "category": 40, "no": 1}) == "Battle"
     assert t.sfw_catalogs() == ["Battle"]
+
+
+@pytest.mark.parametrize("name", ["Missionary/Anal", "Missionary: Anal"])
+def test_an_h_position_name_can_be_a_catalog_level(name):
+    with pytest.raises(ValueError, match="H Positions"):
+        names.NameTables({"h": {"positions": {"HAnime_00_04_00": name}}})
