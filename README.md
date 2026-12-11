@@ -17,10 +17,10 @@ It runs in Blender on Windows, Mac and Linux. It reads the game's files directly
 
 ## Using it
 
-1. Install [KKBP](https://github.com/kkbp-dev/kkbp), then the kkbp-animations zip made for your platform, in Blender 5.2 or later (Preferences > Get Extensions > Install from Disk).
+1. Install [KKBP](https://github.com/kkbp-dev/kkbp) v2026.12.08 or later, then the kkbp-animations zip made for your platform, in Blender 5.2 or later (Preferences > Get Extensions > Install from Disk).
 2. In the 3D Viewport's sidebar, open the **KKBP Animations** tab. Pick your KK folder and an output folder, whether to include NSFW animations, and the languages you want tags in besides English.
 3. Press **Set Up**. It runs in the background for a few minutes, so Blender stays usable. The output folder gets both libraries (`KK Poses` and `KK Animations`) and the Clip Bundles they are built from.
-4. **Add to Asset Libraries**, and the Asset Browser and the KKBP asset shelf show both. Select a KKBP character, right click a pose asset, and click "Apply Pose to Selected Character". A background blender process is opened, the pose is automatically built and then applied to your character. Once a pose is built, the thumbnail changes to indicate the pose is available to use as a normal blender pose asset.
+4. **Add to Asset Libraries**, and the Asset Browser and the KKBP asset shelf show both. Select a KKBP character, right click a pose asset, and click **Apply to Selected Character**. A background blender process is opened, the pose is automatically built and then applied to your character. Once a pose is built, the thumbnail changes to indicate the pose is available to use as a normal blender pose asset.
 5. To build several at once, select them in the Asset Browser and right-click › **Build Poses** (or **Build Animations**). To build whole catalogs, tick them under **Build Catalogs** in the kkbp-animations sidebar tab, where each shows how long it takes. Builds run one at a time in the background; Cancel stops them and Resume carries on after Blender closes.
 
 Running Set Up again to add NSFW (or after an update), keeps what you built unless its animation changed. Your Blender preferences are never changed: the background Blenders keep theirs in the output's own `Clip Bundles` folder.
