@@ -5,6 +5,8 @@ Turn the animations of your own KK, KKS or SVS install into Blender asset librar
 - a **Pose Library**: one pose from every animation, ready for Blender's own pose library, and
 - an **Animation Library**: every animation, frame for frame.
 
+<p align="center"><img src="docs/images/readme/hero.png" alt="A KKBP character in Blender with the Lip Balm Idle pose applied, beside the Asset Browser showing the Pose Library's Standing catalog, where poses not built yet carry a hammer and a dashed outline" width="900"></p>
+
 Every asset has a thumbnail, a catalog (SFW or NSFW, then posture) and tags in your language, so you can find what it does. A button in the Asset Browser applies an asset to the selected KKBP character, fitted to that character's height and to your scene's frame rate.
 
 Setting up takes a few minutes: both libraries appear at once with every asset in them, each a **Stand-in** (marked with a hammer and a dashed outline) until you use it. Applying a Stand-in builds it in seconds, then applies it; from then on it is an ordinary asset that Blender's own pose tools work with too.
