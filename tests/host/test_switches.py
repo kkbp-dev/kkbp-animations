@@ -1,4 +1,4 @@
-"""apply.switches: the Rig's switches a Pose is made with (kkbp-dev/kkbp-animations#9), on a stand-in Rig."""
+"""apply.switches: the Rig's switches a Pose is made with, on a stand-in Rig."""
 
 from types import SimpleNamespace
 

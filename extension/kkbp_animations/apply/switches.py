@@ -1,4 +1,4 @@
-"""The switches of KKBP's Rigify Rig a Pose is made with (kkbp-dev/kkbp-animations#9): KKBP's retarget poses
+"""The switches of KKBP's Rigify Rig a Pose is made with: KKBP's retarget poses
 the limbs through their FK controls with the neck and head following the torso, so every asset is made with
 the limbs in FK (`IK_FK` 1 on each limb's `_parent` control) and `neck_follow` and `head_follow` 1 on the
 torso; a chain it poses through its FK controls, such as a finger, is in FK too (`FK_IK` 0 on the chain's IK

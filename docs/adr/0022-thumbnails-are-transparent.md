@@ -1,6 +1,6 @@
 # Thumbnails are transparent
 
-The thumbnails were rendered on a light grey background (sRGB 232) with a grey floor, which glares in Blender's default dark theme, where the Asset Browser's tiles sit on sRGB 40 (kkbp-dev/kkbp-animations#5). Blender draws a preview's transparency over the Asset Browser's and the asset shelf's own colour, so a thumbnail with no background suits whichever theme the user has, light or dark.
+The thumbnails were rendered on a light grey background (sRGB 232) with a grey floor, which glares in Blender's default dark theme, where the Asset Browser's tiles sit on sRGB 40. Blender draws a preview's transparency over the Asset Browser's and the asset shelf's own colour, so a thumbnail with no background suits whichever theme the user has, light or dark.
 
 So every thumbnail is rendered with a transparent background. The floor is kept only as its shadow: black, as opaque as the shadow on it is deep, 35% at its darkest, clear where the sun reaches it, so seated and lying poses still stand on something. The outlines are near black (sRGB 15), not dark grey, since a grey line reads as a lighter rim on a dark theme, and opaque where they meet the figure's soft edge. The Stand-in's dashed outline is light with a dark edge, to show on both. The "not built" picture stays an opaque grey tile: a placeholder, whose hammer would be lost on the light theme's grey.
 

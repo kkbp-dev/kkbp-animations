@@ -1,6 +1,6 @@
 # Hand Shapes come from Poses or are hand-made
 
-D12 put only Studio's own hand poses under `Hands`: 21 shapes, each for the left and the right hand. The legacy Pose library 2.0 had 45 of its own there (Claw, Closed Fist, Finger Pose, Grip, Hand Around Hips, Open Palm, Relaxed Hand), and users missed the variety (kkbp-dev/kkbp-animations#2). Compared with every Pose of a full KK Build, finger joint by finger joint, 40 of them are one hand of a body Pose: 26 within 1°, the rest within 12° and alike to the eye, the small difference likely from the old importer. Four (Finger Pose 5, 6, 8 and 10) are 19° to 48° from every Pose: the user made them by hand in Blender. One was the same hand as another (Open Palm 4, dropped).
+D12 put only Studio's own hand poses under `Hands`: 21 shapes, each for the left and the right hand. The legacy Pose library 2.0 had 45 of its own there (Claw, Closed Fist, Finger Pose, Grip, Hand Around Hips, Open Palm, Relaxed Hand), and users missed the variety. Compared with every Pose of a full KK Build, finger joint by finger joint, 40 of them are one hand of a body Pose: 26 within 1°, the rest within 12° and alike to the eye, the small difference likely from the old importer. Four (Finger Pose 5, 6, 8 and 10) are 19° to 48° from every Pose: the user made them by hand in Blender. One was the same hand as another (Open Palm 4, dropped).
 
 So a library also gets **Hand Shapes**: one hand of a Pose, taken alone as a hand-pose asset under `SFW/Hands`, after Studio's hand poses.
 

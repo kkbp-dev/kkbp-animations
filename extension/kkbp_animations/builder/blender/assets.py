@@ -12,7 +12,7 @@ thumbnail, and what Apply needs to know about it (Phase 5) on the action.
   posed as builder.shapes works them out, retargeted; or a hand-made one's finger controls, keyed as
   names/hand_made.json holds them.
 - **A Pose keys the Rig's switches** (Pose Library only) on frame 1, as the asset was made, so Blender's own
-  Apply Pose works on a Rig left in IK (kkbp-dev/kkbp-animations#9, apply/switches.py): a body Pose the
+  Apply Pose works on a Rig left in IK (apply/switches.py): a body Pose the
   limbs in FK and the neck and head following the torso; any Pose each chain it keys the FK controls of,
   such as a hand's fingers, in FK. Apply leaves these curves out: it sets the switches itself.
 - **What Apply needs** is on the action as `kkbp_animations` (META): the Clip's length, rate and loop,

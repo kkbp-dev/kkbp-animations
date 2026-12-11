@@ -1,6 +1,6 @@
 # NSFW catalogs are split by H Position
 
-D12 gave each H kind one catalog. KK's are large: Insertion holds 1,749 assets, Service 811, and browsing them meant scrolling through every position's states at once (kkbp-dev/kkbp-animations#6). Every NSFW asset belongs to an H Position, which the Name Tables already name in English, and a position holds a few dozen assets: Insertion's 36 positions hold 45 to 52 each, Service's 35 hold 8 to 37.
+D12 gave each H kind one catalog. KK's are large: Insertion holds 1,749 assets, Service 811, and browsing them meant scrolling through every position's states at once. Every NSFW asset belongs to an H Position, which the Name Tables already name in English, and a position holds a few dozen assets: Insertion's 36 positions hold 45 to 52 each, Service's 35 hold 8 to 37.
 
 So each H kind's catalog has a sub-catalog per H Position, `NSFW/<H kind>/<H Position>`, and an NSFW asset goes in the one of its first H entry's position. An NSFW asset with no H Position, such as a story mode state, stays in its H kind's catalog. Every H kind is split alike, the small ones too.
 
