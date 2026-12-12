@@ -2,8 +2,8 @@
 
 Turn animations from your KK, KKS or SVS install into Blender asset libraries for characters imported with [KKBP](https://github.com/kkbp-dev/kkbp):
 
-- a **Pose Library**: one pose from every animation
-- an **Animation Library**: every animation, frame for frame.
+- a fully featured **Animation Library**: every animation in the game
+- a simple **Pose Library**: one pose from each animation
 
 <p align="center"><img src="docs/images/readme/hero.png" alt="A KKBP character in Blender with the Lip Balm Idle pose applied, beside the Asset Browser showing the Pose Library's Standing catalog, where poses not built yet carry a hammer and a dashed outline" width="900"></p>
 
