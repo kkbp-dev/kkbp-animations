@@ -70,11 +70,16 @@ def targets(golden: Path, game: str) -> list[dict]:
         (nocard / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     out.append({"name": "female 0.25, no card", "bundle": str(nocard), "sex": "female"})
     gone = heights / "gone"       # the whole bundle is gone: moved away once KKBP has imported it
-    for folder in (gone, heights / "gone.moved"):
-        shutil.rmtree(folder, ignore_errors=True)
-    shutil.copytree(heights / "0.8" / "female", gone, ignore=shutil.ignore_patterns("kkbp_cache"))
     out.append({"name": "female 0.8, bundle gone", "bundle": str(gone), "sex": "female", "gone": True})
     return out
+
+
+def restore_gone(golden: Path) -> None:
+    """A fresh copy of the bundle-gone character for each Blender build: each run moves it away."""
+    heights = golden / "heights"
+    for folder in (heights / "gone", heights / "gone.moved"):
+        shutil.rmtree(folder, ignore_errors=True)
+    shutil.copytree(heights / "0.8" / "female", heights / "gone", ignore=shutil.ignore_patterns("kkbp_cache"))
 
 
 def main(argv: list[str]) -> int:
@@ -98,6 +103,7 @@ def main(argv: list[str]) -> int:
     failed = False
     for build in args.blender or ["min", "latest"]:   # one build at a time (the machine froze with two)
         work = golden / "apply" / build
+        restore_gone(golden)
         profile = work / "profile"
         shutil.rmtree(profile, ignore_errors=True)
         shutil.copytree(build_library.KKBP, profile / "extensions" / "user_default" / "kkbp",
