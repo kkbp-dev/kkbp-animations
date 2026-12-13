@@ -645,10 +645,11 @@ def _json(path: Path):
 
 # Measured on KK with Blender 5.2.2 (docs/release/v0.1.md): the seconds building one asset takes, and
 # those every library file a Build writes adds (a background Blender starting, opening the stage, saving);
-# and the disk a built asset takes at most (the full uncompressed Builds of Phase 6, divided by 4,305).
-SECONDS_PER_ASSET = {"pose": 1.8, "animation": 5.9}
+# and the disk a built asset takes in its compressed file (the full KK Builds with NSFW of 2026-12-12:
+# 0.25 GB for 4,264 Poses, 1.57 GB for 4,293 Animations).
+SECONDS_PER_ASSET = {"pose": 1.8, "animation": 6.0}
 SECONDS_PER_FILE = 4.0
-GB_PER_ASSET = {"pose": 0.00051, "animation": 0.00116}
+GB_PER_ASSET = {"pose": 0.00006, "animation": 0.00037}
 
 
 def leaf_counts(plan: dict, library: dict) -> dict[str, tuple[int, int, int]]:
