@@ -12,7 +12,8 @@ Bundle and the Name Tables before Blender makes anything (D4, D5, D7, D12, D13).
   or the SFW catalog the Name Tables give the first entry instead of its Posture (`SFW/Battle`, ADR 0020).
   A catalog leaf, what a catalog checkbox builds, is the path's first two levels (`NSFW/Service`). Each is a
   folder of .blend files of at most FILE_SIZE assets each, by catalog then in plan order (D21, ADR 0016):
-  building an asset rewrites only its own file.
+  building an asset rewrites only its own file. An Animation Library file also holds at most FILE_FRAMES
+  frames, its Height Blends' members counted, since building a file takes memory by its frames (ADR 0023).
 - **Tags** (D13): everything searchable, in English plus the Build's languages where it is a tag word.
 - **Hand Shapes** (ADR 0019): after every other asset, a Left and a Right asset for each Hand Shape the Name
   Tables or names/hand_made.json name, under `SFW/Hands`, in both kinds of library (builder/shapes.py).
@@ -32,6 +33,7 @@ from .names import HANDS, NameTables, entry_key
 ORDER = ("studio", "studio_hand", "studio_h", "maker", "story")
 FPS = 30
 FILE_SIZE = 100     # assets per library file (D21)
+FILE_FRAMES = 12000  # frames per Animation Library file (ADR 0023): 29,304 passed the 8 GB a step may use
 
 
 @dataclass
@@ -150,12 +152,30 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
     ordered += _hand_shapes(cb, skeleton, tables, ordered, root,
                             shapes.load_hand_made() if hand_made is None else hand_made)
     for leaf, members in Plan(kind, ordered, [], [], {}).leaves().items():
-        for n, a in enumerate(sorted(members, key=lambda a: a.catalog)):   # a position's assets together
-            a.file = f"{leaf.removesuffix('.blend')}/{n // FILE_SIZE + 1:02d}.blend"
+        _split(leaf, sorted(members, key=lambda a: a.catalog), cb, kind)   # a position's assets together
     counts = {"assets": len(ordered), "nsfw": sum(a.nsfw for a in ordered),
               "height_blends": sum(a.blend is not None for a in ordered),
               "by_catalog": dict(sorted(_count(a.catalog for a in ordered).items()))}
     return Plan(kind, ordered, sorted({a.catalog for a in ordered}), sorted(tables.unknown), counts, cb.game)
+
+
+def _split(leaf: str, members: list, cb, kind: str) -> None:
+    """Gives each of a leaf's assets, in order, its file: a new one after FILE_SIZE assets or, in an
+    Animation Library, before the frames would pass FILE_FRAMES (ADR 0023)."""
+    number, count, frames = 1, 0, 0
+    for a in members:
+        weight = _frames(cb, a) if kind == "animation" else 0
+        if count == FILE_SIZE or (count and frames + weight > FILE_FRAMES):
+            number, count, frames = number + 1, 0, 0
+        a.file = f"{leaf.removesuffix('.blend')}/{number:02d}.blend"
+        count, frames = count + 1, frames + weight
+
+
+def _frames(cb, a: Asset) -> int:
+    """The frames an asset's file holds for it: every member of a Height Blend, which go beside it."""
+    if a.blend:
+        return sum(cb.clips[m["clip"]]["frames"] for m in a.blend["members"])
+    return a.frames
 
 
 def leaf_choices(tables: NameTables) -> list[tuple[str, bool]]:

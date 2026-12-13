@@ -239,6 +239,33 @@ def test_each_leaf_is_split_into_files_of_at_most_file_size_assets(cb, monkeypat
     assert sum(len(v) for v in p.files().values()) == len(p.assets)
 
 
+
+def test_an_animation_file_holds_at_most_file_frames_counting_height_blend_members(cb, monkeypatch):
+    p = plan.make(cb, NameTables(TABLES), "animation", nsfw=True)
+    weight = {a.key: plan._frames(cb, a) for a in p.assets}
+    eat = next(a for a in p.assets if a.blend)
+    assert weight[eat.key] == sum(cb.clips[m["clip"]]["frames"] for m in eat.blend["members"]) > eat.frames
+    cap = max(weight.values())   # the heaviest asset fills a file on its own
+    monkeypatch.setattr(plan, "FILE_FRAMES", cap)
+    p = plan.make(cb, NameTables(TABLES), "animation", nsfw=True)
+    for file, members in p.files().items():
+        assert len(members) == 1 or sum(weight[a.key] for a in members) <= cap, file
+    assert len(p.files()) > len(p.leaves())   # the cap split some leaf
+    for leaf, members in p.leaves().items():   # files numbered in order, each started only when the next asset won't fit
+        members = sorted(members, key=lambda a: a.catalog)
+        files = [a.file for a in members]
+        assert files == sorted(files)
+        for before, a in zip(members, members[1:]):
+            if a.file != before.file:
+                held = sum(weight[x.key] for x in members if x.file == before.file)
+                assert held + weight[a.key] > cap or len([x for x in members if x.file == before.file]) == plan.FILE_SIZE
+
+
+def test_pose_files_are_split_by_count_only(cb, monkeypatch):
+    monkeypatch.setattr(plan, "FILE_FRAMES", 1)
+    p = plan.make(cb, NameTables(TABLES), "pose", nsfw=True)
+    assert all(len(v) == len(p.leaves()[v[0].leaf]) for v in p.files().values())
+
 # --- Hand Shapes (ADR 0019) -------------------------------------------------------------------------
 
 SHAPE_TABLES = {**TABLES, "hand_shapes": {"Grab 2": {"entry": "studio/0/4/0", "hand": "left"},
