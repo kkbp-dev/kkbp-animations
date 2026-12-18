@@ -415,3 +415,34 @@ def test_library_stamps_change_when_set_up_or_a_build_writes_a_library(tmp_path)
     assert after["pose"] != before["pose"] and after["animation"] == before["animation"]
     serve(s, Item("build", kind="pose", keys=["s3"]))   # nothing left to build: nothing written
     assert driver.library_stamps(s.folder) == after
+
+
+def test_other_games_libraries_beside_it_are_found_once_set_up(tmp_path):
+    from kkbp_animations.builder import catalogs
+
+    kk = driver.library_folder(tmp_path / "o", "KK", "pose")
+    kk.mkdir(parents=True)
+    assert driver.other_libraries(tmp_path / "o", "KKS", "pose") == []   # not set up
+    catalogs.write_list(kk, ["KK Poses/NSFW/Service"])
+    assert driver.other_libraries(tmp_path / "o", "KKS", "pose") == [["KK Poses", True]]
+    assert driver.other_libraries(tmp_path / "o", "KK", "pose") == []
+    assert driver.other_libraries(tmp_path / "o", "KKS", "animation") == []
+
+
+def test_another_games_library_beside_it_plans_again_and_leave_out_off_ignores_it(tmp_path):
+    from kkbp_animations.builder import catalogs
+
+    s = setup(tmp_path)
+    _, fake = serve(s, Item("setup"))
+    assert "plan:pose" not in fake.steps
+    other = driver.library_folder(s.output, "KKX", "pose")
+    other.mkdir(parents=True)
+    catalogs.write_list(other, ["KKX Poses/SFW/Standing"])
+    (r,), _ = serve(s, Item("build", kind="pose", keys=["s1"]))
+    assert r["status"] == "failed" and "another Game's library" in r["message"]
+    _, fake = serve(s, Item("setup"))
+    assert fake.steps[:3] == ["extract", "plan:pose", "library:pose"]
+    assert fake.cmds["plan:pose"][fake.cmds["plan:pose"].index("--leave-out") + 1] == str(driver.libraries_folder(s.output))
+    s.leave_out = False
+    _, fake = serve(s, Item("setup"))
+    assert "--leave-out" not in fake.cmds["plan:pose"] and "--leave-out" not in fake.cmds["plan:animation"]

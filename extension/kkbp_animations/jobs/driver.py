@@ -76,6 +76,7 @@ class Settings:
     python: str                    # Blender's own Python, which runs the Extractor and the plan
     nsfw: bool = False
     languages: list[str] = field(default_factory=list)   # tag languages besides English
+    leave_out: bool = True         # leave out what other Games' libraries beside it hold (ADR 0027)
     site: list[str] = field(default_factory=list)        # where Blender installed the wheels
     kkbp_module: str = ""          # KKBP's module name in the Blender that wrote the settings
     kkbp_version: str = ""
@@ -128,6 +129,23 @@ def libraries_folder(output) -> Path:
 
 def library_folder(output, game: str, kind: str) -> Path:
     return libraries_folder(output) / f"{game} {LIBRARY_NAMES[kind]}"
+
+
+def other_libraries(output, game: str, kind: str) -> list[list]:
+    """The other Games' libraries of `kind` in the libraries' folder that Set Up has written: [name, whether
+    it has NSFW catalogs]. What a plan leaves out for them depends on these (ADR 0027)."""
+    out = []
+    suffix = f" {LIBRARY_NAMES[kind]}"
+    folder = libraries_folder(output)
+    for path in sorted(folder.glob(f"*{suffix}")) if folder.is_dir() else []:
+        if path.name == f"{game}{suffix}":
+            continue
+        try:
+            listed = json.loads((path / CATALOG_LIST).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        out.append([path.name, any("/NSFW" in c for c in listed)])
+    return out
 
 
 def old_library_folder(output, game: str, kind: str) -> Path:
@@ -423,7 +441,7 @@ class Driver:
     def _plan(self, step: Step, kind: str) -> bool:
         r = self.settings
         manifest_sha = _sha256_file(r.bundle / "manifest.json")
-        fp = _fingerprint(manifest_sha, kind, r.nsfw, sorted(r.languages), r.extension_version)
+        fp = self._plan_fingerprint(manifest_sha, kind)
         plan_file = self._plan_file(kind)
         marker = plan_file.with_name("plan.fingerprint")
         if _read_text(marker) == fp and plan_file.is_file():
@@ -432,6 +450,7 @@ class Driver:
         marker.unlink(missing_ok=True)
         args = ["plan", "--bundle", str(r.bundle), "--kind", kind, "--out", str(plan_file)]
         args += (["--nsfw"] if r.nsfw else []) + [f"--language={x}" for x in r.languages]
+        args += ["--leave-out", str(libraries_folder(r.output))] if r.leave_out else []
         if not self._step(step, self._worker_cmd(*args), self.extract_limits):
             return False
         marker.write_text(fp, encoding="utf-8")
@@ -450,6 +469,12 @@ class Driver:
         marker.write_text(fp, encoding="utf-8")
         return True
 
+    def _plan_fingerprint(self, manifest_sha: str, kind: str) -> str:
+        r = self.settings
+        others = other_libraries(r.output, r.game, kind) if r.leave_out else []
+        return _fingerprint(manifest_sha, kind, r.nsfw, sorted(r.languages), r.extension_version, r.leave_out,
+                            others)
+
     def _stage_fingerprint(self) -> str:
         r = self.settings
         return _fingerprint(_sha256_file(r.bundle / "manifest.json"), r.extension_version, r.blender_version,
@@ -466,10 +491,10 @@ class Driver:
             return self._fail("run Set Up first")
         plan = self._read_plan(kind)
         manifest_sha = _sha256_file(r.bundle / "manifest.json")
-        if _read_text(plan_file.with_name("plan.fingerprint")) != _fingerprint(
-                manifest_sha, kind, r.nsfw, sorted(r.languages), r.extension_version) \
+        if _read_text(plan_file.with_name("plan.fingerprint")) != self._plan_fingerprint(manifest_sha, kind) \
                 or state.get("stage") != self._stage_fingerprint():
-            return self._fail("Set Up is out of date (another version, setting or Blender): run Set Up again")
+            return self._fail("Set Up is out of date (another version, setting, Blender, or another Game's "
+                              "library beside it): run Set Up again")
         stage_step = Step("stage")
         self.state.steps = [stage_step]
         if not self._stage(stage_step):

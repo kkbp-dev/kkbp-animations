@@ -2,7 +2,7 @@
 Blender:
 
     <python> -I worker.py --extension <folder> [--site <folder>]... --result <file> extract --game-folder <install> --out <Bundle Folder> [--nsfw]
-    <python> -I worker.py ... plan --bundle <Bundle Folder> --kind pose|animation --out <plan.json> [--nsfw] [--language <code>]...
+    <python> -I worker.py ... plan --bundle <Bundle Folder> --kind pose|animation --out <plan.json> [--nsfw] [--language <code>]... [--leave-out <libraries>]
     <python> -I worker.py ... finish --builds <builds folder>
     <python> -I worker.py ... decode --game-folder <install> --out <Bundle Folder> --jobs <share.json> --parent <pid>
 
@@ -53,6 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
     plan.add_argument("--out", required=True)
     plan.add_argument("--nsfw", action="store_true")
     plan.add_argument("--language", action="append", default=[])
+    plan.add_argument("--leave-out", help="the libraries' folder: leave out what other Games' libraries hold")
     finish = sub.add_parser("finish")
     finish.add_argument("--builds", required=True)
     decode = sub.add_parser("decode")
@@ -110,8 +111,11 @@ def plan_step(args) -> dict:
     from kkbp_animations.builder.names import NameTables
     from kkbp_animations.bundle.reader import ClipBundle
 
+    from kkbp_animations.builder.overlap import leave_out
+
     cb = ClipBundle(Path(args.bundle))
-    p = plan.make(cb, NameTables.load(cb.game, args.language), args.kind, nsfw=args.nsfw)
+    left = leave_out(cb.game, args.kind, Path(args.leave_out)) if args.leave_out else None
+    p = plan.make(cb, NameTables.load(cb.game, args.language), args.kind, nsfw=args.nsfw, leave_out=left)
     out = Path(args.out)
     tmp = out.with_name(out.name + ".partial")
     tmp.write_text(p.to_json(), encoding="utf-8", newline="\n")

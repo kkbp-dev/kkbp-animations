@@ -113,7 +113,8 @@ class KKBP_ANIMATIONS_OT_set_up(bpy.types.Operator):
     def execute(self, context):
         prefs = preferences(context)
         old = any(driver.library_state(library_folder(context, k)).get("old") for k in driver.KINDS)
-        settings = settings_for(session().install, str(output_folder(context)), prefs.nsfw, prefs.languages)
+        settings = settings_for(session().install, str(output_folder(context)), prefs.nsfw, prefs.languages,
+                                prefs.leave_out)
         session().queue_item(settings, driver.Item("setup", replace_old=old, parent_pid=settings.parent_pid))
         self.report({"INFO"}, f"Setting up {settings.game} in {settings.output}")
         return {"FINISHED"}

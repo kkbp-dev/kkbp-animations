@@ -404,3 +404,45 @@ def test_the_shipped_hand_made_shapes_are_planned_by_default(cb, monkeypatch):
     p = plan.make(cb, NameTables(TABLES), "pose", nsfw=False)
     made = [a.name for a in p.assets if a.shape]
     assert made[:2] == ["Finger Pose 5 (Left)", "Finger Pose 5 (Right)"] and len(made) == 8
+
+
+# --- Leaving out what another Game's library has (ADR 0027) ----------------------------------------
+
+def test_an_asset_whose_clips_another_games_library_has_is_left_out_with_its_hand_shapes(cb, shaped, monkeypatch):
+    from kkbp_animations.builder.overlap import LeaveOut
+    before, _ = shaped
+    stand = names(before)["Stand"]
+    eat = names(before)["Eat"]
+    members = [m["clip"] for m in eat.blend["members"]]
+    left = LeaveOut(frozenset([stand.clip, *members[:-1]]), ("KK",))   # not every member of Eat's blend
+    p = plan.make(cb, NameTables(SHAPE_TABLES), "pose", nsfw=True, hand_made=MADE, leave_out=left)
+    a = names(p)
+    assert "Stand" not in a and "Eat" in a
+    assert not [x for x in p.assets if x.shape]                  # Grab 2's entry is Stand's; no hand-made ones
+    assert ("Hand Shape entry", "Grab 2: studio/0/4/0") not in set(p.unknown)
+    assert p.counts["left_out"] == {"assets": 1, "for": ["KK"]}
+    assert plan.make(cb, NameTables(TABLES), "pose", nsfw=True).counts["left_out"] == {"assets": 0, "for": []}
+
+
+def test_leave_out_reads_the_other_games_library_and_its_nsfw(tmp_path):
+    import json
+
+    from kkbp_animations.builder import catalogs, overlap
+    o = overlap.Overlap("KKS", "KK", {"a": True, "b": False})
+    assert not overlap.leave_out("KKS", "pose", tmp_path, [o])   # no KK library beside it
+    (tmp_path / "KK Poses").mkdir()
+    catalogs.write_list(tmp_path / "KK Poses", ["KK Poses/SFW/Standing"])
+    assert overlap.leave_out("KKS", "pose", tmp_path, [o]) == overlap.LeaveOut(frozenset({"a"}), ("KK",))
+    assert not overlap.leave_out("KKS", "animation", tmp_path, [o])
+    catalogs.write_list(tmp_path / "KK Poses", ["KK Poses/NSFW/Service/X"])
+    assert overlap.leave_out("KKS", "pose", tmp_path, [o]).clips == {"a", "b"}
+    folder = tmp_path / "overlaps"
+    folder.mkdir()
+    from kkbp_animations.extractor.clips import DECODER
+    from kkbp_animations.extractor.identity import IDENTITY
+    (folder / "KKS-KK.json").write_text(json.dumps({"format": overlap.FORMAT, "game": "KKS", "other": "KK",
+                                                    "decoder": DECODER, "identity": IDENTITY, "clips": {"a": True}}))
+    (folder / "KKS-XX.json").write_text(json.dumps({"format": overlap.FORMAT, "game": "KKS", "other": "XX",
+                                                    "decoder": DECODER, "identity": IDENTITY + 1, "clips": {}}))
+    assert overlap.shipped("KKS", folder) == [overlap.Overlap("KKS", "KK", {"a": True})]
+    assert overlap.other_games("KKS", folder) == ["KK", "XX"] and overlap.other_games("KK", folder) == []

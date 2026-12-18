@@ -65,6 +65,10 @@ class KKBPAnimationsPreferences(bpy.types.AddonPreferences):
     nsfw: BoolProperty(name="NSFW", default=False,
                        description="Include the H animations and story mode's NSFW states. They go in their own "
                                    "NSFW catalogs, and take longer and more disk")
+    leave_out: BoolProperty(name="Leave Out What Other Games Have", default=True,
+                            description="Leave out the assets another Game's library in the same asset library "
+                                        "already has, such as KK's poses that KKS has too. Set Up again after "
+                                        "setting up the other Game")
 
     def draw(self, context):
         layout = self.layout

@@ -193,12 +193,12 @@ def start_timer():
         bpy.app.timers.register(_tick, first_interval=POLL_SECONDS, persistent=True)
 
 
-def settings_for(install: Install, output: str, nsfw: bool, languages) -> driver.Settings:
+def settings_for(install: Install, output: str, nsfw: bool, languages, leave_out: bool = True) -> driver.Settings:
     """The settings Set Up and the Builds run with: this Blender's binary and Python, where its wheels are,
     and the KKBP it has."""
     return driver.Settings(
         game=install.game.id, game_folder=str(install.root), output=output, nsfw=nsfw,
-        languages=sorted(languages), blender=bpy.app.binary_path, python=sys.executable, site=deps.site_folders(),
+        languages=sorted(languages), leave_out=leave_out, blender=bpy.app.binary_path, python=sys.executable, site=deps.site_folders(),
         kkbp_module=kkbp.module_name() or "", kkbp_version=kkbp.version(), blender_version=compat.version_string(),
         extension_version=VERSION, parent_pid=os.getpid())
 
