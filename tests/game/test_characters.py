@@ -1,5 +1,5 @@
-"""The Reference Characters from the developer's install and the Built-in Cards: two outfits on one
-body, read back by KKBP's own open_bundle where KKBP's repository sits beside this one."""
+"""The Reference Characters from the developer's KK and KKS installs and each Game's Built-in Cards: two
+outfits on one body, read back by KKBP's own open_bundle where KKBP's repository sits beside this one."""
 
 import importlib.util
 import json
@@ -11,12 +11,13 @@ import pytest
 from conftest import REPO
 
 
-@pytest.fixture(scope="module")
-def characters(kk, tmp_path_factory):
+@pytest.fixture(scope="module", params=["kk", "kks"])
+def characters(request, tmp_path_factory):
     from kkbp_animations.extractor.characters import writer
 
-    out = tmp_path_factory.mktemp("characters")
-    entries, files = writer()(kk, out, lambda text: None)
+    install = request.getfixturevalue(request.param)
+    out = tmp_path_factory.mktemp(f"characters-{request.param}")
+    entries, files = writer()(install, out, lambda text: None)
     return out, entries
 
 

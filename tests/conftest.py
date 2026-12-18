@@ -15,8 +15,9 @@ for folder in (PACKAGE_PARENT, EXTENSION, Path(__file__).resolve().parent):
 
 
 # --- game-backed tests (tests/game) ------------------------------------------------------------------
-# They read the developer's own KK install (ADR 0005) and are skipped, with a notice, where there is
-# none. Set KKBP_GAMES_DIR to the folder holding `Koikatsu`; it defaults to ../games beside the repository.
+# They read the developer's own KK and KKS installs (ADR 0005), each skipped, with a notice, where there
+# is none. Set KKBP_GAMES_DIR to the folder holding `Koikatsu` and `Koikatsu Sunshine`; it defaults to
+# ../games beside the repository.
 
 import os  # noqa: E402
 
@@ -25,21 +26,41 @@ import pytest  # noqa: E402
 GAMES = Path(os.environ.get("KKBP_GAMES_DIR", REPO.parent / "games"))
 
 
-@pytest.fixture(scope="session")
-def kk():
+def _install(game: str, folder: str):
     from kkbp_animations.extractor.games import detect
 
-    folder = GAMES / "Koikatsu"
-    if not (folder / "abdata").is_dir():
-        pytest.skip(f"no KK install in {folder}: the game-backed tests are skipped")
+    path = GAMES / folder
+    if not (path / "abdata").is_dir():
+        pytest.skip(f"no {game} install in {path}: its game-backed tests are skipped")
     pytest.importorskip("UnityPy")
-    return detect(folder)
+    return detect(path)
+
+
+@pytest.fixture(scope="session")
+def kk():
+    return _install("KK", "Koikatsu")
+
+
+@pytest.fixture(scope="session")
+def kks():
+    return _install("KKS", "Koikatsu Sunshine")
+
+
+def _reader(install):
+    from kkbp_animations.extractor.reader import Reader
+
+    return Reader(install)
 
 
 @pytest.fixture(scope="session")
 def reader(kk):
-    from kkbp_animations.extractor.reader import Reader
+    r = _reader(kk)
+    yield r
+    r.close()
 
-    r = Reader(kk)
+
+@pytest.fixture(scope="session")
+def kks_reader(kks):
+    r = _reader(kks)
     yield r
     r.close()
