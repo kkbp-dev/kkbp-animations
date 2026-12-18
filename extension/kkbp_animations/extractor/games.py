@@ -233,7 +233,9 @@ KKS = Game(
     h_group_sexes=KKS_H_SEXES,
     # H EX also holds two solo positions (dildo and vibrator masturbation) and one three-character
     # position, its male list numbered 287 in group 27 and its two girls' 288 and 289 in group 26.
-    h_position_sets=(((285,), "special", 1), ((286,), "special", 1), ((287, 288, 289), "multiple_girls", 3)),
+    # H EX's group 26 and 27 lists are mostly insertion; these positions aren't (games.md).
+    h_position_sets=(((279,), "service", 2), ((285,), "special", 1), ((286,), "special", 1),
+                     ((287, 288, 289), "multiple_girls", 3)),
     h_lists=KK.h_lists,
     maker_list="custom/customscenelist",
     maker_list_name=KK.maker_list_name,

@@ -43,3 +43,4 @@ SKELETONS = {
                    knees=("cf_j_leg01_L", "cf_j_leg01_R"), ankles=("cf_j_leg03_L", "cf_j_leg03_R"),
                    hands=("cf_j_hand_L", "cf_j_hand_R"), fingers=_kk_fingers()),
 }
+SKELETONS["KKS"] = SKELETONS["KK"]   # the same p_cf_body_bone, bone for bone (games.md)

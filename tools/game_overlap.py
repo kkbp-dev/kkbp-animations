@@ -5,7 +5,8 @@ Usage: <python with numpy> -I tools/game_overlap.py OTHER_BUNDLE BUNDLE OUT.json
     ../kkbp/importer/.venv/bin/python -I tools/game_overlap.py "<KK Bundle Folder>" "<KKS Bundle Folder>" \
         extension/kkbp_animations/listings/overlap/KKS-KK.json
 
-Both Bundle Folders are whole extractions with NSFW. A Clip of BUNDLE is in OTHER_BUNDLE when a Clip there
+Both are whole extractions with NSFW: Bundle Folders, or tools/extract.py's output with --no-characters,
+which has no manifest (--game and --other-game name their Games). A Clip of BUNDLE is in OTHER_BUNDLE when a Clip there
 of its name, sex, length and loop flag moves the same, as the Extractor tells Clips apart (ADR 0006): KKS
 holds copies of KK's Clips, saved again by a newer Unity, so they are close, not the same bytes.
 The file names each such Clip of BUNDLE by its Content Hash, with whether an SFW entry of the other Game
@@ -24,13 +25,34 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "extension" / "kkbp_animations"))
 
-from bundle.reader import ClipBundle  # noqa: E402
+from bundle.reader import Bone, ClipBundle  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "extension"))
 
 from kkbp_animations.builder.overlap import FORMAT  # noqa: E402
 from kkbp_animations.extractor.clips import DECODER  # noqa: E402
 from kkbp_animations.extractor.identity import IDENTITY, Rest, rotation_angle, same  # noqa: E402
+
+
+class Extraction(ClipBundle):
+    """A Bundle Folder, or the Extractor's output without a manifest (tools/extract.py --no-characters):
+    its Game is given."""
+
+    def __init__(self, path, game: str):
+        path = Path(path)
+        if (path / "manifest.json").is_file():
+            super().__init__(path, checked=False)
+            return
+        self.path, self.game, self.nsfw = path, game, None
+        self.manifest = {}
+        skeleton = self._load("skeleton")
+        self.bones = tuple(Bone(i, b["name"], b["parent"], tuple(b["translation"]), tuple(b["rotation"]),
+                                tuple(b["scale"])) for i, b in enumerate(skeleton["bones"]))
+        self.bone_index = {b.name: b.index for b in self.bones}
+        self.clips = {c["id"]: c for c in self._load("clips")["clips"]}
+        self.blends = {h["id"]: h for h in self._load("blends")["height_blends"]}
+        self.entries = self._load("entries")["entries"]
+        self.positions = self._load("positions")["positions"]
 
 
 def sfw_clips(cb: ClipBundle) -> set[str]:
@@ -91,7 +113,7 @@ def overlap(other: ClipBundle, own: ClipBundle) -> tuple[dict, dict]:
         mine = tracks(own, cid, index)
         for o in candidates:
             if o not in loaded:
-                if len(loaded) > 2000:
+                if len(loaded) > 500:
                     loaded.clear()
                 loaded[o] = tracks(other, o, index)
             if same(mine, loaded[o], rest):
@@ -111,9 +133,11 @@ def main(argv: list[str]) -> int:
     parser.add_argument("other")
     parser.add_argument("bundle")
     parser.add_argument("out")
+    parser.add_argument("--game", default="KKS", help="BUNDLE's Game, when it has no manifest")
+    parser.add_argument("--other-game", default="KK", help="OTHER_BUNDLE's Game, when it has no manifest")
     args = parser.parse_args(argv)
-    other, own = ClipBundle(args.other, checked=False), ClipBundle(args.bundle, checked=False)
-    if not (other.nsfw and own.nsfw):
+    other, own = Extraction(args.other, args.other_game), Extraction(args.bundle, args.game)
+    if other.nsfw is False or own.nsfw is False or not any(e["nsfw"] for e in own.entries):
         parser.error("both Bundle Folders must be whole extractions with NSFW")
     found, summary = overlap(other, own)
     data = {"format": FORMAT, "game": own.game, "other": other.game, "decoder": DECODER, "identity": IDENTITY,

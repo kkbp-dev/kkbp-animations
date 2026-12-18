@@ -33,8 +33,8 @@ def interface_language() -> set[str]:
 
 @functools.cache
 def leaf_items(game: str = "KK") -> list[tuple[str, str, str, bool]]:
-    """(leaf, its name, a description, NSFW) for every catalog leaf of the Game's libraries (D12, D21).
-    v0.1 builds KK only, so its leaves are the ones offered."""
+    """(leaf, its name, a description, NSFW) for every catalog leaf of the Game's libraries (D12, D21). The
+    preference holding the ticked leaves is made from KK's, which every Game's Name Tables have the same of."""
     out = []
     choices = leaf_choices(NameTables.load(game))
     for leaf, nsfw in choices:

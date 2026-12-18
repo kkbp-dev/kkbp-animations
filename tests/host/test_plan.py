@@ -446,3 +446,9 @@ def test_leave_out_reads_the_other_games_library_and_its_nsfw(tmp_path):
                                                     "decoder": DECODER, "identity": IDENTITY + 1, "clips": {}}))
     assert overlap.shipped("KKS", folder) == [overlap.Overlap("KKS", "KK", {"a": True})]
     assert overlap.other_games("KKS", folder) == ["KK", "XX"] and overlap.other_games("KK", folder) == []
+
+
+def test_kks_name_tables_have_the_catalog_leaves_of_kk():
+    """The N-panel's catalog checkboxes are one preference, made from KK's leaves (ui/props.py)."""
+    from kkbp_animations.builder.plan import leaf_choices
+    assert leaf_choices(NameTables.load("KKS")) == leaf_choices(NameTables.load("KK"))

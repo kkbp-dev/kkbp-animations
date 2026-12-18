@@ -58,6 +58,6 @@ def test_h_ex_positions(kks_reader, kks, studio):
     by_first = {p.lists[0].position: p for p in ps}
     assert [(h.position, h.sex) for h in by_first[287].lists] == [(287, "male"), (288, "female"), (289, "female")]
     assert by_first[287].group == "multiple_girls"
+    assert (by_first[279].group, [h.sex for h in by_first[279].lists]) == ("service", ["female", "male"])
     for n in (285, 286):
         assert (by_first[n].group, len(by_first[n].lists)) == ("special", 1)
-    assert [h.sex for h in by_first[279].lists] == ["female", "male"]

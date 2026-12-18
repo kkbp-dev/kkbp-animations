@@ -61,11 +61,17 @@ def set_up(context) -> driver.Settings | None:
     return settings_in(folder)
 
 
+def _game() -> str:
+    """The detected Game's id, KK until one is detected."""
+    install = session().install
+    return install.game.id if install else "KK"
+
+
 def ticked_leaves(context) -> list[str]:
     """The ticked catalog leaves Build Catalogs would build: the NSFW ones only when Set Up had NSFW on."""
     prefs, r = preferences(context), set_up(context)
     nsfw = bool(r and r.nsfw)
-    return [leaf for leaf, _, _, leaf_nsfw in leaf_items() if leaf in prefs.leaves and (nsfw or not leaf_nsfw)]
+    return [leaf for leaf, _, _, leaf_nsfw in leaf_items(_game()) if leaf in prefs.leaves and (nsfw or not leaf_nsfw)]
 
 
 def catalog_work(context, kind: str, leaves) -> tuple[int, int]:
@@ -256,7 +262,7 @@ class KKBP_ANIMATIONS_OT_tick_leaves(bpy.types.Operator):
 
     def execute(self, context):
         prefs, r = preferences(context), set_up(context)
-        shown = {leaf for leaf, _, _, nsfw in leaf_items() if (r and r.nsfw) or not nsfw}
+        shown = {leaf for leaf, _, _, nsfw in leaf_items(_game()) if (r and r.nsfw) or not nsfw}
         prefs.leaves = (set(prefs.leaves) | shown) if self.tick else (set(prefs.leaves) - shown)
         return {"FINISHED"}
 
