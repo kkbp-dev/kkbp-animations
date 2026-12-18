@@ -36,3 +36,15 @@ def test_applys_fit_imports_nothing_from_blender():
                 continue
             for name in names:
                 assert name.split(".")[0] not in BLENDER_ONLY, f"apply/{path.name} imports {name}"
+
+
+def test_the_plan_imports_without_numpy():
+    """tools/build_library.py and build_golden.py import the plan on a plain Python, without numpy."""
+    import subprocess
+    import sys
+
+    code = ("import sys; sys.modules['numpy'] = None; sys.path.insert(0, sys.argv[1]); "
+            "import kkbp_animations.builder.plan, kkbp_animations.builder.overlap")
+    result = subprocess.run([sys.executable, "-I", "-c", code, str(PACKAGE_PARENT.parent)],
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

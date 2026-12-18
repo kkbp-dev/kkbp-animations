@@ -16,8 +16,6 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..extractor.clips import DECODER
-from ..extractor.identity import IDENTITY
 from . import catalogs
 
 FORMAT = 1
@@ -34,6 +32,9 @@ class Overlap:
 def shipped(game: str, folder: Path | None = None) -> list[Overlap]:
     """The Game's overlaps with other Games, those written by today's decoder and identity rules: the Content
     Hashes they name are the ones a Set Up gives."""
+    from ..extractor.clips import DECODER        # numpy: only where an overlap is read, not where plan is
+    from ..extractor.identity import IDENTITY
+
     out = []
     for path in sorted((folder or OVERLAPS).glob(f"{game}-*.json")):
         try:
