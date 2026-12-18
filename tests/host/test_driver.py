@@ -60,7 +60,7 @@ class FakeRun:
         if step == "extract":
             self.s.bundle.mkdir(parents=True, exist_ok=True)
             (self.s.bundle / "manifest.json").write_text(json.dumps(
-                {"options": {"nsfw": "--nsfw" in cmd}, "schema_version": "0.2",
+                {"options": {"nsfw": "--nsfw" in cmd}, "schema_version": "0.3",
                  "skipped": [{"reason": "layer", "count": 3}]}))
         elif step.startswith("plan:"):
             arg("--out").write_text(json.dumps(self.plans[step.split(":")[1]]))

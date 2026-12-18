@@ -132,6 +132,25 @@ def test_a_story_state_sharing_an_h_clip_is_nsfw_only_when_the_game_lists_it(tmp
     assert idle.catalog == ("KKBP Poses/NSFW/Caress/Caress" if story_nsfw else "KKBP Poses/SFW/Standing")
 
 
+@pytest.mark.parametrize("nsfw", [False, True])
+def test_an_nsfw_maker_pose_goes_under_nsfw_maker_and_only_with_nsfw(tmp_path, monkeypatch, nsfw):
+    """ADR 0024: a maker pose the Game lists as NSFW has no H Position, so it gets a catalog of its own."""
+    b = ClipBundleBuilder()
+    b.clip("Pose_H_00", "female", 0, b.sources[1], moves={("cf_j_hips", "rotation"): lambda f: (1.0, 0.0, 0.0, 0.0)})
+    b.entries.append({"source": "maker", "no": 47, "name": "Ｈ１", "nsfw": True, "controller": "custom_pose",
+                      "state": "Pose_H_00", "plays": [{"variant": None, "clip": "Pose_H_00"}]})
+    tables = {**TABLES, "maker": {**TABLES["maker"], "47": "H Pose 1"}}
+    monkeypatch.setattr(plan, "_analyse", lambda cb, sk, t, a, first: (
+        setattr(a, "motion", "still"), setattr(a, "hand_states", (("L", "open"), ("R", "open"))),
+        setattr(a, "posture", "Standing")))
+    a = names(plan.make(ClipBundle(b.build(tmp_path)), NameTables(tables), "pose", nsfw=nsfw))
+    if nsfw:
+        assert a["H Pose 1"].nsfw and a["H Pose 1"].catalog == "KKBP Poses/NSFW/Maker"
+        assert a["H Pose 1"].leaf == "NSFW/Maker.blend" and "NSFW" in a["H Pose 1"].tags
+    else:
+        assert "H Pose 1" not in a
+
+
 def test_hand_poses_go_under_hands_with_the_hand_in_the_name(cb):
     a = names(plan.make(cb, NameTables(TABLES), "pose", nsfw=True))
     fist = a["Fist (Left)"]
@@ -225,7 +244,8 @@ def test_every_leaf_the_golden_libraries_have_is_a_leaf_choice():
     from kkbp_animations.builder.plan import leaf_choices
 
     choices = leaf_choices(NameTables.load("KK"))
-    assert len(choices) == 14 and len({c for c, _ in choices}) == 14
+    assert len(choices) == 15 and len({c for c, _ in choices}) == 15
+    assert choices[-1] == ("NSFW/Maker.blend", True)
     assert [c for c, _ in choices].index("SFW/Battle.blend") == [c for c, _ in choices].index("SFW/Hands.blend") + 1
     snapshot = json.loads((REPO / "tests" / "snapshots" / "library" / "KK.json").read_text(encoding="utf-8"))
     for kind in ("pose", "animation"):

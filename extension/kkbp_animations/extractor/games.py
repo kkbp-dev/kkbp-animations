@@ -2,7 +2,7 @@
 
 Game differences live here, not as checks of a Game's id in the code (CLAUDE.md). So do the names the
 game gives as the only marker of something: the skeleton's root, the blend parameters, the Studio
-List's column headers, the male Studio categories, the NSFW story states
+List's column headers, the male Studio categories, the NSFW story states and maker poses
 (docs/design/games.md, kk-spike.md). Only KK is filled in; KKS and SVS are known well enough to be
 detected and refused until their phases.
 """
@@ -103,6 +103,7 @@ class Game:
     maker_list: str = ""
     maker_list_name: str = ""
     maker_columns: tuple[tuple[str, int], ...] = ()
+    maker_nsfw_states: frozenset = frozenset()   # the maker's poses that are NSFW, by state (ADR 0024)
 
     # Story mode (kk-spike.md 5).
     story_animators: str = ""          # folder of action/animator/NN bundles
@@ -153,6 +154,8 @@ KK = Game(
     maker_list="custom/customscenelist.unity3d",
     maker_list_name="cus_pose",
     maker_columns=(("no", 0), ("bundle", 1), ("controller", 2), ("name", 3), ("state", 4)),
+    # The H poses Ｈ１ to Ｈ５: the game lists them with the others, but they are sexual poses (ADR 0024).
+    maker_nsfw_states=frozenset({"Pose_H_00", "Pose_H_01", "Pose_H_02", "Pose_H_03", "Pose_H_04"}),
     story_animators="action/animator",
     story_personalities="action/list/chara",
     story_actions="action/actioncontrol/00.unity3d",
@@ -161,9 +164,8 @@ KK = Game(
     story_shared_bundle="action/animator/00.unity3d",
     story_controllers=(("base", "female"), ("player", "male")),
     # The lesbian states, and the solo states whose Clips Studio's Special H Positions also play
-    # (masturbation, and the shower and toilet the peeping positions watch). Lesbian3 and Lesbian3_sub
-    # blend by both characters' heights (kk-spike.md 5); tests/game checks every state that does is
-    # listed here, and that every state listed is in the game.
+    # (ADR 0024). Lesbian3 and Lesbian3_sub blend by both characters' heights (kk-spike.md 5);
+    # tests/game checks every state that does is listed here, and that every state listed is in the game.
     story_nsfw_states=frozenset({"Lesbian", "Lesbian_sub", "Lesbian2", "Lesbian2_sub", "Lesbian3", "Lesbian3_sub",
                                  "Masturbation", "Masturbation2", "Masturbation3", "Masturbation4",
                                  "Shower", "Toilet"}),

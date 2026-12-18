@@ -36,7 +36,8 @@ def maker_poses(reader: Reader, game: Game, skips: Skips) -> list[Draft]:
         if plays is None:
             skips.add("missing_clip", f"{what}: {r['controller']}.{r['state']}")
             continue
-        record = {"source": "maker", "no": no, "name": r["name"] or r["state"], "nsfw": False,
+        record = {"source": "maker", "no": no, "name": r["name"] or r["state"],
+                  "nsfw": r["state"] in game.maker_nsfw_states,
                   "controller": r["controller"], "state": r["state"]}
         out.append(Draft(record, "female", plays))
     return out

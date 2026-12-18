@@ -51,12 +51,12 @@ Facts read from the developer's own install, to design against. Paths are under 
 
 ### The maker's poses
 
-- `custom/custompose.unity3d` (and `custompose_14` to `_17` from the DLC): Clips under one controller, `custom_pose`. Their lists, one `cus_pose` per DLC with no header row, are in `custom/customscenelist.unity3d`: number, bundle, controller, name, state; 61 rows. The default female pose, 0 "基本", is `Stand_D_00`.
+- `custom/custompose.unity3d` (and `custompose_14` to `_17` from the DLC): Clips under one controller, `custom_pose`. Their lists, one `cus_pose` per DLC with no header row, are in `custom/customscenelist.unity3d`: number, bundle, controller, name, state; 61 rows. The default female pose, 0 "基本", is `Stand_D_00`. Rows 47 to 51, "Ｈ１" to "Ｈ５" (`Pose_H_00` to `_04`), are NSFW poses the list doesn't mark apart (ADR 0024).
 
 ### Story mode
 
 - `action/` (64 bundles, 378 MB): `animator/`, `playeraction/`, `mobchara/`, `fixchara/`, `list/` and others.
-- `action/animator/NN.unity3d` holds the female controller `base` (147 states, 320 Clips), the protagonist's `player` (15 states) and one override controller per personality (`c-10` to `c38`), each swapping up to 11 of `base`'s Clips. The DLC bundles (14 to 50) carry a copy of `base` of their own beside their personalities' override controllers; their Clips are byte for byte `00`'s. `action/list/chara/NN.unity3d` names each personality's override controller. Six states are lesbian (`Lesbian`, `Lesbian2`, `Lesbian3` and their `_sub`); only `Lesbian3` and `Lesbian3_sub` blend by both heights.
+- `action/animator/NN.unity3d` holds the female controller `base` (147 states, 320 Clips), the protagonist's `player` (15 states) and one override controller per personality (`c-10` to `c38`), each swapping up to 11 of `base`'s Clips. The DLC bundles (14 to 50) carry a copy of `base` of their own beside their personalities' override controllers; their Clips are byte for byte `00`'s. `action/list/chara/NN.unity3d` names each personality's override controller. Six states are lesbian (`Lesbian`, `Lesbian2`, `Lesbian3` and their `_sub`); only `Lesbian3` and `Lesbian3_sub` blend by both heights. Six solo states (`Masturbation` to `Masturbation4`, `Shower`, `Toilet`) play Clips that Studio's Special H Positions also play (ADR 0024).
 - `action/actioncontrol/00.unity3d`'s `actiontime_00` lists 176 actions with a Japanese label and the `base` state each plays; it names 78 states, and the rest follow them by transition.
 - Story Clips are copies of their own: of 275 names shared with Studio or the maker, 18 hold the same bytes and 43 move differently (ADR 0006).
 

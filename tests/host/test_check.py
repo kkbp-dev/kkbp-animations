@@ -92,7 +92,7 @@ def test_without_manifest_it_is_unfinished(bundle):
 
 def test_another_schema_version_is_refused(bundle):
     edit_json(bundle, "manifest", lambda m: m.update(schema_version="0.1"))
-    assert check(bundle) == ["manifest.json: the bundle is Schema Version 0.1; this checker reads only 0.2, "
+    assert check(bundle) == ["manifest.json: the bundle is Schema Version 0.1; this checker reads only 0.3, "
                              "so extract the Game again"]
 
 
@@ -190,6 +190,19 @@ def test_no_nsfw_entries_with_the_option_off(tmp_path):
         b.entries[0] = {"source": "story", "personality": None, "actions": [], "nsfw": True,
                         "controller": "base", "state": "x", "plays": b.entries[0]["plays"]}
     assert_problem(built(tmp_path, change), "entry 0 (story x): is NSFW, and the Manifest's nsfw option is off")
+
+
+def test_an_nsfw_maker_entry(tmp_path):
+    """Contract 0.3: a maker entry may be NSFW (ADR 0024), and then only with the option on."""
+    def nsfw_maker(b):
+        next(e for e in b.entries if e["source"] == "maker")["nsfw"] = True
+    assert check(built(tmp_path / "on", nsfw_maker)) == []
+
+    def off(b):
+        sfw_only(b)
+        nsfw_maker(b)
+    problems = check(built(tmp_path / "off", off))
+    assert len(problems) == 1 and problems[0].endswith("is NSFW, and the Manifest's nsfw option is off"), problems
 
 
 def test_no_h_positions_with_the_option_off(bundle):

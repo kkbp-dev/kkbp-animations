@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.kkbp-animations.invalid/0.2/positions.schema.json",
+  "$id": "https://schemas.kkbp-animations.invalid/0.3/positions.schema.json",
   "title": "positions.json",
   "description": "The H Positions: who takes part and which entries play each state. An entry's Partners are the other entries of its state.",
   "type": "object",

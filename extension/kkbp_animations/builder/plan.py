@@ -9,6 +9,7 @@ Bundle and the Name Tables before Blender makes anything (D4, D5, D7, D12, D13).
   playing it is NSFW.
 - **A Height Blend's asset** holds its middle member (`_M`, ADR 0004); the others go beside it.
 - **Catalogs** (D12): `SFW/<Posture>`, `SFW/Hands` for hand poses, `NSFW/<H kind>/<H Position>` (ADR 0021),
+  `NSFW/Maker` for the maker's NSFW poses (ADR 0024),
   or the SFW catalog the Name Tables give the first entry instead of its Posture (`SFW/Battle`, ADR 0020).
   A catalog leaf, what a catalog checkbox builds, is the path's first two levels (`NSFW/Service`). Each is a
   folder of .blend files of at most FILE_SIZE assets each, by catalog then in plan order (D21, ADR 0016):
@@ -181,11 +182,12 @@ def _frames(cb, a: Asset) -> int:
 def leaf_choices(tables: NameTables) -> list[tuple[str, bool]]:
     """Every catalog leaf a library of this Game can have (D12), as (library-relative .blend path, NSFW), in
     the order the N-panel lists them: the Postures, the hand poses, the Name Tables' own SFW catalogs
-    (ADR 0020), then the H kinds. A Build can be limited to some of them (D21)."""
+    (ADR 0020), then the H kinds and the maker's NSFW poses (ADR 0024). A Build can be limited to some of
+    them (D21)."""
     from ..bundle import closed_sets
 
     sfw = [*(f"SFW/{p}" for p in postures.POSTURES), "SFW/Hands", *(f"SFW/{c}" for c in tables.sfw_catalogs())]
-    nsfw = [f"NSFW/{tables.kind(k)}" for k in closed_sets()["h-group"]]
+    nsfw = [*(f"NSFW/{tables.kind(k)}" for k in closed_sets()["h-group"]), f"NSFW/{tables.source_name('maker')}"]
     return [(f"{leaf}.blend", False) for leaf in sfw] + [(f"{leaf}.blend", True) for leaf in nsfw]
 
 
@@ -225,19 +227,17 @@ def _position(a: Asset, positions) -> dict | None:
     return next((positions[i][0] for i, _ in a.plays if i in positions), None)
 
 
-def _kind(a: Asset, positions) -> str:
-    pos = _position(a, positions)
-    return pos["group"] if pos else "lesbian"   # a story state the Game lists as NSFW that no H Position plays (KK: the lesbian states, D3)
-
-
 def _catalog(tables, a: Asset, first: dict, positions) -> str:
     if a.hand:
         return "SFW/Hands"
     if not a.nsfw:
         return f"SFW/{tables.catalog_for(first) or a.posture}"
     pos = _position(a, positions)
-    where = f"/{tables.position(pos['characters'][0]['list'])}" if pos else ""   # ADR 0021
-    return f"NSFW/{tables.kind(_kind(a, positions))}{where}"
+    if pos:   # its H Position's kind, then the position (ADR 0021)
+        return f"NSFW/{tables.kind(pos['group'])}/{tables.position(pos['characters'][0]['list'])}"
+    if first["source"] == "maker":   # a maker pose the Game lists as NSFW (ADR 0024)
+        return f"NSFW/{tables.source_name('maker')}"
+    return f"NSFW/{tables.kind('lesbian')}"   # a story state the Game lists as NSFW that no H Position plays
 
 
 def _base_name(cb, tables, a: Asset, positions) -> str:

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.kkbp-animations.invalid/0.2/common.schema.json",
+  "$id": "https://schemas.kkbp-animations.invalid/0.3/common.schema.json",
   "title": "Shared definitions",
   "description": "Every translation, rotation and scale is in Blender's space: right-handed, +Z up, metres.",
   "$defs": {
