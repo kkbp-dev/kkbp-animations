@@ -160,9 +160,13 @@ KK = Game(
     story_action_columns=Columns((("id", "ID", 0), ("label", "ラベル", 0), ("state", "モーション", 0))),
     story_shared_bundle="action/animator/00.unity3d",
     story_controllers=(("base", "female"), ("player", "male")),
-    # The lesbian states. Lesbian3 and Lesbian3_sub blend by both characters' heights (kk-spike.md 5);
-    # tests/game checks every state that does is listed here.
-    story_nsfw_states=frozenset({"Lesbian", "Lesbian_sub", "Lesbian2", "Lesbian2_sub", "Lesbian3", "Lesbian3_sub"}),
+    # The lesbian states, and the solo states whose Clips Studio's Special H Positions also play
+    # (masturbation, and the shower and toilet the peeping positions watch). Lesbian3 and Lesbian3_sub
+    # blend by both characters' heights (kk-spike.md 5); tests/game checks every state that does is
+    # listed here, and that every state listed is in the game.
+    story_nsfw_states=frozenset({"Lesbian", "Lesbian_sub", "Lesbian2", "Lesbian2_sub", "Lesbian3", "Lesbian3_sub",
+                                 "Masturbation", "Masturbation2", "Masturbation3", "Masturbation4",
+                                 "Shower", "Toilet"}),
     characters=CharacterData(
         cards="KK",
         body_bundle="chara/oo_base.unity3d",

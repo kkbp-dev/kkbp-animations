@@ -114,6 +114,24 @@ def test_story_nsfw_states_go_under_lesbian_and_name_the_personality(cb):
     assert les.catalog == "KKBP Poses/NSFW/Lesbian" and "Airhead" in les.tags
 
 
+@pytest.mark.parametrize("story_nsfw", [False, True])
+def test_a_story_state_sharing_an_h_clip_is_nsfw_only_when_the_game_lists_it(tmp_path, monkeypatch, story_nsfw):
+    """An asset is NSFW only when every entry playing it is (D4), so a story state the Game's data
+    doesn't list as NSFW keeps an H Position's Clip in SFW; listed, it goes under that position (D12)."""
+    b = ClipBundleBuilder()
+    b.entries.append({"source": "story", "personality": None, "actions": [], "nsfw": story_nsfw,
+                      "controller": "base", "state": "Masturbation", "plays": [{"variant": None, "clip": "kha_f_00_Idle"}]})
+    tables = {**TABLES, "story": {**TABLES["story"], "states": {**TABLES["story"]["states"], "base/Masturbation": "Masturbate"}}}
+    monkeypatch.setattr(plan, "_analyse", lambda cb, sk, t, a, first: (
+        setattr(a, "motion", "loop"), setattr(a, "hand_states", (("L", "open"), ("R", "open"))),
+        setattr(a, "posture", "Standing")))
+    cb = ClipBundle(b.build(tmp_path))
+    a = {x.clip: x for x in plan.make(cb, NameTables(tables), "pose", nsfw=True).assets}
+    idle = next(x for x in a.values() if cb.clips[x.clip]["name"] == "kha_f_00_Idle")
+    assert idle.nsfw == story_nsfw
+    assert idle.catalog == ("KKBP Poses/NSFW/Caress/Caress" if story_nsfw else "KKBP Poses/SFW/Standing")
+
+
 def test_hand_poses_go_under_hands_with_the_hand_in_the_name(cb):
     a = names(plan.make(cb, NameTables(TABLES), "pose", nsfw=True))
     fist = a["Fist (Left)"]

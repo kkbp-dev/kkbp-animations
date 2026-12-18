@@ -227,7 +227,7 @@ def _position(a: Asset, positions) -> dict | None:
 
 def _kind(a: Asset, positions) -> str:
     pos = _position(a, positions)
-    return pos["group"] if pos else "lesbian"   # the story states the Game lists as NSFW (KK: the lesbian states, D3)
+    return pos["group"] if pos else "lesbian"   # a story state the Game lists as NSFW that no H Position plays (KK: the lesbian states, D3)
 
 
 def _catalog(tables, a: Asset, first: dict, positions) -> str:
