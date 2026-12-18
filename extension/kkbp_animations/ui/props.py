@@ -36,9 +36,12 @@ def leaf_items(game: str = "KK") -> list[tuple[str, str, str, bool]]:
     """(leaf, its name, a description, NSFW) for every catalog leaf of the Game's libraries (D12, D21).
     v0.1 builds KK only, so its leaves are the ones offered."""
     out = []
-    for leaf, nsfw in leaf_choices(NameTables.load(game)):
-        name = leaf.removesuffix(".blend").split("/")[-1]
-        out.append((leaf, name, f"Build the {'NSFW' if nsfw else 'SFW'} catalog {name}", nsfw))
+    choices = leaf_choices(NameTables.load(game))
+    for leaf, nsfw in choices:
+        parts = leaf.removesuffix(".blend").split("/")
+        whole = " and its sub-catalogs" if any(other.startswith(leaf.removesuffix(".blend") + "/")
+                                               for other, _ in choices) else ""
+        out.append((leaf, parts[-1], f"Build the {parts[0]} catalog {' › '.join(parts[1:])}{whole}", nsfw))
     return out
 
 

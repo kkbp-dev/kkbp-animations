@@ -244,7 +244,9 @@ def test_every_leaf_the_golden_libraries_have_is_a_leaf_choice():
     from kkbp_animations.builder.plan import leaf_choices
 
     choices = leaf_choices(NameTables.load("KK"))
-    assert len(choices) == 15 and len({c for c, _ in choices}) == 15
+    assert len(choices) == 21 and len({c for c, _ in choices}) == 21
+    assert [c for c, _ in choices][:7] == ["SFW/Standing.blend", *(f"SFW/Standing/{s}.blend" for s in (
+        "Idle", "Talk", "Emotions", "Locomotion", "Actions", "Posing"))]
     assert choices[-1] == ("NSFW/Maker.blend", True)
     assert [c for c, _ in choices].index("SFW/Battle.blend") == [c for c, _ in choices].index("SFW/Hands.blend") + 1
     snapshot = json.loads((REPO / "tests" / "snapshots" / "library" / "KK.json").read_text(encoding="utf-8"))
@@ -265,6 +267,22 @@ def test_a_catalog_row_puts_an_sfw_asset_in_its_catalog_and_keeps_its_posture_as
     assert a["Fist (Left)"].catalog == "KKBP Poses/SFW/Hands"   # a hand pose stays under Hands
     assert all(x.catalog.split("/")[1] == "NSFW" for x in p.assets if x.nsfw)
     assert "KKBP Poses/SFW/Eating" in p.catalogs
+
+
+def test_a_subcatalog_row_splits_a_posture_into_leaves_of_their_own(cb):
+    """ADR 0025: a Posture's sub-catalog is a catalog leaf, with its own files; a catalog row still wins."""
+    tables = NameTables({**TABLES, "catalogs": {"studio/0/9": "Eating"},
+                         "subcatalogs": {"Standing": {"studio/0/4": "Idle", "studio/0/9": "Never", "story": "Locomotion"}}})
+    p = plan.make(cb, tables, "pose", nsfw=True)
+    a = names(p)
+    stand = a["Stand"]
+    assert stand.catalog == "KKBP Poses/SFW/Standing/Idle" and stand.leaf == "SFW/Standing/Idle.blend"
+    assert stand.file == "SFW/Standing/Idle/01.blend" and "Standing" in stand.tags
+    assert a["Eat"].catalog == "KKBP Poses/SFW/Eating"
+    walk = next(x for x in p.assets if x.catalog.endswith("/Locomotion"))
+    assert walk.leaf == "SFW/Standing/Locomotion.blend"
+    assert not any(x.leaf == "SFW/Standing.blend" for x in p.assets) and not p.unknown
+    assert {"KKBP Poses/SFW/Standing/Idle", "KKBP Poses/SFW/Standing/Locomotion"} <= set(p.catalogs)
 
 
 def test_each_leaf_is_split_into_files_of_at_most_file_size_assets(cb, monkeypatch):

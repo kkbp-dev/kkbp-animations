@@ -11,7 +11,8 @@ Bundle and the Name Tables before Blender makes anything (D4, D5, D7, D12, D13).
 - **Catalogs** (D12): `SFW/<Posture>`, `SFW/Hands` for hand poses, `NSFW/<H kind>/<H Position>` (ADR 0021),
   `NSFW/Maker` for the maker's NSFW poses (ADR 0024),
   or the SFW catalog the Name Tables give the first entry instead of its Posture (`SFW/Battle`, ADR 0020).
-  A catalog leaf, what a catalog checkbox builds, is the path's first two levels (`NSFW/Service`). Each is a
+  A Posture can be split into sub-catalogs the Name Tables name (`SFW/Standing/Idle`, ADR 0025). A catalog
+  leaf, what a catalog checkbox builds, is an SFW catalog or an H kind (`NSFW/Service`). Each is a
   folder of .blend files of at most FILE_SIZE assets each, by catalog then in plan order (D21, ADR 0016):
   building an asset rewrites only its own file. An Animation Library file also holds at most FILE_FRAMES
   frames, its Height Blends' members counted, since building a file takes memory by its frames (ADR 0023).
@@ -141,7 +142,7 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
         a.hand = first.get("hand") if first["source"] == "studio_hand" else None
         _analyse(cb, skeleton, tables, a, first)
         a.catalog = f"{root}/{_catalog(tables, a, first, positions)}"
-        a.leaf = "/".join(a.catalog.split("/")[1:3]) + ".blend"   # an H kind, not its positions (ADR 0021)
+        a.leaf = _leaf(a.catalog)
         a.camera = tables.camera_for(first) or ("palm" if a.hand else "three_quarter")
 
     ordered = list(assets.values())
@@ -158,6 +159,14 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
               "height_blends": sum(a.blend is not None for a in ordered),
               "by_catalog": dict(sorted(_count(a.catalog for a in ordered).items()))}
     return Plan(kind, ordered, sorted({a.catalog for a in ordered}), sorted(tables.unknown), counts, cb.game)
+
+
+def _leaf(catalog: str) -> str:
+    """The catalog leaf an asset of this catalog is in, what a catalog checkbox builds: an SFW catalog is a
+    leaf of its own, a Posture's sub-catalogs too (ADR 0025); an NSFW one is its H kind, not its positions
+    (ADR 0021)."""
+    parts = catalog.split("/")[1:]
+    return "/".join(parts if parts[0] == "SFW" else parts[:2]) + ".blend"
 
 
 def _split(leaf: str, members: list, cb, kind: str) -> None:
@@ -181,12 +190,14 @@ def _frames(cb, a: Asset) -> int:
 
 def leaf_choices(tables: NameTables) -> list[tuple[str, bool]]:
     """Every catalog leaf a library of this Game can have (D12), as (library-relative .blend path, NSFW), in
-    the order the N-panel lists them: the Postures, the hand poses, the Name Tables' own SFW catalogs
-    (ADR 0020), then the H kinds and the maker's NSFW poses (ADR 0024). A Build can be limited to some of
-    them (D21)."""
+    the order the N-panel lists them: the Postures, each followed by its sub-catalogs (ADR 0025), the hand
+    poses, the Name Tables' own SFW catalogs (ADR 0020), then the H kinds and the maker's NSFW poses
+    (ADR 0024). A Build can be limited to some of them (D21)."""
     from ..bundle import closed_sets
 
-    sfw = [*(f"SFW/{p}" for p in postures.POSTURES), "SFW/Hands", *(f"SFW/{c}" for c in tables.sfw_catalogs())]
+    sfw = [leaf for p in postures.POSTURES
+           for leaf in (f"SFW/{p}", *(f"SFW/{p}/{s}" for s in tables.subcatalog_names(p)))]
+    sfw += ["SFW/Hands", *(f"SFW/{c}" for c in tables.sfw_catalogs())]
     nsfw = [*(f"NSFW/{tables.kind(k)}" for k in closed_sets()["h-group"]), f"NSFW/{tables.source_name('maker')}"]
     return [(f"{leaf}.blend", False) for leaf in sfw] + [(f"{leaf}.blend", True) for leaf in nsfw]
 
@@ -231,7 +242,11 @@ def _catalog(tables, a: Asset, first: dict, positions) -> str:
     if a.hand:
         return "SFW/Hands"
     if not a.nsfw:
-        return f"SFW/{tables.catalog_for(first) or a.posture}"
+        own = tables.catalog_for(first)
+        if own:
+            return f"SFW/{own}"
+        sub = tables.subcatalog_for(a.posture, first)   # ADR 0025
+        return f"SFW/{a.posture}/{sub}" if sub else f"SFW/{a.posture}"
     pos = _position(a, positions)
     if pos:   # its H Position's kind, then the position (ADR 0021)
         return f"NSFW/{tables.kind(pos['group'])}/{tables.position(pos['characters'][0]['list'])}"

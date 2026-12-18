@@ -433,7 +433,8 @@ class Driver:
         if not self._stage(stage_step):
             return self._fail("making the stage (KKBP importing the Reference Characters) failed")
         stage = self._stage_fingerprint()
-        wanted = set(self.item.keys or []) | {a["key"] for a in plan["assets"] if a["leaf"] in (self.item.leaves or [])}
+        wanted = set(self.item.keys or []) | {a["key"] for a in plan["assets"]
+                                              if any(covers(leaf, a["leaf"]) for leaf in self.item.leaves or [])}
         todo: dict[str, list[dict]] = {}
         for a in plan["assets"]:
             if a["key"] in wanted and state["assets"].get(a["key"], {}).get("motion") != _motion(stage, kind, a):
@@ -652,6 +653,12 @@ SECONDS_PER_FILE = 4.0
 GB_PER_ASSET = {"pose": 0.00006, "animation": 0.00037}
 
 
+def covers(leaf: str, asset_leaf: str) -> bool:
+    """Whether a Build of the catalog leaf `leaf` builds an asset of `asset_leaf`: its own, and a Posture's
+    covers its sub-catalogs (ADR 0025), so SFW/Standing.blend is all of Standing."""
+    return asset_leaf == leaf or asset_leaf.startswith(leaf.removesuffix(".blend") + "/")
+
+
 def leaf_counts(plan: dict, library: dict) -> dict[str, tuple[int, int, int]]:
     """For each catalog leaf of a plan: (its assets, those built, the files a Build of the rest writes)."""
     built = set(library.get("assets", {}))
@@ -664,6 +671,12 @@ def leaf_counts(plan: dict, library: dict) -> dict[str, tuple[int, int, int]]:
         else:
             c[2].add(a.get("file", a["leaf"]))
     return {leaf: (n, b, len(files)) for leaf, (n, b, files) in out.items()}
+
+
+def leaf_total(counts: dict[str, tuple[int, int, int]], leaf: str) -> tuple[int, int, int]:
+    """leaf_counts summed over every leaf a Build of `leaf` builds (covers)."""
+    parts = [c for asset_leaf, c in counts.items() if covers(leaf, asset_leaf)]
+    return sum(c[0] for c in parts), sum(c[1] for c in parts), sum(c[2] for c in parts)
 
 
 def estimate(kind: str, assets: int, files: int) -> tuple[float, float]:

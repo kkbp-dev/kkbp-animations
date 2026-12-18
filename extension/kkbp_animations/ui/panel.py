@@ -155,13 +155,19 @@ class KKBP_ANIMATIONS_PT_catalogs(Base, bpy.types.Panel):
                 continue
             col = columns.column(align=True)
             col.label(text="NSFW" if nsfw else "SFW")
-            for leaf, name, _, leaf_nsfw in leaf_items(s.install.game.id):
-                if leaf_nsfw != nsfw or leaf not in counts:
+            items = leaf_items(s.install.game.id)
+            for leaf, name, _, leaf_nsfw in items:
+                n, built, files = driver.leaf_total(counts, leaf)
+                if leaf_nsfw != nsfw or not n:
                     continue
-                n, built, files = counts[leaf]
+                # A Posture's row builds its sub-catalogs too; theirs follow it, indented (ADR 0025).
+                parent = next((p for p, *_ in items if p != leaf and driver.covers(p, leaf)), None)
                 row = col.row(align=True)
-                row.prop_enum(prefs, "leaves", leaf, text=name,
-                              icon="CHECKBOX_HLT" if leaf in prefs.leaves else "CHECKBOX_DEHLT")
+                if parent:
+                    row.separator(factor=2.0)
+                    row.active = parent not in prefs.leaves
+                ticked = leaf in prefs.leaves or (parent in prefs.leaves if parent else False)
+                row.prop_enum(prefs, "leaves", leaf, text=name, icon="CHECKBOX_HLT" if ticked else "CHECKBOX_DEHLT")
                 sub = row.row()
                 sub.alignment = "RIGHT"
                 if built == n:

@@ -1,6 +1,7 @@
 """The Name Tables (D13, D14): the English names of assets, catalogs and tag words, the Posture
-corrections, the SFW catalogs other than the Posture (ADR 0020) and the camera angles, curated per Game in names/<Game>.toml, and the tag words in other
-languages in names/languages/<locale>.toml. This module only reads them. Never imports bpy.
+corrections, the SFW catalogs other than the Posture (ADR 0020), the sub-catalogs of a Posture (ADR 0025)
+and the camera angles, curated per Game in names/<Game>.toml, and the tag words in other languages in
+names/languages/<locale>.toml. This module only reads them. Never imports bpy.
 
 The tables find an entry by its identity in its Source List, never by its Japanese text (a translation
 mod can change the text; KKBP's ADR 0004): its `key`.
@@ -10,6 +11,10 @@ mod can change the text; KKBP's ADR 0004): its `key`.
     maker/<no>                        a maker pose
     story/<controller>/<state>        a story mode state (a personality's controller is `c<number>`)
     h/<list>/<row>                    an H row; H rows are named from their position and state instead
+
+`[catalogs]` and `[subcatalogs.<Posture>]` rows can also name a whole Studio category
+(`studio/<group>/<category>`), a Studio group (`studio/<group>`), a story state for every personality
+(`story/base/<state>`) or a whole Source List (`maker`, `story`); the most specific row wins.
 
 An entry the tables don't name gets a fallback name from what they do know, and is reported (`unknown`).
 
@@ -65,6 +70,14 @@ def _keys(e: dict) -> list[str]:
     return keys
 
 
+def _wider_keys(e: dict) -> list[str]:
+    """The keys a catalog row can name an entry by, the most specific first."""
+    keys = _keys(e)
+    if e["source"] == "studio":
+        keys += [f"studio/{e['group']}/{e['category']}", f"studio/{e['group']}"]
+    return keys + [{"studio_hand": "hand"}.get(e["source"], e["source"])]
+
+
 class NameTables:
     def __init__(self, data: dict, languages: dict[str, dict] | None = None, source: str = "<tables>"):
         self.source = source
@@ -95,6 +108,14 @@ class NameTables:
         if bad:
             raise ValueError(f"{source}: catalogs {bad} need a catalog name of their own, without '/' or ':', "
                              f"other than {', '.join(OWN_CATALOGS)}")
+        self.subcatalogs: dict[str, dict[str, str]] = data.get("subcatalogs", {})
+        bad = sorted(p for p in self.subcatalogs if p not in POSTURES)
+        if bad:
+            raise ValueError(f"{source}: subcatalogs of {bad}, which aren't Postures ({', '.join(POSTURES)})")
+        bad = sorted(f"{p}: {k}" for p, rows in self.subcatalogs.items() for k, v in rows.items()
+                     if not isinstance(v, str) or not v.strip() or not _path_safe(v))
+        if bad:   # a sub-catalog's name is part of a catalog path (ADR 0025)
+            raise ValueError(f"{source}: subcatalogs {bad} need a name without '/' or ':'")
         self.cameras: dict[str, str] = data.get("cameras", {})
         bad = sorted(v for v in self.cameras.values() if v not in CAMERAS)
         if bad:
@@ -187,16 +208,26 @@ class NameTables:
         return None
 
     def catalog_for(self, e: dict) -> str | None:
-        """The SFW catalog the tables give this entry, its Studio category or its Studio group instead of
-        its Posture (ADR 0020), or None."""
-        keys = _keys(e)
-        if e["source"] == "studio":
-            keys += [f"studio/{e['group']}/{e['category']}", f"studio/{e['group']}"]
-        return next((self.catalogs[k] for k in keys if k in self.catalogs), None)
+        """The SFW catalog the tables give this entry, its Studio category or group or its Source List
+        instead of its Posture (ADR 0020), or None."""
+        return next((self.catalogs[k] for k in _wider_keys(e) if k in self.catalogs), None)
 
     def sfw_catalogs(self) -> list[str]:
         """The SFW catalogs the tables add, in the order they first appear."""
         return list(dict.fromkeys(self.catalogs.values()))
+
+    def subcatalog_for(self, posture: str, e: dict) -> str | None:
+        """The sub-catalog of the Posture the tables give this entry, its Studio category or group or its
+        Source List (ADR 0025), or None: it then stays in the Posture's own catalog."""
+        rows = self.subcatalogs.get(posture, {})
+        found = next((rows[k] for k in _wider_keys(e) if k in rows), None)
+        if rows and found is None:   # a split Posture the tables miss an entry of: the Build Report lists it
+            self.unknown.add((f"{posture} sub-catalog", entry_key(e)))
+        return found
+
+    def subcatalog_names(self, posture: str) -> list[str]:
+        """The Posture's sub-catalogs, in the order they first appear in the tables."""
+        return list(dict.fromkeys(self.subcatalogs.get(posture, {}).values()))
 
     def camera_for(self, e: dict) -> str | None:
         return next((self.cameras[k] for k in _keys(e) if k in self.cameras), None)

@@ -66,7 +66,7 @@ def catalog_work(context, kind: str, leaves) -> tuple[int, int]:
     if plan is None:
         return 0, 0
     counts = driver.leaf_counts(plan, driver.library_state(library_folder(context, kind)))
-    left = [counts[leaf] for leaf in leaves if leaf in counts]
+    left = [c for leaf, c in counts.items() if any(driver.covers(t, leaf) for t in leaves)]   # each once
     return sum(n - b for n, b, _ in left), sum(f for *_, f in left)
 
 
