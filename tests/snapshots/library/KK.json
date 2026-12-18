@@ -19,7 +19,11 @@
    "KKBP Animations/SFW/Hands",
    "KKBP Animations/SFW/Lying",
    "KKBP Animations/SFW/Sitting",
-   "KKBP Animations/SFW/Standing"
+   "KKBP Animations/SFW/Standing",
+   "KKBP Animations/SFW/Standing/Actions",
+   "KKBP Animations/SFW/Standing/Idle",
+   "KKBP Animations/SFW/Standing/Locomotion",
+   "KKBP Animations/SFW/Standing/Posing"
   ],
   "files": {
    "NSFW/Caress/01.blend": {
@@ -12110,55 +12114,10 @@
      }
     ]
    },
-   "SFW/Standing/01.blend": {
+   "SFW/Standing/Actions/01.blend": {
     "assets": {
-     "Basic": {
-      "catalog": "KKBP Animations/SFW/Standing",
-      "controls": 69,
-      "description_sha": "463e65274ac94eac",
-      "frames": [
-       1.0,
-       41.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 40,
-       "kind": "animation",
-       "loop": true,
-       "motion": "loop",
-       "sex": "female",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "KK",
-       "Maker",
-       "SFW",
-       "Stand_D_00",
-       "Standing",
-       "female",
-       "hands open",
-       "loop",
-       "キャラメイク",
-       "ループ",
-       "両手を開く",
-       "全年齢",
-       "基本",
-       "女性",
-       "立ち"
-      ]
-     },
      "Beach Ball 1": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
       "controls": 69,
       "description_sha": "20ecf6a683d3d8ed",
       "frames": [
@@ -12209,7 +12168,7 @@
       ]
      },
      "Beach Ball 2": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
       "controls": 69,
       "description_sha": "03cb69af28564740",
       "frames": [
@@ -12258,7 +12217,7 @@
       ]
      },
      "Beach Ball 3": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
       "controls": 69,
       "description_sha": "a7e7a6f651afd36c",
       "frames": [
@@ -12309,7 +12268,7 @@
       ]
      },
      "Change Clothes 1": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
       "controls": 69,
       "description_sha": "603a3e943ad8f489",
       "frames": [
@@ -12358,7 +12317,7 @@
       ]
      },
      "Change Clothes 2": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
       "controls": 69,
       "description_sha": "a2709aea7395f2d1",
       "frames": [
@@ -12409,7 +12368,7 @@
       ]
      },
      "Change Clothes 3": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
       "controls": 69,
       "description_sha": "6b55c0d26c88de1a",
       "frames": [
@@ -12458,7 +12417,7 @@
       ]
      },
      "Change Clothes 4": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
       "controls": 69,
       "description_sha": "dd6f9dd52ddfbca8",
       "frames": [
@@ -12507,7 +12466,7 @@
       ]
      },
      "Change Clothes 5": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
       "controls": 69,
       "description_sha": "3f51d47ea75368ee",
       "frames": [
@@ -12556,7 +12515,7 @@
       ]
      },
      "Change Clothes 6": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
       "controls": 69,
       "description_sha": "8546a742238a3572",
       "frames": [
@@ -12605,7 +12564,7 @@
       ]
      },
      "Change Clothes 7": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
       "controls": 69,
       "description_sha": "fec6a75ed5ec66d5",
       "frames": [
@@ -12654,7 +12613,7 @@
       ]
      },
      "Female Get Splashed": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
       "controls": 69,
       "description_sha": "6434aeccf0e67d86",
       "frames": [
@@ -12703,7 +12662,7 @@
       ]
      },
      "Female Splash Water": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
       "controls": 69,
       "description_sha": "c40c2e1237b1596e",
       "frames": [
@@ -12752,7 +12711,7 @@
       ]
      },
      "Female Warm-up": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
       "controls": 69,
       "description_sha": "fcd72626ef4bce46",
       "frames": [
@@ -12800,8 +12759,260 @@
        "立ち"
       ]
      },
+     "Male Get Splashed": {
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
+      "controls": 66,
+      "description_sha": "94d57060d395f688",
+      "frames": [
+       1.0,
+       101.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 100,
+       "kind": "animation",
+       "loop": true,
+       "motion": "loop",
+       "sex": "male",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "Action",
+       "KK",
+       "SFW",
+       "Standing",
+       "Studio",
+       "Summer",
+       "hands relaxed",
+       "loop",
+       "m_action_03",
+       "male",
+       "アクション",
+       "サマー",
+       "スタジオ",
+       "ループ",
+       "両手リラックス",
+       "全年齢",
+       "男 水を掛けられる",
+       "男性",
+       "立ち"
+      ]
+     },
+     "Male Splash Water": {
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
+      "controls": 66,
+      "description_sha": "01e49e0db9a96884",
+      "frames": [
+       1.0,
+       101.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 100,
+       "kind": "animation",
+       "loop": true,
+       "motion": "loop",
+       "sex": "male",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "Action",
+       "KK",
+       "SFW",
+       "Standing",
+       "Studio",
+       "Summer",
+       "hands relaxed",
+       "loop",
+       "m_action_02",
+       "male",
+       "アクション",
+       "サマー",
+       "スタジオ",
+       "ループ",
+       "両手リラックス",
+       "全年齢",
+       "男 水を掛ける",
+       "男性",
+       "立ち"
+      ]
+     },
+     "Male Warm-up": {
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
+      "controls": 66,
+      "description_sha": "1830db76aeb64bdf",
+      "frames": [
+       1.0,
+       119.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 118,
+       "kind": "animation",
+       "loop": true,
+       "motion": "loop",
+       "sex": "male",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "Action",
+       "KK",
+       "SFW",
+       "Standing",
+       "Studio",
+       "Summer",
+       "hands relaxed",
+       "loop",
+       "m_action_01",
+       "male",
+       "アクション",
+       "サマー",
+       "スタジオ",
+       "ループ",
+       "両手リラックス",
+       "全年齢",
+       "男 準備体操",
+       "男性",
+       "立ち"
+      ]
+     },
+     "Shooting": {
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
+      "controls": 69,
+      "description_sha": "30de50370ab1440d",
+      "frames": [
+       1.0,
+       161.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 160,
+       "kind": "animation",
+       "loop": false,
+       "motion": "once",
+       "sex": "female",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "Action",
+       "KK",
+       "SFW",
+       "Standing",
+       "Studio",
+       "Summer",
+       "f_action_04",
+       "female",
+       "hands relaxed",
+       "once",
+       "アクション",
+       "サマー",
+       "シューティング",
+       "スタジオ",
+       "一回再生",
+       "両手リラックス",
+       "全年齢",
+       "女性",
+       "立ち"
+      ]
+     },
+     "Ukulele": {
+      "catalog": "KKBP Animations/SFW/Standing/Actions",
+      "controls": 66,
+      "description_sha": "b76bd227fd00a56f",
+      "frames": [
+       1.0,
+       115.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 114,
+       "kind": "animation",
+       "loop": true,
+       "motion": "loop",
+       "sex": "male",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "Action",
+       "KK",
+       "SFW",
+       "Standing",
+       "Studio",
+       "Summer",
+       "left fist",
+       "loop",
+       "m_action_00",
+       "male",
+       "right hand relaxed",
+       "アクション",
+       "ウクレレ",
+       "サマー",
+       "スタジオ",
+       "ループ",
+       "全年齢",
+       "右手リラックス",
+       "左手を握る",
+       "男性",
+       "立ち"
+      ]
+     }
+    },
+    "others": []
+   },
+   "SFW/Standing/Idle/01.blend": {
+    "assets": {
      "Idle (Friendly)": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Idle",
       "controls": 69,
       "description_sha": "59d1a193a375abae",
       "frames": [
@@ -12858,7 +13069,7 @@
       ]
      },
      "Idle (Male)": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Idle",
       "controls": 66,
       "description_sha": "3273e323bdd48e4d",
       "frames": [
@@ -12907,7 +13118,7 @@
       ]
      },
      "Idle (Story mode)": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Idle",
       "controls": 69,
       "description_sha": "a82bd8152464332f",
       "frames": [
@@ -12962,245 +13173,8 @@
        "部活したい（陸上）　(立ちポーズから　各キ"
       ]
      },
-     "Locomotion - Run": {
-      "catalog": "KKBP Animations/SFW/Standing",
-      "controls": 69,
-      "description_sha": "3e59ca35f49293ac",
-      "frames": [
-       1.0,
-       23.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 22,
-       "kind": "animation",
-       "loop": true,
-       "motion": "loop",
-       "sex": "female",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "KK",
-       "SFW",
-       "Standing",
-       "Story mode",
-       "f_hasiru_00_00_01",
-       "female",
-       "left hand relaxed",
-       "loop",
-       "right hand open",
-       "ループ",
-       "全年齢",
-       "右手を開く",
-       "女性",
-       "左手リラックス",
-       "本編",
-       "立ち"
-      ]
-     },
-     "Locomotion - Walk": {
-      "catalog": "KKBP Animations/SFW/Standing",
-      "controls": 69,
-      "description_sha": "927f9fd9616733c3",
-      "frames": [
-       1.0,
-       63.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 62,
-       "kind": "animation",
-       "loop": true,
-       "motion": "loop",
-       "sex": "female",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "KK",
-       "SFW",
-       "Standing",
-       "Story mode",
-       "f_aruki_00_00_01",
-       "female",
-       "hands relaxed",
-       "loop",
-       "ループ",
-       "両手リラックス",
-       "全年齢",
-       "女性",
-       "本編",
-       "立ち"
-      ]
-     },
-     "Male Get Splashed": {
-      "catalog": "KKBP Animations/SFW/Standing",
-      "controls": 66,
-      "description_sha": "94d57060d395f688",
-      "frames": [
-       1.0,
-       101.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 100,
-       "kind": "animation",
-       "loop": true,
-       "motion": "loop",
-       "sex": "male",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "Action",
-       "KK",
-       "SFW",
-       "Standing",
-       "Studio",
-       "Summer",
-       "hands relaxed",
-       "loop",
-       "m_action_03",
-       "male",
-       "アクション",
-       "サマー",
-       "スタジオ",
-       "ループ",
-       "両手リラックス",
-       "全年齢",
-       "男 水を掛けられる",
-       "男性",
-       "立ち"
-      ]
-     },
-     "Male Splash Water": {
-      "catalog": "KKBP Animations/SFW/Standing",
-      "controls": 66,
-      "description_sha": "01e49e0db9a96884",
-      "frames": [
-       1.0,
-       101.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 100,
-       "kind": "animation",
-       "loop": true,
-       "motion": "loop",
-       "sex": "male",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "Action",
-       "KK",
-       "SFW",
-       "Standing",
-       "Studio",
-       "Summer",
-       "hands relaxed",
-       "loop",
-       "m_action_02",
-       "male",
-       "アクション",
-       "サマー",
-       "スタジオ",
-       "ループ",
-       "両手リラックス",
-       "全年齢",
-       "男 水を掛ける",
-       "男性",
-       "立ち"
-      ]
-     },
-     "Male Warm-up": {
-      "catalog": "KKBP Animations/SFW/Standing",
-      "controls": 66,
-      "description_sha": "1830db76aeb64bdf",
-      "frames": [
-       1.0,
-       119.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 118,
-       "kind": "animation",
-       "loop": true,
-       "motion": "loop",
-       "sex": "male",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "Action",
-       "KK",
-       "SFW",
-       "Standing",
-       "Studio",
-       "Summer",
-       "hands relaxed",
-       "loop",
-       "m_action_01",
-       "male",
-       "アクション",
-       "サマー",
-       "スタジオ",
-       "ループ",
-       "両手リラックス",
-       "全年齢",
-       "男 準備体操",
-       "男性",
-       "立ち"
-      ]
-     },
      "Protagonist Idle": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Idle",
       "controls": 66,
       "description_sha": "ed5207cba94d810c",
       "frames": [
@@ -13254,9 +13228,104 @@
        "部活したい（水泳）　(立ちポーズから　各キ",
        "部活したい（陸上）　(立ちポーズから　各キ"
       ]
+     }
+    },
+    "others": []
+   },
+   "SFW/Standing/Locomotion/01.blend": {
+    "assets": {
+     "Locomotion - Run": {
+      "catalog": "KKBP Animations/SFW/Standing/Locomotion",
+      "controls": 69,
+      "description_sha": "3e59ca35f49293ac",
+      "frames": [
+       1.0,
+       23.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 22,
+       "kind": "animation",
+       "loop": true,
+       "motion": "loop",
+       "sex": "female",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "KK",
+       "SFW",
+       "Standing",
+       "Story mode",
+       "f_hasiru_00_00_01",
+       "female",
+       "left hand relaxed",
+       "loop",
+       "right hand open",
+       "ループ",
+       "全年齢",
+       "右手を開く",
+       "女性",
+       "左手リラックス",
+       "本編",
+       "立ち"
+      ]
+     },
+     "Locomotion - Walk": {
+      "catalog": "KKBP Animations/SFW/Standing/Locomotion",
+      "controls": 69,
+      "description_sha": "927f9fd9616733c3",
+      "frames": [
+       1.0,
+       63.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 62,
+       "kind": "animation",
+       "loop": true,
+       "motion": "loop",
+       "sex": "female",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "KK",
+       "SFW",
+       "Standing",
+       "Story mode",
+       "f_aruki_00_00_01",
+       "female",
+       "hands relaxed",
+       "loop",
+       "ループ",
+       "両手リラックス",
+       "全年齢",
+       "女性",
+       "本編",
+       "立ち"
+      ]
      },
      "Protagonist Locomotion - Run": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Locomotion",
       "controls": 66,
       "description_sha": "5e6ac8d81cbc8dbf",
       "frames": [
@@ -13300,7 +13369,7 @@
       ]
      },
      "Protagonist Locomotion - Walk": {
-      "catalog": "KKBP Animations/SFW/Standing",
+      "catalog": "KKBP Animations/SFW/Standing/Locomotion",
       "controls": 66,
       "description_sha": "942630ea902e6b96",
       "frames": [
@@ -13342,22 +13411,27 @@
        "男性",
        "立ち"
       ]
-     },
-     "Shooting": {
-      "catalog": "KKBP Animations/SFW/Standing",
+     }
+    },
+    "others": []
+   },
+   "SFW/Standing/Posing/01.blend": {
+    "assets": {
+     "Basic": {
+      "catalog": "KKBP Animations/SFW/Standing/Posing",
       "controls": 69,
-      "description_sha": "30de50370ab1440d",
+      "description_sha": "463e65274ac94eac",
       "frames": [
        1.0,
-       161.0
+       41.0
       ],
       "height_blend_members": [],
       "meta": {
        "fps": 30,
-       "frames": 160,
+       "frames": 40,
        "kind": "animation",
-       "loop": false,
-       "motion": "once",
+       "loop": true,
+       "motion": "loop",
        "sex": "female",
        "stand_in": false,
        "thresholds": []
@@ -13371,75 +13445,20 @@
        "Rig"
       ],
       "tags": [
-       "Action",
        "KK",
+       "Maker",
        "SFW",
+       "Stand_D_00",
        "Standing",
-       "Studio",
-       "Summer",
-       "f_action_04",
        "female",
-       "hands relaxed",
-       "once",
-       "アクション",
-       "サマー",
-       "シューティング",
-       "スタジオ",
-       "一回再生",
-       "両手リラックス",
-       "全年齢",
-       "女性",
-       "立ち"
-      ]
-     },
-     "Ukulele": {
-      "catalog": "KKBP Animations/SFW/Standing",
-      "controls": 66,
-      "description_sha": "b76bd227fd00a56f",
-      "frames": [
-       1.0,
-       115.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 114,
-       "kind": "animation",
-       "loop": true,
-       "motion": "loop",
-       "sex": "male",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "Action",
-       "KK",
-       "SFW",
-       "Standing",
-       "Studio",
-       "Summer",
-       "left fist",
+       "hands open",
        "loop",
-       "m_action_00",
-       "male",
-       "right hand relaxed",
-       "アクション",
-       "ウクレレ",
-       "サマー",
-       "スタジオ",
+       "キャラメイク",
        "ループ",
+       "両手を開く",
        "全年齢",
-       "右手リラックス",
-       "左手を握る",
-       "男性",
+       "基本",
+       "女性",
        "立ち"
       ]
      }
@@ -13469,7 +13488,11 @@
    "KKBP Poses/SFW/Hands",
    "KKBP Poses/SFW/Lying",
    "KKBP Poses/SFW/Sitting",
-   "KKBP Poses/SFW/Standing"
+   "KKBP Poses/SFW/Standing",
+   "KKBP Poses/SFW/Standing/Actions",
+   "KKBP Poses/SFW/Standing/Idle",
+   "KKBP Poses/SFW/Standing/Locomotion",
+   "KKBP Poses/SFW/Standing/Posing"
   ],
   "files": {
    "NSFW/Caress/01.blend": {
@@ -25560,55 +25583,10 @@
      }
     ]
    },
-   "SFW/Standing/01.blend": {
+   "SFW/Standing/Actions/01.blend": {
     "assets": {
-     "Basic": {
-      "catalog": "KKBP Poses/SFW/Standing",
-      "controls": 83,
-      "description_sha": "86cc025d7d419661",
-      "frames": [
-       1.0,
-       1.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 40,
-       "kind": "pose",
-       "loop": true,
-       "motion": "loop",
-       "sex": "female",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "KK",
-       "Maker",
-       "SFW",
-       "Stand_D_00",
-       "Standing",
-       "female",
-       "hands open",
-       "loop",
-       "キャラメイク",
-       "ループ",
-       "両手を開く",
-       "全年齢",
-       "基本",
-       "女性",
-       "立ち"
-      ]
-     },
      "Beach Ball 1": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
       "controls": 83,
       "description_sha": "0f7af93433fd5145",
       "frames": [
@@ -25659,7 +25637,7 @@
       ]
      },
      "Beach Ball 2": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
       "controls": 83,
       "description_sha": "f0720264947de536",
       "frames": [
@@ -25708,7 +25686,7 @@
       ]
      },
      "Beach Ball 3": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
       "controls": 83,
       "description_sha": "85e6f986dcf4f092",
       "frames": [
@@ -25759,7 +25737,7 @@
       ]
      },
      "Change Clothes 1": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
       "controls": 83,
       "description_sha": "47c4bdd9ecd9be58",
       "frames": [
@@ -25808,7 +25786,7 @@
       ]
      },
      "Change Clothes 2": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
       "controls": 83,
       "description_sha": "34f9b79a25b89728",
       "frames": [
@@ -25859,7 +25837,7 @@
       ]
      },
      "Change Clothes 3": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
       "controls": 83,
       "description_sha": "ee984f93cb3728e7",
       "frames": [
@@ -25908,7 +25886,7 @@
       ]
      },
      "Change Clothes 4": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
       "controls": 83,
       "description_sha": "7a81595459bf1aee",
       "frames": [
@@ -25957,7 +25935,7 @@
       ]
      },
      "Change Clothes 5": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
       "controls": 83,
       "description_sha": "b20b45a21da22ec6",
       "frames": [
@@ -26006,7 +25984,7 @@
       ]
      },
      "Change Clothes 6": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
       "controls": 83,
       "description_sha": "1aedf898d40a5402",
       "frames": [
@@ -26055,7 +26033,7 @@
       ]
      },
      "Change Clothes 7": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
       "controls": 83,
       "description_sha": "882a0946067a425a",
       "frames": [
@@ -26104,7 +26082,7 @@
       ]
      },
      "Female Get Splashed": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
       "controls": 83,
       "description_sha": "c00a95a63bf54a4b",
       "frames": [
@@ -26153,7 +26131,7 @@
       ]
      },
      "Female Splash Water": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
       "controls": 83,
       "description_sha": "c71f25671282ace3",
       "frames": [
@@ -26202,7 +26180,7 @@
       ]
      },
      "Female Warm-up": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
       "controls": 83,
       "description_sha": "eb26b5796ac05f68",
       "frames": [
@@ -26250,8 +26228,260 @@
        "立ち"
       ]
      },
+     "Male Get Splashed": {
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
+      "controls": 80,
+      "description_sha": "e30b135de5f543cd",
+      "frames": [
+       1.0,
+       1.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 100,
+       "kind": "pose",
+       "loop": true,
+       "motion": "loop",
+       "sex": "male",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "Action",
+       "KK",
+       "SFW",
+       "Standing",
+       "Studio",
+       "Summer",
+       "hands relaxed",
+       "loop",
+       "m_action_03",
+       "male",
+       "アクション",
+       "サマー",
+       "スタジオ",
+       "ループ",
+       "両手リラックス",
+       "全年齢",
+       "男 水を掛けられる",
+       "男性",
+       "立ち"
+      ]
+     },
+     "Male Splash Water": {
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
+      "controls": 80,
+      "description_sha": "7db2aa318e3598fc",
+      "frames": [
+       1.0,
+       1.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 100,
+       "kind": "pose",
+       "loop": true,
+       "motion": "loop",
+       "sex": "male",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "Action",
+       "KK",
+       "SFW",
+       "Standing",
+       "Studio",
+       "Summer",
+       "hands relaxed",
+       "loop",
+       "m_action_02",
+       "male",
+       "アクション",
+       "サマー",
+       "スタジオ",
+       "ループ",
+       "両手リラックス",
+       "全年齢",
+       "男 水を掛ける",
+       "男性",
+       "立ち"
+      ]
+     },
+     "Male Warm-up": {
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
+      "controls": 80,
+      "description_sha": "ceed01380ba4b5ef",
+      "frames": [
+       1.0,
+       1.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 118,
+       "kind": "pose",
+       "loop": true,
+       "motion": "loop",
+       "sex": "male",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "Action",
+       "KK",
+       "SFW",
+       "Standing",
+       "Studio",
+       "Summer",
+       "hands relaxed",
+       "loop",
+       "m_action_01",
+       "male",
+       "アクション",
+       "サマー",
+       "スタジオ",
+       "ループ",
+       "両手リラックス",
+       "全年齢",
+       "男 準備体操",
+       "男性",
+       "立ち"
+      ]
+     },
+     "Shooting": {
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
+      "controls": 83,
+      "description_sha": "a829bb9e66663515",
+      "frames": [
+       1.0,
+       1.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 160,
+       "kind": "pose",
+       "loop": false,
+       "motion": "once",
+       "sex": "female",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "Action",
+       "KK",
+       "SFW",
+       "Standing",
+       "Studio",
+       "Summer",
+       "f_action_04",
+       "female",
+       "hands relaxed",
+       "once",
+       "アクション",
+       "サマー",
+       "シューティング",
+       "スタジオ",
+       "一回再生",
+       "両手リラックス",
+       "全年齢",
+       "女性",
+       "立ち"
+      ]
+     },
+     "Ukulele": {
+      "catalog": "KKBP Poses/SFW/Standing/Actions",
+      "controls": 80,
+      "description_sha": "a17c2d374f334592",
+      "frames": [
+       1.0,
+       1.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 114,
+       "kind": "pose",
+       "loop": true,
+       "motion": "loop",
+       "sex": "male",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "Action",
+       "KK",
+       "SFW",
+       "Standing",
+       "Studio",
+       "Summer",
+       "left fist",
+       "loop",
+       "m_action_00",
+       "male",
+       "right hand relaxed",
+       "アクション",
+       "ウクレレ",
+       "サマー",
+       "スタジオ",
+       "ループ",
+       "全年齢",
+       "右手リラックス",
+       "左手を握る",
+       "男性",
+       "立ち"
+      ]
+     }
+    },
+    "others": []
+   },
+   "SFW/Standing/Idle/01.blend": {
+    "assets": {
      "Idle (Friendly)": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Idle",
       "controls": 83,
       "description_sha": "9d797050520ae41c",
       "frames": [
@@ -26308,7 +26538,7 @@
       ]
      },
      "Idle (Male)": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Idle",
       "controls": 80,
       "description_sha": "c7869ab98035bff6",
       "frames": [
@@ -26357,7 +26587,7 @@
       ]
      },
      "Idle (Story mode)": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Idle",
       "controls": 83,
       "description_sha": "ea60c8f59b9472fe",
       "frames": [
@@ -26412,245 +26642,8 @@
        "部活したい（陸上）　(立ちポーズから　各キ"
       ]
      },
-     "Locomotion - Run": {
-      "catalog": "KKBP Poses/SFW/Standing",
-      "controls": 83,
-      "description_sha": "01c714f0e30390f0",
-      "frames": [
-       1.0,
-       1.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 22,
-       "kind": "pose",
-       "loop": true,
-       "motion": "loop",
-       "sex": "female",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "KK",
-       "SFW",
-       "Standing",
-       "Story mode",
-       "f_hasiru_00_00_01",
-       "female",
-       "left hand relaxed",
-       "loop",
-       "right hand open",
-       "ループ",
-       "全年齢",
-       "右手を開く",
-       "女性",
-       "左手リラックス",
-       "本編",
-       "立ち"
-      ]
-     },
-     "Locomotion - Walk": {
-      "catalog": "KKBP Poses/SFW/Standing",
-      "controls": 83,
-      "description_sha": "d1bb60d05d0bcbc1",
-      "frames": [
-       1.0,
-       1.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 62,
-       "kind": "pose",
-       "loop": true,
-       "motion": "loop",
-       "sex": "female",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "KK",
-       "SFW",
-       "Standing",
-       "Story mode",
-       "f_aruki_00_00_01",
-       "female",
-       "hands relaxed",
-       "loop",
-       "ループ",
-       "両手リラックス",
-       "全年齢",
-       "女性",
-       "本編",
-       "立ち"
-      ]
-     },
-     "Male Get Splashed": {
-      "catalog": "KKBP Poses/SFW/Standing",
-      "controls": 80,
-      "description_sha": "e30b135de5f543cd",
-      "frames": [
-       1.0,
-       1.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 100,
-       "kind": "pose",
-       "loop": true,
-       "motion": "loop",
-       "sex": "male",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "Action",
-       "KK",
-       "SFW",
-       "Standing",
-       "Studio",
-       "Summer",
-       "hands relaxed",
-       "loop",
-       "m_action_03",
-       "male",
-       "アクション",
-       "サマー",
-       "スタジオ",
-       "ループ",
-       "両手リラックス",
-       "全年齢",
-       "男 水を掛けられる",
-       "男性",
-       "立ち"
-      ]
-     },
-     "Male Splash Water": {
-      "catalog": "KKBP Poses/SFW/Standing",
-      "controls": 80,
-      "description_sha": "7db2aa318e3598fc",
-      "frames": [
-       1.0,
-       1.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 100,
-       "kind": "pose",
-       "loop": true,
-       "motion": "loop",
-       "sex": "male",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "Action",
-       "KK",
-       "SFW",
-       "Standing",
-       "Studio",
-       "Summer",
-       "hands relaxed",
-       "loop",
-       "m_action_02",
-       "male",
-       "アクション",
-       "サマー",
-       "スタジオ",
-       "ループ",
-       "両手リラックス",
-       "全年齢",
-       "男 水を掛ける",
-       "男性",
-       "立ち"
-      ]
-     },
-     "Male Warm-up": {
-      "catalog": "KKBP Poses/SFW/Standing",
-      "controls": 80,
-      "description_sha": "ceed01380ba4b5ef",
-      "frames": [
-       1.0,
-       1.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 118,
-       "kind": "pose",
-       "loop": true,
-       "motion": "loop",
-       "sex": "male",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "Action",
-       "KK",
-       "SFW",
-       "Standing",
-       "Studio",
-       "Summer",
-       "hands relaxed",
-       "loop",
-       "m_action_01",
-       "male",
-       "アクション",
-       "サマー",
-       "スタジオ",
-       "ループ",
-       "両手リラックス",
-       "全年齢",
-       "男 準備体操",
-       "男性",
-       "立ち"
-      ]
-     },
      "Protagonist Idle": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Idle",
       "controls": 80,
       "description_sha": "13a334313c2793c3",
       "frames": [
@@ -26704,9 +26697,104 @@
        "部活したい（水泳）　(立ちポーズから　各キ",
        "部活したい（陸上）　(立ちポーズから　各キ"
       ]
+     }
+    },
+    "others": []
+   },
+   "SFW/Standing/Locomotion/01.blend": {
+    "assets": {
+     "Locomotion - Run": {
+      "catalog": "KKBP Poses/SFW/Standing/Locomotion",
+      "controls": 83,
+      "description_sha": "01c714f0e30390f0",
+      "frames": [
+       1.0,
+       1.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 22,
+       "kind": "pose",
+       "loop": true,
+       "motion": "loop",
+       "sex": "female",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "KK",
+       "SFW",
+       "Standing",
+       "Story mode",
+       "f_hasiru_00_00_01",
+       "female",
+       "left hand relaxed",
+       "loop",
+       "right hand open",
+       "ループ",
+       "全年齢",
+       "右手を開く",
+       "女性",
+       "左手リラックス",
+       "本編",
+       "立ち"
+      ]
+     },
+     "Locomotion - Walk": {
+      "catalog": "KKBP Poses/SFW/Standing/Locomotion",
+      "controls": 83,
+      "description_sha": "d1bb60d05d0bcbc1",
+      "frames": [
+       1.0,
+       1.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 62,
+       "kind": "pose",
+       "loop": true,
+       "motion": "loop",
+       "sex": "female",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "KK",
+       "SFW",
+       "Standing",
+       "Story mode",
+       "f_aruki_00_00_01",
+       "female",
+       "hands relaxed",
+       "loop",
+       "ループ",
+       "両手リラックス",
+       "全年齢",
+       "女性",
+       "本編",
+       "立ち"
+      ]
      },
      "Protagonist Locomotion - Run": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Locomotion",
       "controls": 80,
       "description_sha": "7149b02295e4751d",
       "frames": [
@@ -26750,7 +26838,7 @@
       ]
      },
      "Protagonist Locomotion - Walk": {
-      "catalog": "KKBP Poses/SFW/Standing",
+      "catalog": "KKBP Poses/SFW/Standing/Locomotion",
       "controls": 80,
       "description_sha": "ecb6b58030d90480",
       "frames": [
@@ -26792,11 +26880,16 @@
        "男性",
        "立ち"
       ]
-     },
-     "Shooting": {
-      "catalog": "KKBP Poses/SFW/Standing",
+     }
+    },
+    "others": []
+   },
+   "SFW/Standing/Posing/01.blend": {
+    "assets": {
+     "Basic": {
+      "catalog": "KKBP Poses/SFW/Standing/Posing",
       "controls": 83,
-      "description_sha": "a829bb9e66663515",
+      "description_sha": "86cc025d7d419661",
       "frames": [
        1.0,
        1.0
@@ -26804,10 +26897,10 @@
       "height_blend_members": [],
       "meta": {
        "fps": 30,
-       "frames": 160,
+       "frames": 40,
        "kind": "pose",
-       "loop": false,
-       "motion": "once",
+       "loop": true,
+       "motion": "loop",
        "sex": "female",
        "stand_in": false,
        "thresholds": []
@@ -26821,75 +26914,20 @@
        "Rig"
       ],
       "tags": [
-       "Action",
        "KK",
+       "Maker",
        "SFW",
+       "Stand_D_00",
        "Standing",
-       "Studio",
-       "Summer",
-       "f_action_04",
        "female",
-       "hands relaxed",
-       "once",
-       "アクション",
-       "サマー",
-       "シューティング",
-       "スタジオ",
-       "一回再生",
-       "両手リラックス",
-       "全年齢",
-       "女性",
-       "立ち"
-      ]
-     },
-     "Ukulele": {
-      "catalog": "KKBP Poses/SFW/Standing",
-      "controls": 80,
-      "description_sha": "a17c2d374f334592",
-      "frames": [
-       1.0,
-       1.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 114,
-       "kind": "pose",
-       "loop": true,
-       "motion": "loop",
-       "sex": "male",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "Action",
-       "KK",
-       "SFW",
-       "Standing",
-       "Studio",
-       "Summer",
-       "left fist",
+       "hands open",
        "loop",
-       "m_action_00",
-       "male",
-       "right hand relaxed",
-       "アクション",
-       "ウクレレ",
-       "サマー",
-       "スタジオ",
+       "キャラメイク",
        "ループ",
+       "両手を開く",
        "全年齢",
-       "右手リラックス",
-       "左手を握る",
-       "男性",
+       "基本",
+       "女性",
        "立ち"
       ]
      }

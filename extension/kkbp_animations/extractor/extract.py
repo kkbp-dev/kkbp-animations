@@ -180,7 +180,7 @@ def _extract(game_folder, bundle_folder, options: Options, log, cancel) -> Resul
             lists = studio.h_lists(skips, layers)
             positions = h_positions(lists, game, animation_info(reader, game), skips)
             drafts += [d for p in positions for _, ds in p.states for d in ds]
-        drafts += maker_poses(reader, game, skips)
+        drafts += [d for d in maker_poses(reader, game, skips) if options.nsfw or not d.record["nsfw"]]
         tale = story(reader, game, skips, layers)
         shared = [d for d in tale.shared if options.nsfw or not d.record["nsfw"]]
         candidates = [d for d in tale.candidates if options.nsfw or not d.record["nsfw"]]

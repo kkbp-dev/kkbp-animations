@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.kkbp-animations.invalid/0.2/entries.schema.json",
+  "$id": "https://schemas.kkbp-animations.invalid/0.3/entries.schema.json",
   "title": "entries.json",
   "description": "The Source List entries, each naming what it plays. An entry's index is its position in the list.",
   "type": "object",
@@ -284,8 +284,8 @@
           "$ref": "common.schema.json#/$defs/name"
         },
         "nsfw": {
-          "description": "Whether the entry is NSFW.",
-          "const": false
+          "description": "Whether the entry is NSFW, from the Game's list of NSFW maker poses.",
+          "type": "boolean"
         },
         "controller": {
           "description": "The Animator Controller (or override controller) whose state the entry plays.",

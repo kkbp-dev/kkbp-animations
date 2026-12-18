@@ -60,7 +60,7 @@ class FakeRun:
         if step == "extract":
             self.s.bundle.mkdir(parents=True, exist_ok=True)
             (self.s.bundle / "manifest.json").write_text(json.dumps(
-                {"options": {"nsfw": "--nsfw" in cmd}, "schema_version": "0.2",
+                {"options": {"nsfw": "--nsfw" in cmd}, "schema_version": "0.3",
                  "skipped": [{"reason": "layer", "count": 3}]}))
         elif step.startswith("plan:"):
             arg("--out").write_text(json.dumps(self.plans[step.split(":")[1]]))
@@ -221,6 +221,18 @@ def test_leaf_counts_and_estimates_say_what_building_the_rest_takes():
     assert seconds == 148 * driver.SECONDS_PER_ASSET["pose"] + 2 * driver.SECONDS_PER_FILE
     assert gb == 148 * driver.GB_PER_ASSET["pose"]
     assert driver.estimate("animation", 0, 0) == (0.0, 0.0)
+
+
+def test_a_postures_leaf_covers_its_subcatalogs():
+    """ADR 0025: SFW/Standing.blend builds all of Standing, so a tick or a queued Build from before still does."""
+    assert driver.covers("SFW/Standing.blend", "SFW/Standing.blend")
+    assert driver.covers("SFW/Standing.blend", "SFW/Standing/Idle.blend")
+    assert not driver.covers("SFW/Standing/Idle.blend", "SFW/Standing.blend")
+    assert not driver.covers("SFW/Stand.blend", "SFW/Standing/Idle.blend")
+    counts = {"SFW/Standing/Idle.blend": (10, 2, 1), "SFW/Standing/Talk.blend": (5, 5, 0), "SFW/Sitting.blend": (3, 0, 1)}
+    assert driver.leaf_total(counts, "SFW/Standing.blend") == (15, 7, 1)
+    assert driver.leaf_total(counts, "SFW/Standing/Talk.blend") == (5, 5, 0)
+    assert driver.leaf_total(counts, "SFW/Lying.blend") == (0, 0, 0)
 
 
 def test_a_library_made_before_stand_ins_is_replaced_only_when_asked(tmp_path):

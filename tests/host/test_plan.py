@@ -114,6 +114,43 @@ def test_story_nsfw_states_go_under_lesbian_and_name_the_personality(cb):
     assert les.catalog == "KKBP Poses/NSFW/Lesbian" and "Airhead" in les.tags
 
 
+@pytest.mark.parametrize("story_nsfw", [False, True])
+def test_a_story_state_sharing_an_h_clip_is_nsfw_only_when_the_game_lists_it(tmp_path, monkeypatch, story_nsfw):
+    """An asset is NSFW only when every entry playing it is (D4), so a story state the Game's data
+    doesn't list as NSFW keeps an H Position's Clip in SFW; listed, it goes under that position (D12)."""
+    b = ClipBundleBuilder()
+    b.entries.append({"source": "story", "personality": None, "actions": [], "nsfw": story_nsfw,
+                      "controller": "base", "state": "Masturbation", "plays": [{"variant": None, "clip": "kha_f_00_Idle"}]})
+    tables = {**TABLES, "story": {**TABLES["story"], "states": {**TABLES["story"]["states"], "base/Masturbation": "Masturbate"}}}
+    monkeypatch.setattr(plan, "_analyse", lambda cb, sk, t, a, first: (
+        setattr(a, "motion", "loop"), setattr(a, "hand_states", (("L", "open"), ("R", "open"))),
+        setattr(a, "posture", "Standing")))
+    cb = ClipBundle(b.build(tmp_path))
+    a = {x.clip: x for x in plan.make(cb, NameTables(tables), "pose", nsfw=True).assets}
+    idle = next(x for x in a.values() if cb.clips[x.clip]["name"] == "kha_f_00_Idle")
+    assert idle.nsfw == story_nsfw
+    assert idle.catalog == ("KKBP Poses/NSFW/Caress/Caress" if story_nsfw else "KKBP Poses/SFW/Standing")
+
+
+@pytest.mark.parametrize("nsfw", [False, True])
+def test_an_nsfw_maker_pose_goes_under_nsfw_maker_and_only_with_nsfw(tmp_path, monkeypatch, nsfw):
+    """ADR 0024: a maker pose the Game lists as NSFW has no H Position, so it gets a catalog of its own."""
+    b = ClipBundleBuilder()
+    b.clip("Pose_H_00", "female", 0, b.sources[1], moves={("cf_j_hips", "rotation"): lambda f: (1.0, 0.0, 0.0, 0.0)})
+    b.entries.append({"source": "maker", "no": 47, "name": "Ｈ１", "nsfw": True, "controller": "custom_pose",
+                      "state": "Pose_H_00", "plays": [{"variant": None, "clip": "Pose_H_00"}]})
+    tables = {**TABLES, "maker": {**TABLES["maker"], "47": "H Pose 1"}}
+    monkeypatch.setattr(plan, "_analyse", lambda cb, sk, t, a, first: (
+        setattr(a, "motion", "still"), setattr(a, "hand_states", (("L", "open"), ("R", "open"))),
+        setattr(a, "posture", "Standing")))
+    a = names(plan.make(ClipBundle(b.build(tmp_path)), NameTables(tables), "pose", nsfw=nsfw))
+    if nsfw:
+        assert a["H Pose 1"].nsfw and a["H Pose 1"].catalog == "KKBP Poses/NSFW/Maker"
+        assert a["H Pose 1"].leaf == "NSFW/Maker.blend" and "NSFW" in a["H Pose 1"].tags
+    else:
+        assert "H Pose 1" not in a
+
+
 def test_hand_poses_go_under_hands_with_the_hand_in_the_name(cb):
     a = names(plan.make(cb, NameTables(TABLES), "pose", nsfw=True))
     fist = a["Fist (Left)"]
@@ -207,7 +244,10 @@ def test_every_leaf_the_golden_libraries_have_is_a_leaf_choice():
     from kkbp_animations.builder.plan import leaf_choices
 
     choices = leaf_choices(NameTables.load("KK"))
-    assert len(choices) == 14 and len({c for c, _ in choices}) == 14
+    assert len(choices) == 21 and len({c for c, _ in choices}) == 21
+    assert [c for c, _ in choices][:7] == ["SFW/Standing.blend", *(f"SFW/Standing/{s}.blend" for s in (
+        "Idle", "Talk", "Emotions", "Locomotion", "Actions", "Posing"))]
+    assert choices[-1] == ("NSFW/Maker.blend", True)
     assert [c for c, _ in choices].index("SFW/Battle.blend") == [c for c, _ in choices].index("SFW/Hands.blend") + 1
     snapshot = json.loads((REPO / "tests" / "snapshots" / "library" / "KK.json").read_text(encoding="utf-8"))
     for kind in ("pose", "animation"):
@@ -227,6 +267,22 @@ def test_a_catalog_row_puts_an_sfw_asset_in_its_catalog_and_keeps_its_posture_as
     assert a["Fist (Left)"].catalog == "KKBP Poses/SFW/Hands"   # a hand pose stays under Hands
     assert all(x.catalog.split("/")[1] == "NSFW" for x in p.assets if x.nsfw)
     assert "KKBP Poses/SFW/Eating" in p.catalogs
+
+
+def test_a_subcatalog_row_splits_a_posture_into_leaves_of_their_own(cb):
+    """ADR 0025: a Posture's sub-catalog is a catalog leaf, with its own files; a catalog row still wins."""
+    tables = NameTables({**TABLES, "catalogs": {"studio/0/9": "Eating"},
+                         "subcatalogs": {"Standing": {"studio/0/4": "Idle", "studio/0/9": "Never", "story": "Locomotion"}}})
+    p = plan.make(cb, tables, "pose", nsfw=True)
+    a = names(p)
+    stand = a["Stand"]
+    assert stand.catalog == "KKBP Poses/SFW/Standing/Idle" and stand.leaf == "SFW/Standing/Idle.blend"
+    assert stand.file == "SFW/Standing/Idle/01.blend" and "Standing" in stand.tags
+    assert a["Eat"].catalog == "KKBP Poses/SFW/Eating"
+    walk = next(x for x in p.assets if x.catalog.endswith("/Locomotion"))
+    assert walk.leaf == "SFW/Standing/Locomotion.blend"
+    assert not any(x.leaf == "SFW/Standing.blend" for x in p.assets) and not p.unknown
+    assert {"KKBP Poses/SFW/Standing/Idle", "KKBP Poses/SFW/Standing/Locomotion"} <= set(p.catalogs)
 
 
 def test_each_leaf_is_split_into_files_of_at_most_file_size_assets(cb, monkeypatch):

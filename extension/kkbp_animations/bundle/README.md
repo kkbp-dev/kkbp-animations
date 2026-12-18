@@ -13,16 +13,17 @@ The contract between the Extractor and the Builder: the JSON Schemas in `schema/
 | `clips/<id>.bin` | "Clip files" below |
 | `characters/female/`, `characters/male/` | KKBP's Export Bundle contract |
 
-Every schema has an `$id` under `https://schemas.kkbp-animations.invalid/0.2/`. The host doesn't exist; the checker loads the files from this folder and resolves the relative `$ref`s. The schemas are strict (`additionalProperties: false`) and use only the keywords the checker's validator knows.
+Every schema has an `$id` under `https://schemas.kkbp-animations.invalid/0.3/`. The host doesn't exist; the checker loads the files from this folder and resolves the relative `$ref`s. The schemas are strict (`additionalProperties: false`) and use only the keywords the checker's validator knows.
 
 ## Schema Version
 
-`major.minor`. While the major is 0, a Builder accepts only bundles of exactly its own version, and every contract change raises the minor. From `1.0`, at the first release whose contract covers all three Games (ADR 0015; v0.1 stays at `0.x`), a Builder accepts every bundle of its own major and ignores unknown fields; an additive change raises the minor and any other the major. Changing what a Content Hash covers, or the clip file layout, is never additive. This is version `0.2`.
+`major.minor`. While the major is 0, a Builder accepts only bundles of exactly its own version, and every contract change raises the minor. From `1.0`, at the first release whose contract covers all three Games (ADR 0015; v0.1 stays at `0.x`), a Builder accepts every bundle of its own major and ignores unknown fields; an additive change raises the minor and any other the major. Changing what a Content Hash covers, or the clip file layout, is never additive. This is version `0.3`.
 
 | Version | Change |
 |---|---|
 | `0.1` | The first contract. |
 | `0.2` | A position's states may share a name (KK's pre-wait position lists one Idle per sub-position); the H group set holds the positions' kinds (`service`, `insertion`) instead of the Studio groups of their female and male lists. |
+| `0.3` | A maker entry may be NSFW, from the Game's list of NSFW maker poses (ADR 0024). |
 
 ## Conventions
 

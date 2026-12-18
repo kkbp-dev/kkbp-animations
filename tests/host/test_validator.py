@@ -157,8 +157,9 @@ def test_tagged_alternatives_report_the_matching_one():
 
 
 def test_a_wrong_flag_still_reports_the_tagged_alternative():
-    """nsfw is a constant on Studio entries, but not the tag: the problem is still the studio entry's."""
-    entry = {"source": "maker", "no": 0, "name": "x", "nsfw": True, "controller": "c", "state": "s",
+    """nsfw is a constant on Studio's hand poses, but not the tag: the problem is still the hand pose's."""
+    entry = {"source": "studio_hand", "hand": "left", "no": 0, "name": "x", "nsfw": True, "controller": "c",
+             "state": "s",
              "plays": [{"variant": None, "clip": "0" * 32}]}
     assert schemas().problems("entries.schema.json", {"entries": [entry]}) == ["entries/0/nsfw: true should be false"]
 

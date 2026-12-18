@@ -77,6 +77,40 @@ def test_the_kk_tables_put_studios_battle_group_in_its_own_catalog():
     assert t.sfw_catalogs() == ["Battle"]
 
 
+def test_the_most_specific_subcatalog_row_wins_down_to_the_source_list():
+    t = names.NameTables({"subcatalogs": {"Standing": {
+        "studio/0/4/0": "Idle", "studio/0/4": "Actions", "studio/0": "Posing", "story/base/talk": "Talk", "story": "Actions"}}})
+    e = {"source": "studio", "group": 0, "category": 4, "no": 0}
+    assert t.subcatalog_for("Standing", e) == "Idle"
+    assert t.subcatalog_for("Standing", {**e, "no": 1}) == "Actions"
+    assert t.subcatalog_for("Standing", {**e, "category": 5}) == "Posing"
+    story = {"source": "story", "controller": "c03", "state": "talk", "personality": 3}
+    assert t.subcatalog_for("Standing", story) == "Talk"   # a personality's state by the shared state's row
+    assert t.subcatalog_for("Standing", {**story, "state": "Phone"}) == "Actions"
+    assert t.subcatalog_names("Standing") == ["Idle", "Actions", "Posing", "Talk"]
+    assert not t.unknown
+
+
+def test_an_entry_no_subcatalog_row_names_is_reported_only_for_a_split_posture():
+    t = names.NameTables({"subcatalogs": {"Standing": {"story": "Actions"}}})
+    maker = {"source": "maker", "no": 4}
+    assert t.subcatalog_for("Sitting", maker) is None and not t.unknown
+    assert t.subcatalog_for("Standing", maker) is None and t.unknown == {("Standing sub-catalog", "maker/4")}
+
+
+@pytest.mark.parametrize("data", [{"Battle": {"studio/0": "Idle"}}, {"Standing": {"studio/0": "Idle/Talk"}},
+                                  {"Standing": {"studio/0": ""}}, {"Standing": {"studio/0": "A: B"}}])
+def test_a_subcatalog_row_needs_a_posture_and_a_name_without_path_marks(data):
+    with pytest.raises(ValueError, match="subcatalogs"):
+        names.NameTables({"subcatalogs": data})
+
+
+def test_the_kk_tables_split_standing():
+    t = names.NameTables.load("KK")
+    assert t.subcatalog_names("Standing") == ["Idle", "Talk", "Emotions", "Locomotion", "Actions", "Posing"]
+    assert all(not t.subcatalog_names(p) for p in POSTURES if p != "Standing")
+
+
 @pytest.mark.parametrize("name", ["Missionary/Anal", "Missionary: Anal"])
 def test_an_h_position_name_can_be_a_catalog_level(name):
     with pytest.raises(ValueError, match="H Positions"):

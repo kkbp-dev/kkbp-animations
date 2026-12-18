@@ -1547,5 +1547,60 @@
 # (studio/<group>/<category>) or an entry key, to the catalog under SFW its assets go in.
 "studio/8" = "Battle"  # バトル
 
+[subcatalogs.Standing]
+# Standing's sub-catalogs (ADR 0025), in the order the N-panel lists them. A row names an entry, a Studio
+# category (studio/<group>/<category>) or group, a story state for every personality (story/base/<state>)
+# or a whole Source List (maker, story); the most specific row wins. A Standing asset no row gives one stays
+# in Standing itself, and the Build Report lists it with the unknown names.
+"studio/0/0" = "Idle"  # 基本
+"studio/0/4/0" = "Idle"  # Idle 1 (Standing)
+"studio/0/4/1" = "Idle"  # Idle 2 (Standing)
+"studio/0/4/2" = "Idle"  # Idle 3 (Standing)
+"studio/0/4/13" = "Idle"  # Look Outside
+"studio/0/4/23" = "Idle"  # Lean on Wall 1
+"studio/0/4/24" = "Idle"  # Lean on Wall 2
+"studio/0/4/25" = "Idle"  # Lean on Wall 3
+"studio/0/14/0" = "Idle"  # Idle (Male)
+"story/base/Idle" = "Idle"
+"story/base/ChangeMind2" = "Idle"  # Stand by the Window
+"story/base/ChangeMind3 0" = "Idle"  # Idle, Sneeze or Yawn
+"story/base/ChangeMind3 1" = "Idle"
+"story/base/ChangeMind8" = "Idle"  # Lean on Wall
+"story/player/Idle" = "Idle"
+"studio/0/5" = "Talk"  # 会話
+"studio/0/14/5" = "Talk"  # Talk (Male)
+"studio/0/14/6" = "Talk"  # Beckon
+"story/base/talk" = "Talk"
+"story/base/talk 0" = "Talk"
+"story/player/Talk" = "Talk"
+"story/player/call" = "Talk"  # Protagonist Beckon
+"studio/0/2" = "Emotions"  # 感情
+"studio/0/11" = "Emotions"  # リアクション
+"studio/0/3" = "Locomotion"  # 歩く・走る
+"studio/0/14/1" = "Locomotion"  # Walk (Male)
+"studio/0/14/2" = "Locomotion"  # Run (Male)
+"studio/10/63" = "Locomotion"  # Moving Around
+"story/base/Locomotion" = "Locomotion"
+"story/base/Locomotion_Anger" = "Locomotion"
+"story/base/Escape" = "Locomotion"  # Run Away
+"story/base/Club_Land" = "Locomotion"  # Run the Track
+"story/player/Locomotion" = "Locomotion"
+"studio/0/4" = "Actions"  # 立ち: activities, its idles above
+"studio/0/10" = "Actions"  # アクション
+"studio/0/13" = "Actions"  # ライブ
+"studio/0/14" = "Actions"  # 男: activities, its idle, talk and walks above
+"studio/7/22" = "Actions"  # Dance
+"studio/7/65/20" = "Actions"  # Swing
+"studio/10/64" = "Actions"  # Diving
+"studio/11/10" = "Actions"  # Summer Action
+"story" = "Actions"  # story mode's activities, its idles, talk and walks above
+"maker" = "Posing"
+"studio/0/1" = "Posing"  # ポーズ
+"studio/0/60" = "Posing"  # Extra 1
+"studio/7" = "Posing"  # Studio: Gravure, Holiday and the other themed sets
+"studio/11/1" = "Posing"  # Summer Poses
+"studio/14/1" = "Posing"  # After School Poses
+"studio/15/1" = "Posing"  # EC Poses
+
 [cameras]
 # Camera angles other than the defaults (three_quarter; palm for hand poses), by entry key.

@@ -29,6 +29,9 @@ def test_studio_animations_and_hand_poses(studio):
 def test_maker_poses(reader, kk):
     drafts = maker_poses(reader, kk.game, Skips())
     assert drafts[0].record["state"] == "Stand_D_00" and len(drafts) == 61
+    nsfw = {d.record["state"] for d in drafts if d.record["nsfw"]}
+    assert nsfw == kk.game.maker_nsfw_states and {d.record["name"] for d in drafts if d.record["nsfw"]} == {
+        "Ｈ１", "Ｈ２", "Ｈ３", "Ｈ４", "Ｈ５"}
 
 
 def test_story_nsfw_states_cover_the_two_height_blends(reader, kk):

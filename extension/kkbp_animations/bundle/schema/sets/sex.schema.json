@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.kkbp-animations.invalid/0.2/sets/sex.schema.json",
+  "$id": "https://schemas.kkbp-animations.invalid/0.3/sets/sex.schema.json",
   "title": "Sex",
   "description": "The sex of the body a Clip is made for; each Clip is shown on the Reference Character of its own sex.",
   "type": "string",

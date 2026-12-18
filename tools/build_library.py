@@ -31,6 +31,7 @@ sys.path.insert(0, str(REPO / "extension"))
 from kkbp_animations.bundle.reader import ClipBundle  # noqa: E402
 from kkbp_animations.builder import catalogs, plan  # noqa: E402
 from kkbp_animations.builder.names import NameTables  # noqa: E402
+from kkbp_animations.jobs import driver  # noqa: E402
 from kkbp_animations.jobs.memory import BUILD, run_watched  # noqa: E402
 
 BLENDERS = {"min": Path.home() / ".local/opt/blender-5.2.2/blender",
@@ -94,7 +95,7 @@ def build(bundle: Path, library: Path, kind: str, *, nsfw=False, languages=(), b
         wanted = set(leaves or p.leaves())
         files: dict[str, list[str]] = {}
         for a in p.assets:
-            if a.leaf in wanted:
+            if any(driver.covers(leaf, a.leaf) for leaf in wanted):
                 files.setdefault(a.file, []).append(a.key)
         for file, keys in sorted(files.items()):
             keys_file = work / "reports" / f"{file.replace('/', '_')}.keys.json"

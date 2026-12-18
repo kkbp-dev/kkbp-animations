@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.kkbp-animations.invalid/0.2/sets/h-group.schema.json",
+  "$id": "https://schemas.kkbp-animations.invalid/0.3/sets/h-group.schema.json",
   "title": "H group",
   "description": "The kind of an H Position, as the Studio List's H groups name them. A two-character position's female and male lists are in two Studio groups (such as female and male service), which share one kind.",
   "type": "string",
