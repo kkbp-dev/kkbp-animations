@@ -55,14 +55,14 @@ def test_one_asset_per_clip_or_height_blend_and_the_studio_entry_names_it(cb):
     stand = a["Stand"]
     assert [cb.entries[i]["source"] for i, _ in stand.plays] == ["studio", "maker"]   # one Clip, two entries
     assert a["Eat"].blend is not None and cb.clips[a["Eat"].clip]["name"] == "f_eat_00_00_M"
-    assert stand.catalog == "KKBP Poses/SFW/Standing" and stand.leaf == "SFW/Standing.blend"
+    assert stand.catalog == "KK Poses/SFW/Standing" and stand.leaf == "SFW/Standing.blend"
     assert p.catalogs == sorted({x.catalog for x in p.assets})
 
 
 def test_variants_are_assets_of_their_own(cb):
     a = names(plan.make(cb, NameTables(TABLES), "animation", nsfw=True))
     assert {"Locomotion - Walk", "Locomotion - Run"} <= set(a)
-    assert a["Locomotion - Walk"].catalog == "KKBP Animations/SFW/Standing"
+    assert a["Locomotion - Walk"].catalog == "KK Animations/SFW/Standing"
 
 
 def test_a_clip_played_alone_that_is_a_height_blends_middle_member_is_that_blends_asset(tmp_path, monkeypatch):
@@ -87,7 +87,7 @@ def test_nsfw_off_leaves_every_nsfw_entry_out(cb):
 def test_h_assets_are_named_by_position_state_and_sex_and_tagged_with_their_partners(cb):
     a = names(plan.make(cb, NameTables(TABLES), "pose", nsfw=True))
     female, male = a["Missionary - Idle (Female)"], a["Missionary - Idle (Male)"]
-    assert female.catalog == "KKBP Poses/NSFW/Insertion/Missionary" and female.nsfw
+    assert female.catalog == "KK Poses/NSFW/Insertion/Missionary" and female.nsfw
     assert female.partners == ["Missionary - Idle (Male)"] and male.partners == ["Missionary - Idle (Female)"]
     assert "Missionary - Idle (Male)" in female.tags
     assert a["Caress - Idle"].partners == []
@@ -98,11 +98,11 @@ def test_nsfw_catalogs_split_by_h_position_and_leaves_stay_per_h_kind(cb, monkey
     monkeypatch.setattr(plan, "FILE_SIZE", 2)
     p = plan.make(cb, NameTables(TABLES), "pose", nsfw=True)
     a = names(p)
-    assert a["Missionary - Idle (Male)"].catalog == "KKBP Poses/NSFW/Insertion/Missionary"
-    assert a["Caress - Idle"].catalog == "KKBP Poses/NSFW/Caress/Caress"
+    assert a["Missionary - Idle (Male)"].catalog == "KK Poses/NSFW/Insertion/Missionary"
+    assert a["Caress - Idle"].catalog == "KK Poses/NSFW/Caress/Caress"
     h = [x for x in p.assets if x.nsfw and x.catalog.count("/") == 3]
     assert h and all(x.leaf == "/".join(x.catalog.split("/")[1:3]) + ".blend" for x in h)
-    assert {"KKBP Poses/NSFW", "KKBP Poses/NSFW/Insertion"}.isdisjoint(p.catalogs)   # parents come from catalogs.with_parents
+    assert {"KK Poses/NSFW", "KK Poses/NSFW/Insertion"}.isdisjoint(p.catalogs)   # parents come from catalogs.with_parents
     for leaf, members in p.leaves().items():   # within a leaf, each file holds the catalogs in order
         cats = [x.catalog for f in sorted({m.file for m in members}) for x in members if x.file == f]
         assert cats == sorted(cats), leaf
@@ -111,7 +111,7 @@ def test_nsfw_catalogs_split_by_h_position_and_leaves_stay_per_h_kind(cb, monkey
 def test_story_nsfw_states_go_under_lesbian_and_name_the_personality(cb):
     a = names(plan.make(cb, NameTables(TABLES), "pose", nsfw=True))
     les = a["Lesbian loop (Airhead)"]
-    assert les.catalog == "KKBP Poses/NSFW/Lesbian" and "Airhead" in les.tags
+    assert les.catalog == "KK Poses/NSFW/Lesbian" and "Airhead" in les.tags
 
 
 @pytest.mark.parametrize("story_nsfw", [False, True])
@@ -129,7 +129,7 @@ def test_a_story_state_sharing_an_h_clip_is_nsfw_only_when_the_game_lists_it(tmp
     a = {x.clip: x for x in plan.make(cb, NameTables(tables), "pose", nsfw=True).assets}
     idle = next(x for x in a.values() if cb.clips[x.clip]["name"] == "kha_f_00_Idle")
     assert idle.nsfw == story_nsfw
-    assert idle.catalog == ("KKBP Poses/NSFW/Caress/Caress" if story_nsfw else "KKBP Poses/SFW/Standing")
+    assert idle.catalog == ("KK Poses/NSFW/Caress/Caress" if story_nsfw else "KK Poses/SFW/Standing")
 
 
 @pytest.mark.parametrize("nsfw", [False, True])
@@ -145,7 +145,7 @@ def test_an_nsfw_maker_pose_goes_under_nsfw_maker_and_only_with_nsfw(tmp_path, m
         setattr(a, "posture", "Standing")))
     a = names(plan.make(ClipBundle(b.build(tmp_path)), NameTables(tables), "pose", nsfw=nsfw))
     if nsfw:
-        assert a["H Pose 1"].nsfw and a["H Pose 1"].catalog == "KKBP Poses/NSFW/Maker"
+        assert a["H Pose 1"].nsfw and a["H Pose 1"].catalog == "KK Poses/NSFW/Maker"
         assert a["H Pose 1"].leaf == "NSFW/Maker.blend" and "NSFW" in a["H Pose 1"].tags
     else:
         assert "H Pose 1" not in a
@@ -154,7 +154,7 @@ def test_an_nsfw_maker_pose_goes_under_nsfw_maker_and_only_with_nsfw(tmp_path, m
 def test_hand_poses_go_under_hands_with_the_hand_in_the_name(cb):
     a = names(plan.make(cb, NameTables(TABLES), "pose", nsfw=True))
     fist = a["Fist (Left)"]
-    assert fist.catalog == "KKBP Poses/SFW/Hands" and fist.camera == "palm" and fist.posture is None
+    assert fist.catalog == "KK Poses/SFW/Hands" and fist.camera == "palm" and fist.posture is None
     assert "hand pose" in fist.tags and "left fist" in fist.tags
 
 
@@ -175,7 +175,7 @@ def test_unknown_names_get_fallback_names_and_are_reported(cb):
 
 def test_name_tables_correct_the_posture(cb):
     tables = NameTables({**TABLES, "postures": {"studio/0/9": "Sitting"}})
-    assert names(plan.make(cb, tables, "pose", nsfw=True))["Eat"].catalog == "KKBP Poses/SFW/Sitting"
+    assert names(plan.make(cb, tables, "pose", nsfw=True))["Eat"].catalog == "KK Poses/SFW/Sitting"
 
 
 # --- Postures, hands and motion on hand-made poses -------------------------------------------------
@@ -261,12 +261,12 @@ def test_a_catalog_row_puts_an_sfw_asset_in_its_catalog_and_keeps_its_posture_as
     p = plan.make(cb, tables, "pose", nsfw=True)
     a = names(p)
     eat = a["Eat"]
-    assert eat.catalog == "KKBP Poses/SFW/Eating" and eat.leaf == "SFW/Eating.blend"
+    assert eat.catalog == "KK Poses/SFW/Eating" and eat.leaf == "SFW/Eating.blend"
     assert eat.posture == "Standing" and "Standing" in eat.tags
-    assert a["Stand"].catalog == "KKBP Poses/SFW/Standing"
-    assert a["Fist (Left)"].catalog == "KKBP Poses/SFW/Hands"   # a hand pose stays under Hands
+    assert a["Stand"].catalog == "KK Poses/SFW/Standing"
+    assert a["Fist (Left)"].catalog == "KK Poses/SFW/Hands"   # a hand pose stays under Hands
     assert all(x.catalog.split("/")[1] == "NSFW" for x in p.assets if x.nsfw)
-    assert "KKBP Poses/SFW/Eating" in p.catalogs
+    assert "KK Poses/SFW/Eating" in p.catalogs
 
 
 def test_a_subcatalog_row_splits_a_posture_into_leaves_of_their_own(cb):
@@ -276,13 +276,13 @@ def test_a_subcatalog_row_splits_a_posture_into_leaves_of_their_own(cb):
     p = plan.make(cb, tables, "pose", nsfw=True)
     a = names(p)
     stand = a["Stand"]
-    assert stand.catalog == "KKBP Poses/SFW/Standing/Idle" and stand.leaf == "SFW/Standing/Idle.blend"
+    assert stand.catalog == "KK Poses/SFW/Standing/Idle" and stand.leaf == "SFW/Standing/Idle.blend"
     assert stand.file == "SFW/Standing/Idle/01.blend" and "Standing" in stand.tags
-    assert a["Eat"].catalog == "KKBP Poses/SFW/Eating"
+    assert a["Eat"].catalog == "KK Poses/SFW/Eating"
     walk = next(x for x in p.assets if x.catalog.endswith("/Locomotion"))
     assert walk.leaf == "SFW/Standing/Locomotion.blend"
     assert not any(x.leaf == "SFW/Standing.blend" for x in p.assets) and not p.unknown
-    assert {"KKBP Poses/SFW/Standing/Idle", "KKBP Poses/SFW/Standing/Locomotion"} <= set(p.catalogs)
+    assert {"KK Poses/SFW/Standing/Idle", "KK Poses/SFW/Standing/Locomotion"} <= set(p.catalogs)
 
 
 def test_each_leaf_is_split_into_files_of_at_most_file_size_assets(cb, monkeypatch):
@@ -346,7 +346,7 @@ def test_a_hand_shape_is_a_left_and_a_right_asset_of_the_pose_s_fingers_under_ha
     stand = a["Stand"]
     left, right = a["Grab 2 (Left)"], a["Grab 2 (Right)"]
     for x, hand in ((left, "left"), (right, "right")):
-        assert x.hand == hand and x.catalog == "KKBP Poses/SFW/Hands" and x.leaf == "SFW/Hands.blend"
+        assert x.hand == hand and x.catalog == "KK Poses/SFW/Hands" and x.leaf == "SFW/Hands.blend"
         assert x.clip == stand.clip and x.sex == stand.sex and x.camera == "palm" and x.posture is None
         assert x.frames == 1 and x.motion == "still" and not x.nsfw and not x.plays and x.blend is None
         assert x.shape == {"entry": "studio/0/4/0", "source": stand.key, "of": "Stand", "from": "left",
@@ -373,7 +373,7 @@ def test_a_hand_made_shape_has_no_clip_and_its_key_comes_from_its_values(shaped)
     assert left.shape == {"made": "Grab 10"} and left.clip == "" and left.sex == "female"
     assert left.key == shapes.made_key(MADE["Grab 10"]["L"]) and right.key == shapes.made_key(MADE["Grab 10"]["R"])
     assert left.hand_states == (("L", "open"),) and "Studio" not in left.tags
-    assert left.catalog == "KKBP Poses/SFW/Hands" and "hand-made" in left.description
+    assert left.catalog == "KK Poses/SFW/Hands" and "hand-made" in left.description
 
 
 def test_a_name_another_asset_has_says_it_is_a_hand_shape(shaped):
@@ -393,7 +393,7 @@ def test_hand_shapes_are_in_both_kinds_of_library_and_survive_the_plan_file(cb, 
     monkeypatch.setattr(plan, "_shape_state", lambda *a: "fist")
     p = plan.make(cb, NameTables(SHAPE_TABLES), "animation", nsfw=False, hand_made=MADE)
     left = names(p)["Grab 2 (Left)"]
-    assert left.catalog == "KKBP Animations/SFW/Hands" and left.frames == 1
+    assert left.catalog == "KK Animations/SFW/Hands" and left.frames == 1
     again = plan.Plan.from_json(p.to_json())
     assert names(again)["Grab 2 (Left)"] == left and names(again)["Stand"].shape is None
 

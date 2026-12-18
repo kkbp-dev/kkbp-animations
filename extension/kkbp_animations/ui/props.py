@@ -58,7 +58,8 @@ class KKBPAnimationsPreferences(bpy.types.AddonPreferences):
                                 description="The folder of your KK install, the one that holds Koikatu_Data and abdata")
     output_folder: StringProperty(
         name="Output Folder", subtype="DIR_PATH",
-        description="Where the libraries (KK Poses and KK Animations) and their Clip Bundles go")
+        description="Where the libraries (in KKBP Animations, one asset library for every Game) and their Clip "
+                    "Bundles go")
     kind: EnumProperty(name="Library", items=KINDS, default="pose",
                        description="The library whose catalogs Build Catalogs builds")
     nsfw: BoolProperty(name="NSFW", default=False,

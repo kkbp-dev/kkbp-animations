@@ -20,7 +20,7 @@ from pathlib import Path
 import bpy
 
 from .. import VERSION, compat, deps, kkbp
-from ..extractor.games import Install, NotAGameFolder, UnsupportedGame, detect
+from ..extractor.games import GAMES, Install, NotAGameFolder, UnsupportedGame, detect
 from ..jobs import driver
 from . import library
 
@@ -41,6 +41,8 @@ class Session:
         self.kicked = 0.0                    # when this Blender last started a driver
         self._plans: dict = {}
         self._stamps: dict = {}              # the libraries' stamps the asset libraries were last read at
+        self._outputs: set = set()           # the output folders whose libraries were looked for where
+                                             # they were before ADR 0026
 
     # --- the game install ------------------------------------------------------------------------
 
@@ -53,8 +55,31 @@ class Session:
         except (NotAGameFolder, UnsupportedGame) as e:
             self.install_error = str(e)
             if isinstance(e, UnsupportedGame):
-                self.install_error += ". v0.1 sets up KK only; KKS and SVS come later"
+                self.install_error += ". KK and KKS can be set up; SVS comes later"
         return self.install
+
+    # --- the libraries' folder ----------------------------------------------------------------------
+
+    def move_old_libraries(self, output: Path):
+        """Once a session for each output folder: moves the libraries made before ADR 0026 into the
+        libraries' folder, writes its catalog file, and takes the asset library entries of their old
+        folders out. Not while a driver works in that output folder."""
+        if output in self._outputs:
+            return
+        ids = [g.id for g in GAMES]
+        if any(driver.running(driver.builds_folder(output, g)) for g in ids):
+            return
+        self._outputs.add(output)
+        try:
+            moved = driver.move_old_libraries(output, ids)
+        except OSError as e:
+            print(f"kkbp-animations: the libraries in {output} couldn't be moved into "
+                  f"{driver.libraries_folder(output)}: {e}")
+            return
+        if moved:
+            from ..builder import catalogs
+            catalogs.write_shared(driver.libraries_folder(output))
+            library.forget([driver.old_library_folder(output, g, k) for g in ids for k in driver.KINDS])
 
     # --- the queue -------------------------------------------------------------------------------
 

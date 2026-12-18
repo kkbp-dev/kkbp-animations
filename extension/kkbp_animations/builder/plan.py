@@ -131,7 +131,7 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
                 assets[key] = Asset(key, clip, blend, record["sex"], frames=record["frames"], loop=record["loop"])
             assets[key].plays.append((i, p["variant"]))
 
-    root = catalogs.ROOTS[kind]
+    root = catalogs.root(cb.game, kind)
     for a in assets.values():
         sfw = [(i, v) for i, v in a.plays if not cb.entries[i]["nsfw"]]
         if sfw:   # the first SFW entry names it and gives its catalog

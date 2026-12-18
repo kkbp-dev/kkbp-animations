@@ -18,7 +18,8 @@ For each Blender build, in a throwaway profile under tests/.work/product/<build>
 4. A Build of every catalog of both kinds: the libraries match the Golden library snapshot, their keyed
    values the developer build's (tools/build_golden.py) within its tolerance. Set Up again keeps every
    built asset and makes nothing again.
-5. Both libraries are added to the asset libraries (an entry of the same name pointing elsewhere stays), a
+5. The libraries' folder is added to the asset libraries as KKBP Animations (an entry of that name pointing
+   elsewhere stays), a
    Pose and an Animation are applied to a Reference Character, and with KKBP turned off the panel says so.
 6. Unless --no-extract: Set Up on the whole KK install with NSFW, timed, then a Build of the Hands catalog
    of the Pose Library: the installed Extractor on the shipped wheels and Clip Listing, a Bundle Folder
@@ -142,7 +143,8 @@ def check(build: str, zip_path: Path, golden: Path, kinds: list[str], *, extract
     say(f"Set Up {outcome['status']} in {seconds:.0f} s")
     if outcome["status"] != "done":
         return fails + [f"Set Up {outcome['status']}: {outcome.get('message')}"]
-    libraries = {k: out / f"KK {'Poses' if k == 'pose' else 'Animations'}" for k in ("pose", "animation")}
+    libraries = {k: out / "KKBP Animations" / f"KK {'Poses' if k == 'pose' else 'Animations'}"
+                 for k in ("pose", "animation")}
     for kind, library in libraries.items():
         got = summarize(build, library, work, f"{kind}-stand-ins", env)
         assets = [a for f in got["files"].values() for a in f["assets"].values()]
@@ -180,13 +182,11 @@ def check(build: str, zip_path: Path, golden: Path, kinds: list[str], *, extract
     if outcome["status"] != "done" or redone or any(outcome.get("kept", {}).get(k) != n for k, n in built.items()):
         fails.append(f"Set Up again made {redone} again and kept {outcome.get('kept')} of {built}")
     # 5. the asset libraries, Apply on built assets, KKBP off
-    for kind in kinds:
-        library = libraries[kind]
-        reg = probe(f"register-{kind}", "register", str(library), kind)
-        root = "KKBP Poses" if kind == "pose" else "KKBP Animations"
-        if reg["entries"].get(f"{root} (KK)") != str(library) or reg["entries"].get(root) != str(library.parent):
-            fails.append(f"{kind}: registering gave {reg['entries']}")
-        say(f"{kind}: {reg['said']}")
+    root = libraries[kinds[0]].parent
+    reg = probe("register", "register", str(root))
+    if reg["entries"].get("KKBP Animations 2") != str(root) or reg["entries"].get("KKBP Animations") != str(root.parent):
+        fails.append(f"registering gave {reg['entries']}")
+    say(reg["said"])
     applied = probe("apply", "apply", str(out / "Clip Bundles" / "KK"), *(str(libraries[k]) for k in kinds))
     for name, a in applied.items():
         if not ok_applied(a):

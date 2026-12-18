@@ -97,8 +97,9 @@ class KKBP_ANIMATIONS_OT_apply(bpy.types.Operator):
         """The Build of the clicked Stand-in: one already queued by this Blender for Apply, or a new one."""
         found = operators.asset_key(context, context.asset)
         if found is None:
-            self.report({"ERROR"}, f"{context.asset.name} isn't built, and isn't in the libraries of the output "
-                                   f"folder in the KKBP Animations panel: pick that folder, or run Set Up")
+            self.report({"ERROR"}, f"{context.asset.name} isn't built, and isn't in the libraries of the Game and "
+                                   f"output folder in the KKBP Animations panel: pick that install and folder, "
+                                   f"or run Set Up")
             return None
         kind, key = found
         s = session()

@@ -1,19 +1,40 @@
-"""Asset catalogs (D12): `KKBP Poses` or `KKBP Animations`, then `SFW/<Posture>`, `SFW/Hands`, an SFW
-catalog the Name Tables name (`SFW/Battle`, ADR 0020) or `NSFW/<H kind>`. A catalog's UUID is uuid5 of its path, so it stays the same across rebuilds and assets
-in users' files keep their catalog. Never imports bpy.
+"""Asset catalogs (D12, ADR 0026): one asset library, "KKBP Animations", holds every Game's libraries, each
+a catalog of its own: `<Game> Poses` or `<Game> Animations`, then `SFW/<Posture>`, `SFW/Hands`, an SFW
+catalog the Name Tables name (`SFW/Battle`, ADR 0020) or `NSFW/<H kind>`. Blender reads one catalog file,
+at the asset library's root, so each library keeps the catalogs it uses in a list of its own and the root
+file is written from every library's list.
+
+A catalog's UUID is uuid5 of its path, so it stays the same across rebuilds and assets in users' files keep
+their catalog. KK's catalogs were `KKBP Poses/…` and `KKBP Animations/…` before ADR 0026, and keep those
+paths' UUIDs. Never imports bpy.
 """
 
 from __future__ import annotations
 
+import json
 import uuid
+from pathlib import Path
 
 # Fixed for good: changing it changes every catalog's UUID.
 NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "https://kkbp-animations.invalid/catalogs")
 FILE_NAME = "blender_assets.cats.txt"
-ROOTS = {"pose": "KKBP Poses", "animation": "KKBP Animations"}
+LIST_NAME = "catalogs.json"          # jobs/driver.py's CATALOG_LIST
+KIND_NAMES = {"pose": "Poses", "animation": "Animations"}
+# The Game whose catalogs were "KKBP Poses/…" and "KKBP Animations/…" before ADR 0026: its UUIDs are
+# still those paths'.
+FIRST_GAME = "KK"
+
+
+def root(game: str, kind: str) -> str:
+    """A library's top catalog, "KK Poses"; also its folder's name."""
+    return f"{game} {KIND_NAMES[kind]}"
 
 
 def catalog_uuid(path: str) -> str:
+    top, _, rest = path.partition("/")
+    game, _, kind_name = top.partition(" ")
+    if game == FIRST_GAME and kind_name in KIND_NAMES.values():
+        path = f"KKBP {kind_name}" + (f"/{rest}" if rest else "")
     return str(uuid.uuid5(NAMESPACE, path))
 
 
@@ -24,6 +45,27 @@ def with_parents(paths) -> list[str]:
         parts = p.split("/")
         out.update("/".join(parts[:i]) for i in range(1, len(parts) + 1))
     return sorted(out)
+
+
+def write_list(library: Path, paths):
+    """A library's catalog list, which the shared catalog file is written from."""
+    (library / LIST_NAME).write_text(json.dumps(sorted(set(paths)), indent=1, ensure_ascii=False) + "\n",
+                                     encoding="utf-8", newline="\n")
+
+
+def write_shared(libraries: Path) -> list[str]:
+    """The catalog file at the asset library's root, from every library's catalog list. Returns its paths."""
+    paths = []
+    for path in sorted(libraries.glob(f"*/{LIST_NAME}")):
+        try:
+            paths += json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+    libraries.mkdir(parents=True, exist_ok=True)
+    tmp = libraries / (FILE_NAME + ".partial")
+    tmp.write_text(catalog_file(paths), encoding="utf-8", newline="\n")
+    tmp.replace(libraries / FILE_NAME)
+    return with_parents(paths)
 
 
 def catalog_file(paths) -> str:

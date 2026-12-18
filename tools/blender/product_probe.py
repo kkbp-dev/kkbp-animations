@@ -121,11 +121,11 @@ def register():
     from importlib import import_module
 
     library = import_module(f"{MODULE}.ui.library")
-    catalogs = import_module(f"{MODULE}.builder.catalogs")
-    folder, kind = Path(args[0]), args[1]
-    # The legacy library already holds the plain name, to check it is left as it is.
-    bpy.context.preferences.filepaths.asset_libraries.new(name=catalogs.ROOTS[kind], directory=str(folder.parent))
-    said = library.register_library(catalogs.ROOTS[kind], "KK", folder)
+    driver = import_module(f"{MODULE}.jobs.driver")
+    folder = Path(args[0])
+    # Another library already holds the plain name, to check it is left as it is.
+    bpy.context.preferences.filepaths.asset_libraries.new(name=driver.LIBRARIES, directory=str(folder.parent))
+    said = library.register_library(driver.LIBRARIES, folder)
     bpy.ops.wm.save_userpref()   # a throwaway profile
     entries = {lib.name: lib.path for lib in bpy.context.preferences.filepaths.asset_libraries}
     return {"said": said, "entries": entries}

@@ -51,6 +51,9 @@ else:
     from . import memory
 
 BUNDLES = "Clip Bundles"
+LIBRARIES = "KKBP Animations"        # the one asset library: every Game's Poses and Animations (D21, ADR 0026)
+CATALOG_LIST = "catalogs.json"       # in each library: the catalogs its assets use, for the shared catalog file
+OLD_CATALOG_FILE = "blender_assets.cats.txt"   # a library of its own's catalog file, before ADR 0026
 KINDS = ("pose", "animation")
 LIBRARY_NAMES = {"pose": "Poses", "animation": "Animations"}
 SETTINGS_FILE, STATE_FILE, LOG_FILE, LOCK_FILE = "settings.json", "state.json", "build.log", "driver.pid"
@@ -68,7 +71,7 @@ class Settings:
     """What Set Up and the Builds after it run with: the N-panel writes them with every item it queues."""
     game: str                      # the Game's id, as detect() found it
     game_folder: str
-    output: str                    # holds the libraries, "<Game> Poses" and "<Game> Animations", and "Clip Bundles"
+    output: str                    # holds "KKBP Animations", the libraries' folder, and "Clip Bundles"
     blender: str                   # the Blender binary that runs the Builder's steps
     python: str                    # Blender's own Python, which runs the Extractor and the plan
     nsfw: bool = False
@@ -117,8 +120,47 @@ class Item:
     created: float = field(default_factory=time.time)
 
 
+def libraries_folder(output) -> Path:
+    """The folder Blender has as its "KKBP Animations" asset library: every Game's libraries, and the one
+    catalog file that holds their catalogs."""
+    return Path(output) / LIBRARIES
+
+
 def library_folder(output, game: str, kind: str) -> Path:
+    return libraries_folder(output) / f"{game} {LIBRARY_NAMES[kind]}"
+
+
+def old_library_folder(output, game: str, kind: str) -> Path:
+    """Where a library was before ADR 0026: in the output folder itself, an asset library of its own."""
     return Path(output) / f"{game} {LIBRARY_NAMES[kind]}"
+
+
+def move_old_libraries(output, games) -> list[Path]:
+    """Moves each library of these Games from where it was before ADR 0026 into the libraries' folder,
+    unless one is there already, with the catalogs its own catalog file had as its catalog list. Its
+    catalogs were "KKBP Poses/…" and "KKBP Animations/…", which were KK's; they are "KK Poses/…" and
+    "KK Animations/…" now, under the same UUIDs (builder/catalogs.py). Returns the libraries moved."""
+    moved = []
+    for game in games:
+        for kind in KINDS:
+            old, new = old_library_folder(output, game, kind), library_folder(output, game, kind)
+            if not (old / LIBRARY_STATE).is_file() or new.exists():
+                continue
+            new.parent.mkdir(parents=True, exist_ok=True)
+            old.rename(new)
+            cdf = new / OLD_CATALOG_FILE
+            if cdf.is_file():
+                before, after = f"KKBP {LIBRARY_NAMES[kind]}", f"{game} {LIBRARY_NAMES[kind]}"
+                paths = []
+                for line in cdf.read_text(encoding="utf-8").splitlines():
+                    parts = line.split(":")
+                    if len(parts) == 3 and not line.startswith("#"):
+                        path = parts[1]
+                        paths.append(after + path[len(before):] if path.split("/")[0] == before else path)
+                _write_json(new / CATALOG_LIST, sorted(set(paths)))
+                cdf.unlink()
+            moved.append(new)
+    return moved
 
 
 def builds_folder(output, game: str) -> Path:

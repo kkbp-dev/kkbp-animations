@@ -13,8 +13,8 @@ import bpy
 from .. import kkbp
 from ..jobs import driver
 from . import library
-from .operators import (builds_folder, catalog_work, library_folder, output_folder, set_up, ticked_leaves,
-                        unregistered_libraries)
+from .operators import (builds_folder, catalog_work, libraries_folder, library_folder, output_folder, set_up,
+                        ticked_leaves, unregistered_library)
 from .props import leaf_items, preferences
 from .session import session
 
@@ -214,14 +214,14 @@ class KKBP_ANIMATIONS_PT_libraries(Base, bpy.types.Panel):
             report = _report(folder / driver.REPORT_JSON)
             if report and report.get("unknown"):
                 col.label(text=f"{len(report['unknown'])} names the Name Tables don't know", icon="QUESTION")
-            entry = library.registered(folder)
-            if entry is not None:
-                col.label(text=f"In your asset libraries as '{entry.name}'", icon="CHECKMARK")
         reverted = _reverted(s)
         if reverted:
             _wrapped(layout, f"Set Up turned {reverted} built assets back into Stand-ins: their Clips or the "
                              f"Reference Characters changed.", icon="INFO")
-        if unregistered_libraries(context):
+        entry = library.registered(libraries_folder(context))
+        if entry is not None:
+            layout.label(text=f"In your asset libraries as '{entry.name}'", icon="CHECKMARK")
+        elif unregistered_library(context) is not None:
             layout.operator("kkbp_animations.register_library", icon="ADD")
         layout.operator("kkbp_animations.delete_bundles", text="Delete Clip Bundles", icon="TRASH")
 
