@@ -225,8 +225,7 @@ class UnityStore(Store):
         binds = [np.array([[bp[f"e{r}{c}"] for c in range(4)] for r in range(4)], dtype=np.float64)
                  for bp in tree.get("m_BindPose", [])]
         self.forget(ref)
-        indices = np.asarray(h.m_BoneIndices, dtype=np.int64).reshape(-1, 4) if h.m_BoneIndices else None
-        weights = np.asarray(h.m_BoneWeights, dtype=np.float32).reshape(-1, 4) if h.m_BoneWeights else None
+        indices, weights = _skin(h.m_BoneIndices, h.m_BoneWeights, h.m_VertexCount)
         return MeshData(
             name=obj.m_Name, positions=arr(h.m_Vertices, 3), normals=arr(h.m_Normals, 3),
             tangents=arr(h.m_Tangents, 4), uv0=arr(h.m_UV0, 2), uv1=arr(h.m_UV1, 2), colors=arr(h.m_Colors, 4),
@@ -243,6 +242,24 @@ class UnityStore(Store):
         obj = self._objects[ref].read()
         self.forget(ref)
         return np.ascontiguousarray(np.asarray(obj.image.convert("RGBA")))
+
+
+def _skin(indices, weights, vertices: int):
+    """Bone indices and weights as four per vertex. Unity 5.6 (KK) stores four; Unity 2019 (KKS) as many as
+    the mesh needs, and may leave out the last weight, which is then what the others leave of 1 (with one
+    bone a vertex, no weights at all)."""
+    if not indices or not vertices:
+        return None, None
+    i = np.asarray(indices, dtype=np.int64).reshape(vertices, -1)
+    w = np.asarray(weights, dtype=np.float32).reshape(vertices, -1) if weights else np.zeros((vertices, 0), np.float32)
+    if w.shape[1] == i.shape[1] - 1:
+        w = np.concatenate([w, 1.0 - w.sum(axis=1, keepdims=True)], axis=1)
+    if w.shape[1] != i.shape[1] or i.shape[1] > 4:
+        raise ValueError(f"a mesh's skin has {i.shape[1]} bone indices and {w.shape[1]} weights a vertex")
+    pad = 4 - i.shape[1]
+    i = np.pad(i, ((0, 0), (0, pad)))
+    w = np.pad(w, ((0, 0), (0, pad)))
+    return np.ascontiguousarray(i), np.ascontiguousarray(w)
 
 
 def _external_names(sf) -> list[str]:
