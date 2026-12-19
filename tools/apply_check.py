@@ -135,6 +135,10 @@ def main(argv: list[str]) -> int:
             failed = True
         if args.hips:
             for row in result["hips"]:
+                if row["hips_joint"] is None:
+                    print(f"  {row['target']}: no hips joint without the bundle, {row['bone_cf_j_hips']} "
+                          f"{[round(x, 4) for x in row['bone_head'] or []]}")
+                    continue
                 print(f"  {row['target']}: height {row['height']:.3f}{' (estimated)' if row['estimated'] else ''}, "
                       f"hips joint {[round(x, 4) for x in row['hips_joint']]}, {row['bone_cf_j_hips']} "
                       f"{[round(x, 4) for x in row['bone_head'] or []]}")

@@ -110,3 +110,13 @@ def test_each_games_hips_table_rises_with_the_slider():
                 assert fit.height_from_hips(rows[2][1], rows) == pytest.approx(rows[2][0])
     assert games.hips_table("KK", "male") is None and games.hips_table("KK", None) == games.HIPS_HEIGHTS["KK"]["female"]
     assert games.hips_from_bone("KK", (0.0, 0.0153, 0.9155)) == pytest.approx((0.0, 0.0, 1.0445), abs=2e-4)
+
+
+def test_kks_is_fitted_as_kk_is():
+    """KKS's body measured the same as KK's (tools/apply_check.py --game KKS --hips): its hips joint at each
+    height and its hips bone's head, here the KKS female at 0.8."""
+    from kkbp_animations.apply import games
+    assert games.hips_table("KKS", None) == games.hips_table("KK", None)
+    assert games.hips_table("KKS", "male") is None
+    assert fit.height_from_hips(1.099, games.hips_table("KKS", None)) == pytest.approx(0.8)
+    assert games.hips_from_bone("KKS", (0.0, 0.0161, 0.9632)) == pytest.approx((0.0, 0.0, 1.099), abs=2e-4)
