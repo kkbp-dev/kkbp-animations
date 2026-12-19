@@ -30,4 +30,18 @@ def test_the_shared_file_holds_every_list(tmp_path):
     assert paths == ["KK Poses", "KK Poses/SFW", "KK Poses/SFW/Standing",
                      "KKS Poses", "KKS Poses/SFW", "KKS Poses/SFW/Standing"]
     text = (tmp_path / catalogs.FILE_NAME).read_text()
-    assert f"{catalogs.catalog_uuid('KK Poses/SFW/Standing')}:KK Poses/SFW/Standing:KK Poses-SFW-Standing" in text
+    assert (f"{catalogs.catalog_uuid('KK Poses/SFW/Standing')}:KKBP Animations/KK Poses/SFW/Standing:"
+            "KK Poses-SFW-Standing") in text
+
+
+def test_every_catalog_is_under_one_root(tmp_path):
+    """Blender's tree of all asset libraries shows one catalog for every Game's libraries."""
+    (tmp_path / "KKS Animations").mkdir()
+    catalogs.write_list(tmp_path / "KKS Animations", ["KKS Animations/NSFW/Insertion"])
+    catalogs.write_shared(tmp_path)
+    rows = [line.split(":") for line in (tmp_path / catalogs.FILE_NAME).read_text().splitlines()
+            if line and not line.startswith(("#", "VERSION"))]
+    assert {path.split("/")[0] for _, path, _ in rows} == {"KKBP Animations"}
+    assert [u for u, path, _ in rows if path == "KKBP Animations"] == [catalogs.TOP_UUID]
+    assert len({u for u, _, _ in rows}) == len(rows)
+    assert catalogs.TOP_UUID != catalogs.catalog_uuid("KK Animations")

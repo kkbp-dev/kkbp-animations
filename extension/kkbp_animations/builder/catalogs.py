@@ -1,8 +1,12 @@
 """Asset catalogs (D12, ADR 0026): one asset library, "KKBP Animations", holds every Game's libraries, each
-a catalog of its own: `<Game> Poses` or `<Game> Animations`, then `SFW/<Posture>`, `SFW/Hands`, an SFW
+a catalog of its own under the catalog "KKBP Animations": `<Game> Poses` or `<Game> Animations`, then `SFW/<Posture>`, `SFW/Hands`, an SFW
 catalog the Name Tables name (`SFW/Battle`, ADR 0020) or `NSFW/<H kind>`. Blender reads one catalog file,
 at the asset library's root, so each library keeps the catalogs it uses in a list of its own and the root
-file is written from every library's list.
+file is written from every library's list. Blender merges every asset library's catalogs into one tree
+when it shows all of them, so the root catalog keeps the Games' libraries in one place there.
+
+The plans, the lists and `catalog_uuid` use a catalog's path below the root, "KK Poses/SFW/Standing"; only
+the catalog file adds the root.
 
 A catalog's UUID is uuid5 of its path, so it stays the same across rebuilds and assets in users' files keep
 their catalog. KK's catalogs were `KKBP Poses/…` and `KKBP Animations/…` before ADR 0026, and keep those
@@ -23,6 +27,9 @@ KIND_NAMES = {"pose": "Poses", "animation": "Animations"}
 # The Game whose catalogs were "KKBP Poses/…" and "KKBP Animations/…" before ADR 0026: its UUIDs are
 # still those paths'.
 FIRST_GAME = "KK"
+TOP = "KKBP Animations"
+# Not uuid5 of TOP: that is "KK Animations"'s, which was "KKBP Animations" before ADR 0026.
+TOP_UUID = str(uuid.uuid5(NAMESPACE, "the root catalog"))
 
 
 def root(game: str, kind: str) -> str:
@@ -54,7 +61,8 @@ def write_list(library: Path, paths):
 
 
 def write_shared(libraries: Path) -> list[str]:
-    """The catalog file at the asset library's root, from every library's catalog list. Returns its paths."""
+    """The catalog file at the asset library's root, from every library's catalog list. Returns its paths,
+    below the root."""
     paths = []
     for path in sorted(libraries.glob(f"*/{LIST_NAME}")):
         try:
@@ -69,7 +77,7 @@ def write_shared(libraries: Path) -> list[str]:
 
 
 def catalog_file(paths) -> str:
-    """The text of blender_assets.cats.txt for the catalogs at `paths` and their parents."""
+    """The text of blender_assets.cats.txt for the catalogs at `paths` and their parents, under the root."""
     lines = [
         "# This is an Asset Catalog Definition file for Blender.",
         "#",
@@ -82,5 +90,6 @@ def catalog_file(paths) -> str:
         "VERSION 1",
         "",
     ]
-    lines += [f"{catalog_uuid(p)}:{p}:{p.replace('/', '-')}" for p in with_parents(paths)]
+    lines.append(f"{TOP_UUID}:{TOP}:{TOP}")
+    lines += [f"{catalog_uuid(p)}:{TOP}/{p}:{p.replace('/', '-')}" for p in with_parents(paths)]
     return "\n".join(lines) + "\n"

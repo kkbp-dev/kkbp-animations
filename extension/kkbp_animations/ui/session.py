@@ -62,7 +62,7 @@ class Session:
 
     def move_old_libraries(self, output: Path):
         """Once a session for each output folder: moves the libraries made before ADR 0026 into the
-        libraries' folder, writes its catalog file, and takes the asset library entries of their old
+        libraries' folder, writes its catalog file again, and takes the asset library entries of their old
         folders out. Not while a driver works in that output folder."""
         if output in self._outputs:
             return
@@ -76,9 +76,14 @@ class Session:
             print(f"kkbp-animations: the libraries in {output} couldn't be moved into "
                   f"{driver.libraries_folder(output)}: {e}")
             return
+        from ..builder import catalogs
+        libraries = driver.libraries_folder(output)
+        if moved or (libraries / catalogs.FILE_NAME).is_file():
+            try:   # again each session: a version's catalog file may differ from the one before it
+                catalogs.write_shared(libraries)
+            except OSError as e:
+                print(f"kkbp-animations: the catalog file in {libraries} couldn't be written: {e}")
         if moved:
-            from ..builder import catalogs
-            catalogs.write_shared(driver.libraries_folder(output))
             library.forget([driver.old_library_folder(output, g, k) for g in ids for k in driver.KINDS])
 
     # --- the queue -------------------------------------------------------------------------------

@@ -26,7 +26,8 @@ catalogs = {}
 for line in CATS.read_text(encoding="utf-8").splitlines():
     if line and not line.startswith(("#", "VERSION")):
         uuid, path, _ = line.split(":", 2)
-        if not shared or path.split("/")[0] == library.name:
+        top, _, path = path.partition("/")   # the root catalog, "KKBP Animations" (builder/catalogs.py)
+        if path and (not shared or path.split("/")[0] == library.name):
             catalogs[uuid] = path
 
 

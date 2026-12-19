@@ -366,9 +366,10 @@ def test_the_finish_step_writes_the_catalog_lists_the_shared_file_and_reports(tm
         assert not (s.library(kind) / catalogs.FILE_NAME).exists()
         assert json.loads((s.library(kind) / driver.CATALOG_LIST).read_text()) == [
             f"KKBP {kind}/SFW/Sitting", f"KKBP {kind}/SFW/Standing"]
-        assert f"KKBP {kind}/SFW/Standing:" in shared and f"KKBP {kind}/SFW/Sitting:" in shared
+        assert (f":KKBP Animations/KKBP {kind}/SFW/Standing:" in shared
+                and f":KKBP Animations/KKBP {kind}/SFW/Sitting:" in shared)
         assert json.loads((s.library(kind) / driver.REPORT_JSON).read_text())["assets"]["stand_ins"] == 153
-    assert ":KKS Poses/SFW/Lying:" in shared and ":KKS Poses:" in shared
+    assert ":KKBP Animations/KKS Poses/SFW/Lying:" in shared and ":KKBP Animations/KKS Poses:" in shared
 
 
 def test_the_libraries_are_in_one_folder(tmp_path):
