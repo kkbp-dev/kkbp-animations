@@ -1945,6 +1945,10 @@
 "studio/0/7/16" = "Sitting"  # 机に座る: sitting on a desk
 "studio/0/7/17" = "Sitting"  # 机によりかかる
 "story/base/ChangeMind9" = "Sitting"  # 机の座り
+"studio/12/1/13" = "Standing"  # ヨガ2: a lunge
+"studio/12/66/9" = "Crouching"  # 捕まえる: pouncing, hands near the floor
+"studio/17/10/17" = "Standing"  # 丸太とび2: in the air mid-jump
+"studio/17/14/3" = "Crouching"  # 自販機: squatting at the machine
 
 [catalogs]
 # SFW catalogs other than the Posture (ADR 0020): a Studio group (studio/<group>), a Studio category

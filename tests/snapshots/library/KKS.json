@@ -20460,6 +20460,53 @@
    },
    "SFW/Crouching/01.blend": {
     "assets": {
+     "Catch": {
+      "catalog": "KKS Animations/SFW/Crouching",
+      "controls": 69,
+      "description_sha": "3a1104c7388074c4",
+      "frames": [
+       1.0,
+       341.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 340,
+       "kind": "animation",
+       "loop": false,
+       "motion": "once",
+       "sex": "female",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "Action 1",
+       "Crouching",
+       "General",
+       "KKS",
+       "SFW",
+       "Studio",
+       "action_04",
+       "female",
+       "hands relaxed",
+       "once",
+       "しゃがみ",
+       "スタジオ",
+       "一回再生",
+       "両手リラックス",
+       "全年齢",
+       "女性",
+       "捕まえる"
+      ]
+     },
      "Sit 1": {
       "catalog": "KKS Animations/SFW/Crouching",
       "controls": 69,
@@ -21189,53 +21236,6 @@
    },
    "SFW/Lying/01.blend": {
     "assets": {
-     "Catch": {
-      "catalog": "KKS Animations/SFW/Lying",
-      "controls": 69,
-      "description_sha": "3a1104c7388074c4",
-      "frames": [
-       1.0,
-       341.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 340,
-       "kind": "animation",
-       "loop": false,
-       "motion": "once",
-       "sex": "female",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "Action 1",
-       "General",
-       "KKS",
-       "Lying",
-       "SFW",
-       "Studio",
-       "action_04",
-       "female",
-       "hands relaxed",
-       "once",
-       "スタジオ",
-       "一回再生",
-       "両手リラックス",
-       "全年齢",
-       "女性",
-       "捕まえる",
-       "横たわり"
-      ]
-     },
      "Sleep on Bench (Islander)": {
       "catalog": "KKS Animations/SFW/Lying",
       "controls": 69,
@@ -43429,6 +43429,53 @@
    },
    "SFW/Crouching/01.blend": {
     "assets": {
+     "Catch": {
+      "catalog": "KKS Poses/SFW/Crouching",
+      "controls": 83,
+      "description_sha": "567eeabbf43cc272",
+      "frames": [
+       1.0,
+       1.0
+      ],
+      "height_blend_members": [],
+      "meta": {
+       "fps": 30,
+       "frames": 340,
+       "kind": "pose",
+       "loop": false,
+       "motion": "once",
+       "sex": "female",
+       "stand_in": false,
+       "thresholds": []
+      },
+      "preview": [
+       256,
+       256
+      ],
+      "preview_drawn": true,
+      "slots": [
+       "Rig"
+      ],
+      "tags": [
+       "Action 1",
+       "Crouching",
+       "General",
+       "KKS",
+       "SFW",
+       "Studio",
+       "action_04",
+       "female",
+       "hands relaxed",
+       "once",
+       "しゃがみ",
+       "スタジオ",
+       "一回再生",
+       "両手リラックス",
+       "全年齢",
+       "女性",
+       "捕まえる"
+      ]
+     },
      "Sit 1": {
       "catalog": "KKS Poses/SFW/Crouching",
       "controls": 83,
@@ -44158,53 +44205,6 @@
    },
    "SFW/Lying/01.blend": {
     "assets": {
-     "Catch": {
-      "catalog": "KKS Poses/SFW/Lying",
-      "controls": 83,
-      "description_sha": "567eeabbf43cc272",
-      "frames": [
-       1.0,
-       1.0
-      ],
-      "height_blend_members": [],
-      "meta": {
-       "fps": 30,
-       "frames": 340,
-       "kind": "pose",
-       "loop": false,
-       "motion": "once",
-       "sex": "female",
-       "stand_in": false,
-       "thresholds": []
-      },
-      "preview": [
-       256,
-       256
-      ],
-      "preview_drawn": true,
-      "slots": [
-       "Rig"
-      ],
-      "tags": [
-       "Action 1",
-       "General",
-       "KKS",
-       "Lying",
-       "SFW",
-       "Studio",
-       "action_04",
-       "female",
-       "hands relaxed",
-       "once",
-       "スタジオ",
-       "一回再生",
-       "両手リラックス",
-       "全年齢",
-       "女性",
-       "捕まえる",
-       "横たわり"
-      ]
-     },
      "Sleep on Bench (Islander)": {
       "catalog": "KKS Poses/SFW/Lying",
       "controls": 83,
