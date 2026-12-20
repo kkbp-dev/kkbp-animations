@@ -79,6 +79,7 @@ class Settings:
     leave_out: bool = True         # leave out what other Games' libraries beside it hold (ADR 0027)
     site: list[str] = field(default_factory=list)        # where Blender installed the wheels
     kkbp_module: str = ""          # KKBP's module name in the Blender that wrote the settings
+    extensions: list[str] = field(default_factory=list)  # the extensions enabled there (bl_ext.<repo>.<id>)
     kkbp_version: str = ""
     blender_version: str = ""
     extension_version: str = ""
@@ -613,7 +614,7 @@ class Driver:
         return [r.blender, "-b", "--factory-startup", "--python-exit-code", "1",
                 "--python", str(JOBS / "blender_worker.py"), "--",
                 "--extension", str(EXTENSION), "--kkbp", r.kkbp_module, "--result", str(self.folder / RESULT_FILE),
-                *args]
+                *(f"--enabled={m}" for m in r.extensions), *args]
 
     def _say(self, text: str):
         line = f"[{time.strftime('%H:%M:%S')}] {text}"

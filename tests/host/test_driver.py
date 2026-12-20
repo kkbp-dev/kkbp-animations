@@ -318,6 +318,31 @@ def test_blender_keeps_its_preferences_in_the_builds_folder(tmp_path):
     assert stage[stage.index("--kkbp") + 1] == "bl_ext.user_default.kkbp"
 
 
+def test_every_blender_step_lists_the_users_enabled_extensions(tmp_path):
+    """The Builder's Blender lists the extensions the user's Blender has enabled, so that enabling KKBP
+    there doesn't remove their wheels from the shared wheels folder (blender_worker.keep_wheels)."""
+    from kkbp_animations.jobs import blender_worker
+
+    enabled = ["bl_ext.user_default.kkbp", "bl_ext.user_default.kkbp_animations", "bl_ext.blender_org.other"]
+    s = settings(tmp_path, extensions=enabled)
+    _, fake = serve(s, Item("setup"), Item("build", kind="pose", keys=["s1"], created=1e12))
+    blender_steps = {step: cmd for step, cmd in fake.cmds.items() if cmd[0] == "blender"}
+    assert {"stage", "build:pose:SFW/Standing/01.blend"} <= set(blender_steps)
+    for step, cmd in blender_steps.items():
+        assert blender_worker.build_parser().parse_args(cmd[cmd.index("--") + 1:]).enabled == enabled, step
+    assert Settings.load(s.folder).extensions == enabled
+
+
+def test_settings_written_before_the_extensions_list_still_load(tmp_path):
+    s = settings(tmp_path)
+    s.save()
+    path = s.folder / driver.SETTINGS_FILE
+    old = json.loads(path.read_text(encoding="utf-8"))
+    del old["extensions"]
+    path.write_text(json.dumps(old), encoding="utf-8")
+    assert Settings.load(s.folder).extensions == []
+
+
 def test_every_command_the_driver_builds_parses_in_its_worker(tmp_path):
     """The steps' command lines, as the driver builds them, against the workers' own parsers."""
     from kkbp_animations.jobs import blender_worker, worker

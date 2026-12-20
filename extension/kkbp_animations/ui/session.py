@@ -203,9 +203,17 @@ def settings_for(install: Install, output: str, nsfw: bool, languages, leave_out
     and the KKBP it has."""
     return driver.Settings(
         game=install.game.id, game_folder=str(install.root), output=output, nsfw=nsfw,
-        languages=sorted(languages), leave_out=leave_out, blender=bpy.app.binary_path, python=sys.executable, site=deps.site_folders(),
-        kkbp_module=kkbp.module_name() or "", kkbp_version=kkbp.version(), blender_version=compat.version_string(),
-        extension_version=VERSION, parent_pid=os.getpid())
+        languages=sorted(languages), leave_out=leave_out, blender=bpy.app.binary_path, python=sys.executable,
+        site=deps.site_folders(), kkbp_module=kkbp.module_name() or "", extensions=enabled_extensions(),
+        kkbp_version=kkbp.version(), blender_version=compat.version_string(), extension_version=VERSION,
+        parent_pid=os.getpid())
+
+
+def enabled_extensions() -> list[str]:
+    """The extensions this Blender has enabled, by module name (bl_ext.<repo>.<id>). The Builder's Blender
+    lists them as enabled too, or enabling KKBP there removes their wheels from the shared wheels folder
+    (jobs/blender_worker.py, keep_wheels)."""
+    return sorted(name for name in bpy.context.preferences.addons.keys() if name.startswith("bl_ext."))
 
 
 def settings_in(folder: Path) -> driver.Settings | None:
@@ -216,7 +224,7 @@ def settings_in(folder: Path) -> driver.Settings | None:
     except (OSError, ValueError, TypeError):
         return None
     old.blender, old.python, old.site = bpy.app.binary_path, sys.executable, deps.site_folders()
-    old.kkbp_module, old.kkbp_version = kkbp.module_name() or "", kkbp.version()
+    old.kkbp_module, old.kkbp_version, old.extensions = kkbp.module_name() or "", kkbp.version(), enabled_extensions()
     old.blender_version, old.extension_version, old.parent_pid = compat.version_string(), VERSION, os.getpid()
     return old
 

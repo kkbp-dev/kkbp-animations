@@ -8,7 +8,10 @@ Usage (any Python 3.11 or later; run it in the background, it takes a while):
 
 For each Blender build, in a throwaway profile under tests/.work/product/<build>/ (never your own):
 
-1. KKBP (a copy of ../kkbp/importer/kkbp, with its Pillow) and this platform's zip from dist/ are installed.
+1. KKBP (a copy of ../kkbp/importer/kkbp, with its Pillow), this platform's zip from dist/ and a bystander
+   extension with a wheel of its own are installed. After every run of the driver, the shared wheels
+   folder still holds this extension's wheels and the bystander's: the Builder's Blender must not
+   remove them (kkbp-dev/kkbp-animations#3).
 2. In that Blender: no dependency problem, UnityPy not loaded, the N-panel registered, no catalog ticked by
    default, and a Set Up queued by the panel's own code, on the Golden Clips' Bundle Folder
    (golden/<Game>/golden) copied into the output. The driver runs it as the panel starts it: both libraries
@@ -46,6 +49,7 @@ import shutil
 import subprocess
 import sys
 import time
+import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -55,12 +59,14 @@ sys.path.insert(0, str(REPO / "extension"))
 import build_golden  # noqa: E402
 import build_library  # noqa: E402
 from kkbp_animations import VERSION  # noqa: E402
+from kkbp_animations.deps import PINS  # noqa: E402
 from kkbp_animations.jobs.memory import BUILD, EXTRACT, run_watched  # noqa: E402
 
 WORK = REPO / "tests" / ".work" / "product"   # under home: the snap can't see /tmp
 PROBE = REPO / "tools" / "blender" / "product_probe.py"
 KKBP = REPO.parent / "kkbp" / "importer" / "kkbp"
 GAMES = {"KK": REPO.parent / "games" / "Koikatsu", "KKS": REPO.parent / "games" / "Koikatsu Sunshine"}
+BYSTANDER = "kkbp_check_bystander"   # an extension, and its wheel's distribution, that isn't ours
 PLATFORM = {"linux": "linux_x64", "win32": "windows_x64", "darwin": "macos_arm64"}[sys.platform]
 
 
@@ -143,6 +149,8 @@ def check(build: str, zip_path: Path, game: str, kinds: list[str], *, extract: b
                 "bpy.ops.wm.save_userpref()", name="kkbp")
     blender_run("--command", "extension", "install-file", "--repo", "user_default", "--enable", str(zip_path),
                 name="install")
+    blender_run("--command", "extension", "install-file", "--repo", "user_default", "--enable",
+                str(bystander(work)), name="bystander")
     say(f"installed {zip_path.name} and KKBP into {profile}")
 
     # 2. Set Up from the panel's code, on the Golden Clips
@@ -295,7 +303,48 @@ def drive(r: dict, builds: Path, env: dict, item: str) -> tuple[dict, float]:
                    stdout=subprocess.DEVNULL, env=env)
     done = builds / "done" / f"{item}.json"
     outcome = json.loads(done.read_text(encoding="utf-8")) if done.is_file() else {"status": "not run"}
+    # Checked before any other Blender starts: one with these extensions enabled installs the wheels again.
+    if missing := wheels_missing(Path(env["BLENDER_USER_RESOURCES"])):
+        outcome = {**outcome, "status": f"{outcome['status']}, but removed wheels",
+                   "message": f"{outcome.get('message') or ''} the shared wheels folder lost {missing}".strip()}
     return outcome, time.time() - started
+
+
+def wheels_missing(profile: Path) -> list[str]:
+    """The wheels this extension and the bystander installed that the profile's shared wheels folder no
+    longer holds."""
+    have = set()
+    for site in (profile / "extensions" / ".local" / "lib").glob("python*/site-packages"):
+        have |= {_norm(d.name.split("-")[0]) for d in site.glob("*.dist-info")}
+    return sorted(n for n in [*PINS, BYSTANDER] if _norm(n) not in have)
+
+
+def _norm(name: str) -> str:
+    return name.lower().replace("-", "_").replace(".", "_")
+
+
+def bystander(work: Path) -> Path:
+    """An extension that isn't ours, with a one-module wheel: one the Builder's Blender must leave alone."""
+    wheel = work / f"{BYSTANDER}-1.0-py3-none-any.whl"
+    info = f"{BYSTANDER}-1.0.dist-info"
+    files = {f"{BYSTANDER}/__init__.py": "",
+             f"{info}/METADATA": f"Metadata-Version: 2.1\nName: {BYSTANDER}\nVersion: 1.0\n",
+             f"{info}/WHEEL": "Wheel-Version: 1.0\nGenerator: product_check\nRoot-Is-Purelib: true\n"
+                              "Tag: py3-none-any\n"}
+    files[f"{info}/RECORD"] = "".join(f"{name},,\n" for name in files) + f"{info}/RECORD,,\n"
+    with zipfile.ZipFile(wheel, "w") as z:
+        for name, text in files.items():
+            z.writestr(name, text)
+    extension = work / f"{BYSTANDER}.zip"
+    with zipfile.ZipFile(extension, "w") as z:
+        z.writestr("blender_manifest.toml",
+                   f'schema_version = "1.0.0"\nid = "{BYSTANDER}"\nversion = "1.0.0"\nname = "Bystander"\n'
+                   f'tagline = "Holds a wheel for product_check"\nmaintainer = "kkbp-animations"\n'
+                   f'type = "add-on"\nblender_version_min = "4.2.0"\nlicense = ["SPDX:GPL-3.0-or-later"]\n'
+                   f'wheels = ["./wheels/{wheel.name}"]\n')
+        z.writestr("__init__.py", "def register():\n    pass\n\n\ndef unregister():\n    pass\n")
+        z.write(wheel, f"wheels/{wheel.name}")
+    return extension
 
 
 def _leaves(builds: Path, kind: str) -> list[str]:
