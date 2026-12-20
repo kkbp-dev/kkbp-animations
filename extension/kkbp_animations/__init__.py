@@ -5,7 +5,7 @@ Importing this package imports nothing but the standard library, so `kkbp_animat
 """
 
 NAME = "kkbp-animations"
-VERSION = "0.2.0"  # the same as blender_manifest.toml's version (tests/host/test_package.py)
+VERSION = "0.3.0"  # the same as blender_manifest.toml's version (tests/host/test_package.py)
 
 
 def register():
