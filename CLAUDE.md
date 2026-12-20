@@ -34,6 +34,7 @@ Status: Phases 0 to 6 of [docs/design/roadmap.md](docs/design/roadmap.md) are do
 | Lock the pinned dependencies after raising a pin in `deps/__init__.py` (reads PyPI; review the diff) | `python3 tools/lock_deps.py` |
 | Make the zips, one per platform, into `dist/` (downloads the locked wheels once into `dist/wheels/`) | `python3 tools/package.py` |
 | Check this platform's zip as a user gets it, in throwaway profiles, on `min` then `latest`, in the background | `python3 tools/product_check.py` |
+| The same for KKS, and KKS set up beside KK's library, leaving out what it has | `python3 tools/product_check.py --game KKS` |
 | Build the Golden libraries on both builds and compare the snapshot, in the background | `python3 tools/build_golden.py` |
 | Work through a Game's queue (Set Up and Builds), as the N-panel starts it | `<Blender's python> -I extension/kkbp_animations/jobs/driver.py --builds "<out>/Clip Bundles/builds/KK"` |
 | Write the Clip Listing from a full extraction with NSFW (about 20 min; review the diff) | `../kkbp/importer/.venv/bin/python -I tools/extract.py ../games/Koikatsu out/listing/KK --nsfw --no-characters --parallel --no-listing --write-listing extension/kkbp_animations/listings/KK.json` |
