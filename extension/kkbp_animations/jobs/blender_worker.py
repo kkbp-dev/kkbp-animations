@@ -7,7 +7,8 @@ is imported from its folder, not enabled:
     ...                                                                                            library --plan <plan.json> --library <folder> --carry <carry.json>
     ...                                                                                            build --bundle ... --work ... --plan <plan.json> --library <folder> --file <file> --keys <keys.json>
 
-`library` (Set Up's Stand-ins) needs no KKBP and doesn't enable it.
+`library` (Set Up's Stand-ins) needs no KKBP and doesn't enable it. Each `--enabled <module>` names an
+extension the user's Blender has enabled (see keep_wheels).
 """
 
 import argparse
@@ -22,6 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--extension", required=True)
     parser.add_argument("--kkbp", required=True)
     parser.add_argument("--result", required=True)
+    parser.add_argument("--enabled", action="append", default=[])
     sub = parser.add_subparsers(dest="command", required=True)
     stage = sub.add_parser("stage")
     stage.add_argument("--bundle", required=True)
@@ -33,6 +35,22 @@ def build_parser() -> argparse.ArgumentParser:
     for name in ("--bundle", "--work", "--plan", "--library", "--file", "--keys"):
         build.add_argument(name, required=True)
     return parser
+
+
+def keep_wheels(enabled: list[str], kkbp: str):
+    """Lists the user's enabled extensions as enabled in this Blender's preferences, without loading them.
+    Enabling KKBP makes Blender sync the shared wheels folder (<extensions>/.local, which
+    BLENDER_USER_CONFIG doesn't move) to the wheels of the extensions its preferences list as enabled, and
+    remove every other wheel. With only KKBP listed, that took this extension's wheels (Pillow, which
+    KKBP may use, and UnityPy) and any other extension's from the user's install. With the user's own
+    list, the sync finds the wheels as they are and changes nothing. These preferences are in the Build's
+    folder: the user's aren't touched."""
+    import bpy
+
+    addons = bpy.context.preferences.addons
+    for module in enabled:
+        if module != kkbp and module not in addons:
+            addons.new().module = module
 
 
 def enable_kkbp(module: str):
@@ -60,6 +78,7 @@ def run(args) -> dict:
 
         carry = json.loads(Path(args.carry).read_text(encoding="utf-8"))
         return build.write_library(Path(args.plan), Path(args.library), carry)
+    keep_wheels(args.enabled, args.kkbp)
     enable_kkbp(args.kkbp)
     from kkbp_animations.builder.blender import build
 
