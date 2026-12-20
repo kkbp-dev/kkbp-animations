@@ -1,4 +1,4 @@
-"""The maker's poses (D3): the pose lists in the maker's scene list bundle, one per DLC, each row naming
+"""The maker's poses (D3): the pose lists in the maker's scene list bundles, one per DLC, each row naming
 a bundle, its controller and a state (games.md, "The maker's poses"). The lists have no header, so
 their columns are positions given by the Game's data."""
 
@@ -9,16 +9,22 @@ from .games import Game
 from .reader import MissingController, Reader
 
 
+def maker_bundles(reader: Reader, game: Game) -> list[str]:
+    """The maker's list bundles: the one the Game's data names (KK), or every bundle in that folder (KKS)."""
+    return reader.bundles(game.maker_list) if reader.path(game.maker_list).is_dir() else [game.maker_list]
+
+
 def maker_poses(reader: Reader, game: Game, skips: Skips) -> list[Draft]:
     columns = dict(game.maker_columns)
     rows = []
-    for name, tree in reader.monobehaviours(game.maker_list):
-        if name != game.maker_list_name:
-            continue
-        for r in tree.get("list", []):
-            r = r["list"] if isinstance(r, dict) else r
-            if r and r[0].strip().isdigit():
-                rows.append({k: r[i] for k, i in columns.items()})
+    for bundle in maker_bundles(reader, game):
+        for name, tree in reader.monobehaviours(bundle):
+            if name != game.maker_list_name:
+                continue
+            for r in tree.get("list", []):
+                r = r["list"] if isinstance(r, dict) else r
+                if r and r[0].strip().isdigit():
+                    rows.append({k: r[i] for k, i in columns.items()})
     out, seen = [], set()
     for r in sorted(rows, key=lambda r: int(r["no"])):
         no = int(r["no"])

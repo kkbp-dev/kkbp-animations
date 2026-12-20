@@ -1,9 +1,9 @@
-"""Reading KK character cards: the Built-in Cards the Reference Characters are made from (ADR 0003).
+"""Reading KK and KKS character cards: the Built-in Cards the Reference Characters are made from (ADR 0003).
 
-A card is a PNG picture followed by the game's data: a product number, the mark `【KoiKatuChara】`, a
-version, the face picture, a MessagePack block header and the blocks it lists (`Custom`: face, body and
-hair; `Coordinate`: the outfits; `Parameter`: the sex and name; `KKEx`: plugin data). Values come back as
-the game wrote them; nothing here knows what an id means (characters/ looks ids up in the game's lists).
+A card is a PNG picture followed by the game's data: a product number, the mark (`【KoiKatuChara】` in
+KK, `【KoiKatuCharaSun】` in KKS), a version, the face picture, a MessagePack block header and the blocks
+it lists (`Custom`: face, body and hair; `Coordinate`: the outfits; `Parameter`: the sex and name;
+`KKEx`: plugin data). Values come back as the game wrote them; nothing here knows what an id means (characters/ looks ids up in the game's lists).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .msgpack import MsgPackError, unpack
 
-MARKS = ("【KoiKatuChara】",)
+MARKS = ("【KoiKatuChara】", "【KoiKatuCharaSun】")
 IEND = b"IEND"
 SIDELOADER = "com.bepis.sideloader.universalautoresolver"
 
@@ -101,7 +101,7 @@ def read_card(path: Path) -> Card:
     r.take("i")                      # product number
     mark = r.string()
     if mark not in MARKS:
-        raise CardError(f"{path.name} isn't a KK character card ({mark})")
+        raise CardError(f"{path.name} isn't a KK or KKS character card ({mark})")
     r.string()                       # version
     r.bytes(r.take("i"))             # the face picture
     try:

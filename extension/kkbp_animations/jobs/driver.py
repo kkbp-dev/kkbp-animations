@@ -51,6 +51,9 @@ else:
     from . import memory
 
 BUNDLES = "Clip Bundles"
+LIBRARIES = "KKBP Animations"        # the one asset library: every Game's Poses and Animations (D21, ADR 0026)
+CATALOG_LIST = "catalogs.json"       # in each library: the catalogs its assets use, for the shared catalog file
+OLD_CATALOG_FILE = "blender_assets.cats.txt"   # a library of its own's catalog file, before ADR 0026
 KINDS = ("pose", "animation")
 LIBRARY_NAMES = {"pose": "Poses", "animation": "Animations"}
 SETTINGS_FILE, STATE_FILE, LOG_FILE, LOCK_FILE = "settings.json", "state.json", "build.log", "driver.pid"
@@ -68,11 +71,12 @@ class Settings:
     """What Set Up and the Builds after it run with: the N-panel writes them with every item it queues."""
     game: str                      # the Game's id, as detect() found it
     game_folder: str
-    output: str                    # holds the libraries, "<Game> Poses" and "<Game> Animations", and "Clip Bundles"
+    output: str                    # holds "KKBP Animations", the libraries' folder, and "Clip Bundles"
     blender: str                   # the Blender binary that runs the Builder's steps
     python: str                    # Blender's own Python, which runs the Extractor and the plan
     nsfw: bool = False
     languages: list[str] = field(default_factory=list)   # tag languages besides English
+    leave_out: bool = True         # leave out what other Games' libraries beside it hold (ADR 0027)
     site: list[str] = field(default_factory=list)        # where Blender installed the wheels
     kkbp_module: str = ""          # KKBP's module name in the Blender that wrote the settings
     extensions: list[str] = field(default_factory=list)  # the extensions enabled there (bl_ext.<repo>.<id>)
@@ -118,8 +122,64 @@ class Item:
     created: float = field(default_factory=time.time)
 
 
+def libraries_folder(output) -> Path:
+    """The folder Blender has as its "KKBP Animations" asset library: every Game's libraries, and the one
+    catalog file that holds their catalogs."""
+    return Path(output) / LIBRARIES
+
+
 def library_folder(output, game: str, kind: str) -> Path:
+    return libraries_folder(output) / f"{game} {LIBRARY_NAMES[kind]}"
+
+
+def other_libraries(output, game: str, kind: str) -> list[list]:
+    """The other Games' libraries of `kind` in the libraries' folder that Set Up has written: [name, whether
+    it has NSFW catalogs]. What a plan leaves out for them depends on these (ADR 0027)."""
+    out = []
+    suffix = f" {LIBRARY_NAMES[kind]}"
+    folder = libraries_folder(output)
+    for path in sorted(folder.glob(f"*{suffix}")) if folder.is_dir() else []:
+        if path.name == f"{game}{suffix}":
+            continue
+        try:
+            listed = json.loads((path / CATALOG_LIST).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        out.append([path.name, any("/NSFW" in c for c in listed)])
+    return out
+
+
+def old_library_folder(output, game: str, kind: str) -> Path:
+    """Where a library was before ADR 0026: in the output folder itself, an asset library of its own."""
     return Path(output) / f"{game} {LIBRARY_NAMES[kind]}"
+
+
+def move_old_libraries(output, games) -> list[Path]:
+    """Moves each library of these Games from where it was before ADR 0026 into the libraries' folder,
+    unless one is there already, with the catalogs its own catalog file had as its catalog list. Its
+    catalogs were "KKBP Poses/…" and "KKBP Animations/…", which were KK's; they are "KK Poses/…" and
+    "KK Animations/…" now, under the same UUIDs (builder/catalogs.py). Returns the libraries moved."""
+    moved = []
+    for game in games:
+        for kind in KINDS:
+            old, new = old_library_folder(output, game, kind), library_folder(output, game, kind)
+            if not (old / LIBRARY_STATE).is_file() or new.exists():
+                continue
+            new.parent.mkdir(parents=True, exist_ok=True)
+            old.rename(new)
+            cdf = new / OLD_CATALOG_FILE
+            if cdf.is_file():
+                before, after = f"KKBP {LIBRARY_NAMES[kind]}", f"{game} {LIBRARY_NAMES[kind]}"
+                paths = []
+                for line in cdf.read_text(encoding="utf-8").splitlines():
+                    parts = line.split(":")
+                    if len(parts) == 3 and not line.startswith("#"):
+                        path = parts[1]
+                        paths.append(after + path[len(before):] if path.split("/")[0] == before else path)
+                _write_json(new / CATALOG_LIST, sorted(set(paths)))
+                cdf.unlink()
+            moved.append(new)
+    return moved
 
 
 def builds_folder(output, game: str) -> Path:
@@ -382,7 +442,7 @@ class Driver:
     def _plan(self, step: Step, kind: str) -> bool:
         r = self.settings
         manifest_sha = _sha256_file(r.bundle / "manifest.json")
-        fp = _fingerprint(manifest_sha, kind, r.nsfw, sorted(r.languages), r.extension_version)
+        fp = self._plan_fingerprint(manifest_sha, kind)
         plan_file = self._plan_file(kind)
         marker = plan_file.with_name("plan.fingerprint")
         if _read_text(marker) == fp and plan_file.is_file():
@@ -391,6 +451,7 @@ class Driver:
         marker.unlink(missing_ok=True)
         args = ["plan", "--bundle", str(r.bundle), "--kind", kind, "--out", str(plan_file)]
         args += (["--nsfw"] if r.nsfw else []) + [f"--language={x}" for x in r.languages]
+        args += ["--leave-out", str(libraries_folder(r.output))] if r.leave_out else []
         if not self._step(step, self._worker_cmd(*args), self.extract_limits):
             return False
         marker.write_text(fp, encoding="utf-8")
@@ -409,6 +470,12 @@ class Driver:
         marker.write_text(fp, encoding="utf-8")
         return True
 
+    def _plan_fingerprint(self, manifest_sha: str, kind: str) -> str:
+        r = self.settings
+        others = other_libraries(r.output, r.game, kind) if r.leave_out else []
+        return _fingerprint(manifest_sha, kind, r.nsfw, sorted(r.languages), r.extension_version, r.leave_out,
+                            others)
+
     def _stage_fingerprint(self) -> str:
         r = self.settings
         return _fingerprint(_sha256_file(r.bundle / "manifest.json"), r.extension_version, r.blender_version,
@@ -425,10 +492,10 @@ class Driver:
             return self._fail("run Set Up first")
         plan = self._read_plan(kind)
         manifest_sha = _sha256_file(r.bundle / "manifest.json")
-        if _read_text(plan_file.with_name("plan.fingerprint")) != _fingerprint(
-                manifest_sha, kind, r.nsfw, sorted(r.languages), r.extension_version) \
+        if _read_text(plan_file.with_name("plan.fingerprint")) != self._plan_fingerprint(manifest_sha, kind) \
                 or state.get("stage") != self._stage_fingerprint():
-            return self._fail("Set Up is out of date (another version, setting or Blender): run Set Up again")
+            return self._fail("Set Up is out of date (another version, setting, Blender, or another Game's "
+                              "library beside it): run Set Up again")
         stage_step = Step("stage")
         self.state.steps = [stage_step]
         if not self._stage(stage_step):

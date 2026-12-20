@@ -375,17 +375,55 @@ def test_the_report_counts_built_assets_and_stand_ins(tmp_path):
     assert "**153 assets**: 2 built, 151 Stand-ins" in md and "`1/2/3`" in md
 
 
-def test_the_finish_step_writes_both_catalog_files_and_reports(tmp_path):
+def test_the_finish_step_writes_the_catalog_lists_the_shared_file_and_reports(tmp_path):
     from types import SimpleNamespace
 
+    from kkbp_animations.builder import catalogs
     from kkbp_animations.jobs import worker
 
     s = setup(tmp_path)
+    other = driver.library_folder(s.output, "KKS", "pose")   # another Game's library, set up before
+    other.mkdir(parents=True)
+    catalogs.write_list(other, ["KKS Poses/SFW/Lying"])
     worker.finish_step(SimpleNamespace(builds=str(s.folder)))
+    shared = (driver.libraries_folder(s.output) / catalogs.FILE_NAME).read_text()
     for kind in driver.KINDS:
-        cats = (s.library(kind) / "blender_assets.cats.txt").read_text()
-        assert f"KKBP {kind}/SFW/Standing:" in cats and f"KKBP {kind}/SFW/Sitting:" in cats
+        assert not (s.library(kind) / catalogs.FILE_NAME).exists()
+        assert json.loads((s.library(kind) / driver.CATALOG_LIST).read_text()) == [
+            f"KKBP {kind}/SFW/Sitting", f"KKBP {kind}/SFW/Standing"]
+        assert (f":KKBP Animations/KKBP {kind}/SFW/Standing:" in shared
+                and f":KKBP Animations/KKBP {kind}/SFW/Sitting:" in shared)
         assert json.loads((s.library(kind) / driver.REPORT_JSON).read_text())["assets"]["stand_ins"] == 153
+    assert ":KKBP Animations/KKS Poses/SFW/Lying:" in shared and ":KKBP Animations/KKS Poses:" in shared
+
+
+def test_the_libraries_are_in_one_folder(tmp_path):
+    assert driver.library_folder(tmp_path, "KKS", "animation") == tmp_path / "KKBP Animations" / "KKS Animations"
+
+
+def test_old_libraries_move_into_the_libraries_folder(tmp_path):
+    old = driver.old_library_folder(tmp_path, "KK", "pose")
+    (old / "SFW").mkdir(parents=True)
+    (old / driver.LIBRARY_STATE).write_text("{}")
+    (old / "SFW" / "Standing.blend").write_text("x")
+    (old / driver.OLD_CATALOG_FILE).write_text(
+        "# comment\nVERSION 1\n\nu1:KKBP Poses:KKBP Poses\nu2:KKBP Poses/SFW/Standing:KKBP Poses-SFW-Standing\n")
+    (tmp_path / "KK Animations").mkdir()   # not a library: no build.json
+    assert driver.move_old_libraries(tmp_path, ["KK", "KKS"]) == [driver.library_folder(tmp_path, "KK", "pose")]
+    new = driver.library_folder(tmp_path, "KK", "pose")
+    assert not old.exists() and (new / "SFW" / "Standing.blend").read_text() == "x"
+    assert not (new / driver.OLD_CATALOG_FILE).exists()
+    assert json.loads((new / driver.CATALOG_LIST).read_text()) == ["KK Poses", "KK Poses/SFW/Standing"]
+    assert (tmp_path / "KK Animations").is_dir()
+    assert driver.move_old_libraries(tmp_path, ["KK"]) == []   # once
+
+
+def test_an_old_library_stays_where_a_new_one_is(tmp_path):
+    old, new = driver.old_library_folder(tmp_path, "KK", "pose"), driver.library_folder(tmp_path, "KK", "pose")
+    old.mkdir()
+    (old / driver.LIBRARY_STATE).write_text("{}")
+    new.mkdir(parents=True)
+    assert driver.move_old_libraries(tmp_path, ["KK"]) == [] and old.is_dir()
 
 
 # --- what Blender watches to read its asset libraries again ------------------------------------------
@@ -403,3 +441,34 @@ def test_library_stamps_change_when_set_up_or_a_build_writes_a_library(tmp_path)
     assert after["pose"] != before["pose"] and after["animation"] == before["animation"]
     serve(s, Item("build", kind="pose", keys=["s3"]))   # nothing left to build: nothing written
     assert driver.library_stamps(s.folder) == after
+
+
+def test_other_games_libraries_beside_it_are_found_once_set_up(tmp_path):
+    from kkbp_animations.builder import catalogs
+
+    kk = driver.library_folder(tmp_path / "o", "KK", "pose")
+    kk.mkdir(parents=True)
+    assert driver.other_libraries(tmp_path / "o", "KKS", "pose") == []   # not set up
+    catalogs.write_list(kk, ["KK Poses/NSFW/Service"])
+    assert driver.other_libraries(tmp_path / "o", "KKS", "pose") == [["KK Poses", True]]
+    assert driver.other_libraries(tmp_path / "o", "KK", "pose") == []
+    assert driver.other_libraries(tmp_path / "o", "KKS", "animation") == []
+
+
+def test_another_games_library_beside_it_plans_again_and_leave_out_off_ignores_it(tmp_path):
+    from kkbp_animations.builder import catalogs
+
+    s = setup(tmp_path)
+    _, fake = serve(s, Item("setup"))
+    assert "plan:pose" not in fake.steps
+    other = driver.library_folder(s.output, "KKX", "pose")
+    other.mkdir(parents=True)
+    catalogs.write_list(other, ["KKX Poses/SFW/Standing"])
+    (r,), _ = serve(s, Item("build", kind="pose", keys=["s1"]))
+    assert r["status"] == "failed" and "another Game's library" in r["message"]
+    _, fake = serve(s, Item("setup"))
+    assert fake.steps[:3] == ["extract", "plan:pose", "library:pose"]
+    assert fake.cmds["plan:pose"][fake.cmds["plan:pose"].index("--leave-out") + 1] == str(driver.libraries_folder(s.output))
+    s.leave_out = False
+    _, fake = serve(s, Item("setup"))
+    assert "--leave-out" not in fake.cmds["plan:pose"] and "--leave-out" not in fake.cmds["plan:animation"]

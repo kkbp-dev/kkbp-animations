@@ -16,12 +16,19 @@ import bpy
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 library, summary_path, values_path = Path(argv[0]), Path(argv[1]), Path(argv[2])
+# A library of its own (tools/build_library.py) has its catalog file; one in the libraries' folder
+# (ADR 0026) has its catalogs, under its own name, in the shared file one up.
 CATS = library / "blender_assets.cats.txt"
+shared = not CATS.is_file()
+if shared:
+    CATS = library.parent / "blender_assets.cats.txt"
 catalogs = {}
 for line in CATS.read_text(encoding="utf-8").splitlines():
     if line and not line.startswith(("#", "VERSION")):
         uuid, path, _ = line.split(":", 2)
-        catalogs[uuid] = path
+        top, _, path = path.partition("/")   # the root catalog, "KKBP Animations" (builder/catalogs.py)
+        if path and (not shared or path.split("/")[0] == library.name):
+            catalogs[uuid] = path
 
 
 def fcurves(action):

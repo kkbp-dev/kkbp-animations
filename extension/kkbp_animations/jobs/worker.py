@@ -2,7 +2,7 @@
 Blender:
 
     <python> -I worker.py --extension <folder> [--site <folder>]... --result <file> extract --game-folder <install> --out <Bundle Folder> [--nsfw]
-    <python> -I worker.py ... plan --bundle <Bundle Folder> --kind pose|animation --out <plan.json> [--nsfw] [--language <code>]...
+    <python> -I worker.py ... plan --bundle <Bundle Folder> --kind pose|animation --out <plan.json> [--nsfw] [--language <code>]... [--leave-out <libraries>]
     <python> -I worker.py ... finish --builds <builds folder>
     <python> -I worker.py ... decode --game-folder <install> --out <Bundle Folder> --jobs <share.json> --parent <pid>
 
@@ -53,6 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
     plan.add_argument("--out", required=True)
     plan.add_argument("--nsfw", action="store_true")
     plan.add_argument("--language", action="append", default=[])
+    plan.add_argument("--leave-out", help="the libraries' folder: leave out what other Games' libraries hold")
     finish = sub.add_parser("finish")
     finish.add_argument("--builds", required=True)
     decode = sub.add_parser("decode")
@@ -110,8 +111,11 @@ def plan_step(args) -> dict:
     from kkbp_animations.builder.names import NameTables
     from kkbp_animations.bundle.reader import ClipBundle
 
+    from kkbp_animations.builder.overlap import leave_out
+
     cb = ClipBundle(Path(args.bundle))
-    p = plan.make(cb, NameTables.load(cb.game, args.language), args.kind, nsfw=args.nsfw)
+    left = leave_out(cb.game, args.kind, Path(args.leave_out)) if args.leave_out else None
+    p = plan.make(cb, NameTables.load(cb.game, args.language), args.kind, nsfw=args.nsfw, leave_out=left)
     out = Path(args.out)
     tmp = out.with_name(out.name + ".partial")
     tmp.write_text(p.to_json(), encoding="utf-8", newline="\n")
@@ -122,7 +126,8 @@ def plan_step(args) -> dict:
 
 
 def finish_step(args) -> dict:
-    """Set Up's last step: each library's catalog file, every catalog its plan has, and its Build Report."""
+    """Set Up's last step: each library's catalog list, every catalog its plan has, the shared catalog file
+    written from every library's list (builder/catalogs.py), and each library's Build Report."""
     from kkbp_animations.builder import catalogs, report
     from kkbp_animations.jobs import driver
 
@@ -134,13 +139,13 @@ def finish_step(args) -> dict:
         plan = json.loads((folder / kind / "plan.json").read_text(encoding="utf-8"))
         library = settings.library(kind)
         library.mkdir(parents=True, exist_ok=True)
-        (library / catalogs.FILE_NAME).write_text(catalogs.catalog_file(plan["catalogs"]), encoding="utf-8",
-                                                  newline="\n")
+        catalogs.write_list(library, plan["catalogs"])
         data = report.make(settings, kind, plan, state, driver.library_state(library))
         for name, text in ((driver.REPORT_JSON, json.dumps(data, ensure_ascii=False, indent=1) + "\n"),
                            (driver.REPORT_MD, report.markdown(data))):
             (library / name).write_text(text, encoding="utf-8", newline="\n")
         out[kind] = data["assets"]
+    catalogs.write_shared(driver.libraries_folder(settings.output))
     return out
 
 

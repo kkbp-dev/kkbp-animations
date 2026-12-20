@@ -20,7 +20,7 @@ from pathlib import Path
 import bpy
 
 from .. import VERSION, compat, deps, kkbp
-from ..extractor.games import Install, NotAGameFolder, UnsupportedGame, detect
+from ..extractor.games import GAMES, Install, NotAGameFolder, UnsupportedGame, detect
 from ..jobs import driver
 from . import library
 
@@ -41,6 +41,8 @@ class Session:
         self.kicked = 0.0                    # when this Blender last started a driver
         self._plans: dict = {}
         self._stamps: dict = {}              # the libraries' stamps the asset libraries were last read at
+        self._outputs: set = set()           # the output folders whose libraries were looked for where
+                                             # they were before ADR 0026
 
     # --- the game install ------------------------------------------------------------------------
 
@@ -53,8 +55,36 @@ class Session:
         except (NotAGameFolder, UnsupportedGame) as e:
             self.install_error = str(e)
             if isinstance(e, UnsupportedGame):
-                self.install_error += ". v0.1 sets up KK only; KKS and SVS come later"
+                self.install_error += ". KK and KKS can be set up; SVS comes later"
         return self.install
+
+    # --- the libraries' folder ----------------------------------------------------------------------
+
+    def move_old_libraries(self, output: Path):
+        """Once a session for each output folder: moves the libraries made before ADR 0026 into the
+        libraries' folder, writes its catalog file again, and takes the asset library entries of their old
+        folders out. Not while a driver works in that output folder."""
+        if output in self._outputs:
+            return
+        ids = [g.id for g in GAMES]
+        if any(driver.running(driver.builds_folder(output, g)) for g in ids):
+            return
+        self._outputs.add(output)
+        try:
+            moved = driver.move_old_libraries(output, ids)
+        except OSError as e:
+            print(f"kkbp-animations: the libraries in {output} couldn't be moved into "
+                  f"{driver.libraries_folder(output)}: {e}")
+            return
+        from ..builder import catalogs
+        libraries = driver.libraries_folder(output)
+        if moved or (libraries / catalogs.FILE_NAME).is_file():
+            try:   # again each session: a version's catalog file may differ from the one before it
+                catalogs.write_shared(libraries)
+            except OSError as e:
+                print(f"kkbp-animations: the catalog file in {libraries} couldn't be written: {e}")
+        if moved:
+            library.forget([driver.old_library_folder(output, g, k) for g in ids for k in driver.KINDS])
 
     # --- the queue -------------------------------------------------------------------------------
 
@@ -168,14 +198,15 @@ def start_timer():
         bpy.app.timers.register(_tick, first_interval=POLL_SECONDS, persistent=True)
 
 
-def settings_for(install: Install, output: str, nsfw: bool, languages) -> driver.Settings:
+def settings_for(install: Install, output: str, nsfw: bool, languages, leave_out: bool = True) -> driver.Settings:
     """The settings Set Up and the Builds run with: this Blender's binary and Python, where its wheels are,
     and the KKBP it has."""
     return driver.Settings(
         game=install.game.id, game_folder=str(install.root), output=output, nsfw=nsfw,
-        languages=sorted(languages), blender=bpy.app.binary_path, python=sys.executable, site=deps.site_folders(),
-        kkbp_module=kkbp.module_name() or "", extensions=enabled_extensions(), kkbp_version=kkbp.version(),
-        blender_version=compat.version_string(), extension_version=VERSION, parent_pid=os.getpid())
+        languages=sorted(languages), leave_out=leave_out, blender=bpy.app.binary_path, python=sys.executable,
+        site=deps.site_folders(), kkbp_module=kkbp.module_name() or "", extensions=enabled_extensions(),
+        kkbp_version=kkbp.version(), blender_version=compat.version_string(), extension_version=VERSION,
+        parent_pid=os.getpid())
 
 
 def enabled_extensions() -> list[str]:

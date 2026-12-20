@@ -1,8 +1,9 @@
-"""Adding a library to Blender's asset libraries (D21), as "KKBP Poses" or "KKBP Animations". An entry
-of that name that points to another folder, such as the legacy Pose library 2.0, is never changed: the
-library is added under a name with its Game instead. Never saves the preferences itself: Blender does
-that when its auto-save is on. And having Blender read its asset libraries again after the driver wrote
-them (ui/session.py)."""
+"""Adding the libraries' folder to Blender's asset libraries as "KKBP Animations" (D21, ADR 0026): one
+library holding every Game's Poses and Animations, each a top catalog. An entry of that name that points to
+another folder is never changed: the library is added under a numbered name instead. Entries for where
+the libraries were before ADR 0026 are taken out when the libraries move. Never saves the preferences
+itself: Blender does that when its auto-save is on. And having Blender read its asset libraries again
+after the driver wrote them (ui/session.py)."""
 
 from __future__ import annotations
 
@@ -26,30 +27,43 @@ def registered(directory: Path):
     return None
 
 
-def name_for(name: str, game: str, directory: Path) -> tuple[str, str | None]:
+def name_for(name: str, directory: Path) -> tuple[str, str | None]:
     """The name to add `directory` under, and the folder another entry of the plain name points to, if any."""
     taken = {lib.name: lib.path for lib in bpy.context.preferences.filepaths.asset_libraries
              if not _same(lib.path, directory)}
     if name not in taken:
         return name, None
     other = taken[name]
-    candidate, n = f"{name} ({game})", 2
+    candidate, n = f"{name} 2", 3
     while candidate in taken:
-        candidate, n = f"{name} ({game} {n})", n + 1
+        candidate, n = f"{name} {n}", n + 1
     return candidate, other
 
 
-def register_library(name: str, game: str, directory: Path) -> str:
+def forget(directories) -> list[str]:
+    """Takes out the asset library entries pointing to these folders. Returns their names."""
+    prefs = bpy.context.preferences
+    gone = []
+    for lib in list(prefs.filepaths.asset_libraries):
+        if any(_same(lib.path, d) for d in directories):
+            gone.append(lib.name)
+            prefs.filepaths.asset_libraries.remove(lib)
+    if gone:
+        prefs.is_dirty = True
+    return gone
+
+
+def register_library(name: str, directory: Path) -> str:
     """Adds `directory` to the asset libraries. Says what it did."""
     prefs = bpy.context.preferences
     lib = registered(directory)
     if lib is not None:
         return f"'{lib.name}' is in your asset libraries already"
-    name, other = name_for(name, game, directory)
+    name, other = name_for(name, directory)
     prefs.filepaths.asset_libraries.new(name=name, directory=str(directory))
     what = f"Added '{name}' to your asset libraries"
     if other:
-        what += f" (another '{name.rsplit(' (', 1)[0]}' points to {other}, and stays as it is)"
+        what += f" (another library of that name points to {other}, and stays as it is)"
     prefs.is_dirty = True
     if prefs.use_preferences_save:
         return what + "; Blender saves it with your preferences"

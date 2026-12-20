@@ -13,8 +13,8 @@ import bpy
 from .. import kkbp
 from ..jobs import driver
 from . import library
-from .operators import (builds_folder, catalog_work, library_folder, output_folder, set_up, ticked_leaves,
-                        unregistered_libraries)
+from .operators import (builds_folder, catalog_work, libraries_folder, library_folder, output_folder, set_up,
+                        ticked_leaves, unregistered_library)
 from .props import leaf_items, preferences
 from .session import session
 
@@ -76,6 +76,9 @@ class KKBP_ANIMATIONS_PT_main(Base, bpy.types.Panel):
             return
         s.watch(builds_folder(context))
         layout.prop(prefs, "nsfw")
+        others = _overlapping_games(s.install.game.id, output_folder(context))
+        if others:
+            layout.prop(prefs, "leave_out", text=f"Leave Out What {' and '.join(others)} Has")
         col = layout.column(align=True)
         col.label(text="Tags in English and:")
         grid = col.grid_flow(columns=3, even_columns=True, align=True)
@@ -91,8 +94,9 @@ class KKBP_ANIMATIONS_PT_main(Base, bpy.types.Panel):
             _wrapped(layout, f"Set Up writes {s.install.game.id} Poses and {s.install.game.id} Animations in the "
                              f"output folder in a few minutes, every asset as a Stand-in that is built when you "
                              f"apply it.", icon="INFO")
-        elif r.nsfw != prefs.nsfw or sorted(r.languages) != sorted(prefs.languages):
-            _wrapped(layout, "The NSFW option or the tag languages changed since Set Up: run it again to use them. "
+        elif r.nsfw != prefs.nsfw or sorted(r.languages) != sorted(prefs.languages) or \
+                (others and r.leave_out != prefs.leave_out):
+            _wrapped(layout, "The options or the tag languages changed since Set Up: run it again to use them. "
                              "Built assets stay built.", icon="INFO")
         free = _free_gb(out)
         if free is not None and free < 2.0:
@@ -214,14 +218,14 @@ class KKBP_ANIMATIONS_PT_libraries(Base, bpy.types.Panel):
             report = _report(folder / driver.REPORT_JSON)
             if report and report.get("unknown"):
                 col.label(text=f"{len(report['unknown'])} names the Name Tables don't know", icon="QUESTION")
-            entry = library.registered(folder)
-            if entry is not None:
-                col.label(text=f"In your asset libraries as '{entry.name}'", icon="CHECKMARK")
         reverted = _reverted(s)
         if reverted:
             _wrapped(layout, f"Set Up turned {reverted} built assets back into Stand-ins: their Clips or the "
                              f"Reference Characters changed.", icon="INFO")
-        if unregistered_libraries(context):
+        entry = library.registered(libraries_folder(context))
+        if entry is not None:
+            layout.label(text=f"In your asset libraries as '{entry.name}'", icon="CHECKMARK")
+        elif unregistered_library(context) is not None:
             layout.operator("kkbp_animations.register_library", icon="ADD")
         layout.operator("kkbp_animations.delete_bundles", text="Delete Clip Bundles", icon="TRASH")
 
@@ -319,6 +323,17 @@ def duration(seconds: float) -> str:
     if minutes < 60:
         return f"{minutes} min"
     return f"{minutes // 60} h {minutes % 60:02d} min"
+
+
+def _overlapping_games(game: str, out) -> list[str]:
+    """The other Games whose libraries are in the output's libraries' folder and that this Game shares assets
+    with (ADR 0027): only then is Leave Out shown."""
+    if out is None:
+        return []
+    from ..builder.overlap import other_games
+
+    present = {name.rsplit(" ", 1)[0] for kind in driver.KINDS for name, _ in driver.other_libraries(out, game, kind)}
+    return [g for g in other_games(game) if g in present]
 
 
 def _free_gb(folder) -> float | None:

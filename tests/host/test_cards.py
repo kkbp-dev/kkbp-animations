@@ -1,4 +1,4 @@
-"""cards.py reads a KK character card: its picture, then MessagePack blocks."""
+"""cards.py reads a KK or KKS character card: its picture, then MessagePack blocks."""
 
 import struct
 
@@ -36,7 +36,7 @@ def string(s):
     return bytes([len(data)]) + data
 
 
-def card(tmp_path, sex=1, sideloader=()):
+def card(tmp_path, sex=1, sideloader=(), mark="【KoiKatuChara】"):
     blocks = {"Custom": prefixed(mp({"headId": 0}), mp({"shapeValueBody": [0]}), mp({"parts": []})),
               "Coordinate": mp([prefixed(mp({"parts": []}), mp({"parts": []})) + b"\x01"]),
               "Parameter": mp({"sex": sex, "lastname": "A", "firstname": "B"}),
@@ -47,7 +47,7 @@ def card(tmp_path, sex=1, sideloader=()):
         pos += len(b)
         data += b
     header = mp({"lstInfo": infos})
-    out = (PNG + struct.pack("<i", 100) + string("【KoiKatuChara】") + string("0.0.0") + struct.pack("<i", 0)
+    out = (PNG + struct.pack("<i", 100) + string(mark) + string("0.0.0") + struct.pack("<i", 0)
            + struct.pack("<i", len(header)) + header + struct.pack("<q", len(data)) + data)
     path = tmp_path / "card.png"
     path.write_bytes(out)
@@ -58,6 +58,15 @@ def test_a_card(tmp_path):
     c = read_card(card(tmp_path))
     assert (c.sex, c.name, c.png, c.face, len(c.coordinates)) == ("female", "A B", PNG, {"headId": 0}, 1)
     assert mod_items(c) == []
+
+
+def test_a_kks_card(tmp_path):
+    assert read_card(card(tmp_path, mark="【KoiKatuCharaSun】")).name == "A B"
+
+
+def test_another_mark(tmp_path):
+    with pytest.raises(CardError):
+        read_card(card(tmp_path, mark="【AIS_Chara】"))
 
 
 def test_mod_items(tmp_path):

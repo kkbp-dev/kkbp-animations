@@ -88,7 +88,11 @@ def read_controller(store: Store, ref: Ref) -> Controller:
 
     def states_of(layer) -> tuple[dict[str, Motion], dict[str, bool]]:
         machine = machines[layer["m_StateMachineIndex"]]
-        motion_set = layer["m_StateMachineMotionSetIndex"]
+        # Which of each state's blend trees this layer plays: Unity 5.6 (KK) calls the index the layer's
+        # motion set, Unity 2019 (KKS) its synchronized layer.
+        motion_set = layer.get("m_StateMachineMotionSetIndex", layer.get("m_StateMachineSynchronizedLayerIndex"))
+        if motion_set is None:
+            raise ControllerError("a controller layer names no motion set or synchronized layer")
         out, loops = {}, {}
         for s in machine["m_StateConstantArray"]:
             s = _data(s)

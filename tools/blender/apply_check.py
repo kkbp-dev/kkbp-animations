@@ -244,11 +244,14 @@ def hips_report(chars, targets):
     out = []
     for ch, t in zip(chars, targets):
         rig = ch.rig
-        joint = applying.hips_joint(ch)
+        try:   # a Game not measured yet has no estimate for a character whose bundle is gone
+            joint = applying.hips_joint(ch)
+            value, estimated, sex = applying.height(ch)
+        except applying.ApplyError:
+            joint, (value, estimated, sex) = None, (None, True, None)
         found = ch.bone("cf_j_hips")
-        value, estimated, sex = applying.height(ch)
         out.append({"target": t["name"], "height": value, "estimated": estimated, "sex": sex,
-                    "hips_joint": list(joint), "bone_cf_j_hips": found,
+                    "hips_joint": list(joint) if joint else None, "bone_cf_j_hips": found,
                     "bone_head": list(rig.data.bones[found].head_local) if found else None,
                     "torso_head": list(rig.data.bones["torso"].head_local),
                     "hips_named": {b.name: list(b.head_local) for b in rig.data.bones if "hips" in b.name.lower()}})

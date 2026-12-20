@@ -31,6 +31,7 @@ from ..bundle import pose
 from . import catalogs, hands, motion, postures, shapes
 from .games import SKELETONS
 from .names import HANDS, NameTables, entry_key
+from .overlap import LeaveOut
 
 ORDER = ("studio", "studio_hand", "studio_h", "maker", "story")
 FPS = 30
@@ -104,10 +105,12 @@ class Plan:
 
 
 def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = None,
-         hand_made: dict | None = None) -> Plan:
+         hand_made: dict | None = None, leave_out: LeaveOut | None = None) -> Plan:
     """The plan for a Pose Library (`kind` "pose") or an Animation Library ("animation") of the Clip
     Bundle `cb`. NSFW entries come only when `nsfw` is on and the bundle has them. `hand_made`: the
-    hand-made Hand Shapes, by default names/hand_made.json's."""
+    hand-made Hand Shapes, by default names/hand_made.json's. `leave_out`: what other Games' libraries
+    hold (builder/overlap.py, ADR 0027): an asset every Clip of which is there is left out, with its Hand
+    Shapes, and the hand-made ones."""
     nsfw = nsfw and cb.nsfw
     skeleton = SKELETONS[game or cb.game]
     entries = [(i, e) for i, e in enumerate(cb.entries) if nsfw or not e["nsfw"]]
@@ -131,7 +134,15 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
                 assets[key] = Asset(key, clip, blend, record["sex"], frames=record["frames"], loop=record["loop"])
             assets[key].plays.append((i, p["variant"]))
 
-    root = catalogs.ROOTS[kind]
+    left: list[Asset] = []
+    if leave_out:
+        for key, a in list(assets.items()):
+            played = [m["clip"] for m in a.blend["members"]] if a.blend else [a.clip]
+            if all(c in leave_out.clips for c in played):
+                left.append(assets.pop(key))
+    left_entries = {entry_key(cb.entries[i]) for a in left for i, _ in a.plays}
+
+    root = catalogs.root(cb.game, kind)
     for a in assets.values():
         sfw = [(i, v) for i, v in a.plays if not cb.entries[i]["nsfw"]]
         if sfw:   # the first SFW entry names it and gives its catalog
@@ -152,12 +163,14 @@ def make(cb, tables: NameTables, kind: str, *, nsfw: bool, game: str | None = No
         a.tags = _tags(cb, tables, a, positions)
         a.description = _description(cb, tables, a, positions, kind)
     ordered += _hand_shapes(cb, skeleton, tables, ordered, root,
-                            shapes.load_hand_made() if hand_made is None else hand_made)
+                            {} if leave_out else shapes.load_hand_made() if hand_made is None else hand_made,
+                            left_entries)
     for leaf, members in Plan(kind, ordered, [], [], {}).leaves().items():
         _split(leaf, sorted(members, key=lambda a: a.catalog), cb, kind)   # a position's assets together
     counts = {"assets": len(ordered), "nsfw": sum(a.nsfw for a in ordered),
               "height_blends": sum(a.blend is not None for a in ordered),
-              "by_catalog": dict(sorted(_count(a.catalog for a in ordered).items()))}
+              "by_catalog": dict(sorted(_count(a.catalog for a in ordered).items())),
+              "left_out": {"assets": len(left), "for": list(leave_out.games) if leave_out else []}}
     return Plan(kind, ordered, sorted({a.catalog for a in ordered}), sorted(tables.unknown), counts, cb.game)
 
 
@@ -317,9 +330,10 @@ def _partners(cb, a: Asset, positions, assets, middle_of) -> list[str]:
 
 # --- Hand Shapes (ADR 0019) ------------------------------------------------------------------------
 
-def _hand_shapes(cb, skeleton, tables, assets: list, root: str, hand_made: dict) -> list:
+def _hand_shapes(cb, skeleton, tables, assets: list, root: str, hand_made: dict, left_entries=frozenset()) -> list:
     """A Left and a Right asset for each Hand Shape, in their names' order. A row whose entry plays no SFW
-    asset in this plan is reported, not made."""
+    asset in this plan is reported, not made; one whose entry's asset was left out for another Game's
+    library is left out too."""
     by_entry: dict[str, Asset] = {}
     for a in assets:
         for i, _ in a.plays:
@@ -328,6 +342,8 @@ def _hand_shapes(cb, skeleton, tables, assets: list, root: str, hand_made: dict)
     out = []
     for name, row in tables.hand_shapes.items():
         src = by_entry.get(row["entry"])
+        if src is None and row["entry"] in left_entries:
+            continue
         if src is None or src.nsfw:
             tables.unknown.add(("Hand Shape entry", f"{name}: {row['entry']}"))
             continue

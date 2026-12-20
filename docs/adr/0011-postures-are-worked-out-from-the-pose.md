@@ -10,5 +10,6 @@ An SFW asset's catalog is its Posture (D12): Standing, Sitting, Kneeling, Crouch
 
 ## Consequences
 
-- The thresholds are tuned on the whole KK Studio List, using its posture-like categories as a check; KKS and SVS are checked again when they come.
+- The thresholds are tuned on the whole KK Studio List, using its posture-like categories as a check; SVS is checked again when it comes.
+- KKS, checked with the same thresholds on 2026-12-19: its 894 SFW entries that KK also has get KK's Postures, and its Character categories (Chair, Chair & Desk, Eating, Standing, Basic, Emotions, Conversation) and Sunshine's Chair, Chair & Desk, Standing and Lying agree with their names. Of its 251 SFW entries KK lacks, four were wrong and are corrected in its Name Tables: a yoga lunge and a mid-air jump measured as Sitting, a squat as Sitting and a pounce as Lying.
 - A Height Blend is measured on its middle member, the one the asset holds.

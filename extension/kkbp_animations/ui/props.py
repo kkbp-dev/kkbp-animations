@@ -33,8 +33,8 @@ def interface_language() -> set[str]:
 
 @functools.cache
 def leaf_items(game: str = "KK") -> list[tuple[str, str, str, bool]]:
-    """(leaf, its name, a description, NSFW) for every catalog leaf of the Game's libraries (D12, D21).
-    v0.1 builds KK only, so its leaves are the ones offered."""
+    """(leaf, its name, a description, NSFW) for every catalog leaf of the Game's libraries (D12, D21). The
+    preference holding the ticked leaves is made from KK's, which every Game's Name Tables have the same of."""
     out = []
     choices = leaf_choices(NameTables.load(game))
     for leaf, nsfw in choices:
@@ -58,12 +58,17 @@ class KKBPAnimationsPreferences(bpy.types.AddonPreferences):
                                 description="The folder of your KK install, the one that holds Koikatu_Data and abdata")
     output_folder: StringProperty(
         name="Output Folder", subtype="DIR_PATH",
-        description="Where the libraries (KK Poses and KK Animations) and their Clip Bundles go")
+        description="Where the libraries (in KKBP Animations, one asset library for every Game) and their Clip "
+                    "Bundles go")
     kind: EnumProperty(name="Library", items=KINDS, default="pose",
                        description="The library whose catalogs Build Catalogs builds")
     nsfw: BoolProperty(name="NSFW", default=False,
                        description="Include the H animations and story mode's NSFW states. They go in their own "
                                    "NSFW catalogs, and take longer and more disk")
+    leave_out: BoolProperty(name="Leave Out What Other Games Have", default=True,
+                            description="Leave out the assets another Game's library in the same asset library "
+                                        "already has, such as KK's poses that KKS has too. Set Up again after "
+                                        "setting up the other Game")
 
     def draw(self, context):
         layout = self.layout

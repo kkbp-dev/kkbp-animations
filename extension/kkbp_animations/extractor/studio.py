@@ -150,12 +150,12 @@ class StudioList:
             if group not in h_groups:
                 raise ListError(f"{list_name}: H group {group} isn't in the Game's data")
             drafts, sexes, controllers = [], set(), []
+            group_sex = dict(self.game.h_group_sexes).get(group)
             for i, r in enumerate(rows):
                 own = r["position_controller"] or r["controller"]
-                own_bundle = r["position_bundle"] or r["bundle"]
                 if own not in controllers:
                     controllers.append(own)
-                sexes.add(self._h_sex(own_bundle, list_name))
+                sexes.add(group_sex or self._h_sex((r["position_bundle"], r["bundle"]), list_name))
                 what = f"{list_name} row {i}"
                 swap = None
                 if r["position_controller"]:
@@ -180,11 +180,15 @@ class StudioList:
             out.append(HList(list_name, group, position, sex, tuple(controllers), drafts))
         return out
 
-    def _h_sex(self, bundle: str, what: str) -> str:
-        for folder, sex in self.game.h_sex_folders:
-            if bundle.startswith(folder):
-                return sex
-        raise ListError(f"{what}: {bundle} is in no folder the Game's data gives a sex")
+    def _h_sex(self, bundles: tuple[str, str], what: str) -> str:
+        """A row's sex from the folder of its position controller's bundle, or else of its base
+        controller's: KKS keeps some position controllers in studio/anime/, which holds both sexes."""
+        for bundle in bundles:
+            for folder, sex in self.game.h_sex_folders:
+                if bundle and bundle.startswith(folder):
+                    return sex
+        raise ListError(f"{what}: {' and '.join(b for b in bundles if b)} are in no folder the Game's data "
+                        "gives a sex")
 
     def _by_name(self, position_bundle: str, position_controller: str, base_bundle: str):
         """Studio plays the position controller over the base, replacing each base Clip by the

@@ -62,7 +62,33 @@ Facts read from the developer's own install, to design against. Paths are under 
 
 ## KKS
 
-To be read in Phase 7.
+KKS is laid out as KK is, with the differences below. The paths and the Source Lists' columns are KK's unless said otherwise.
+
+### The skeleton and Clips
+
+- KKS is built with Unity 2019.4.9f1, KK with 5.6.2f1. Its `chara/oo_base.unity3d` has the same `p_cf_body_bone`, bone for bone, and its Clips decode as KK's do: Generic Mecanim, all 30 fps, the same curve bindings.
+- Its meshes store each vertex's bone weights in Unity 2019's way: a varying number of influences per vertex, the last weight left out where it is implied, and no weights where a mesh has one bone.
+- Its Animator Controllers name a layer's motion set as `m_StateMachineSynchronizedLayerIndex`, where KK's have `m_StateMachineMotionSetIndex`.
+
+### The Studio List
+
+- Its Studio List holds all of KK's entries, and KK's Clips, saved again by Unity 2019: close to KK's but not the same bytes, so they have Content Hashes of their own (ADR 0027). `studio/anime/00.unity3d` alone is 810 MB and holds 5,006 Clips; decoding it takes about 4 GB.
+- 897 animation entries play a Clip (728 female, 169 male) and 42 are hand poses. Category (17, 14) is male; (12, 22) and (12, 66) mix both sexes, as KK's Summer › Action does.
+- New H groups, beside KK's: 19 and 20 service, 21 and 22 insertion, 23 special, 24 multiple girls, 26 and 27 insertion. Their lists name a sex by group, not by folder: 1, 2, 4, 6, 19, 21, 23 and 26 are female, 3, 5, 20, 22 and 27 male.
+- 155 H Positions (the H scene's lists name each three-character one twice, as it is and with the girls swapped, so they have no name of their own): 118 of two characters, 21 of one and 16 of three. H EX's groups 26 and 27 are insertion but for a few positions, listed in the Game's data: 279 is service, and 285 to 289 are lists of their own: 285 and 286 one character each (special), and 287 (male), 288 and 289 (female) one multiple-girls position.
+- The H scene's lists, `h/list/*.unity3d`'s `AnimationInfo`, are MonoBehaviours whose `param` rows name a position's controllers as `{assetpath, file}` pairs, not TextAssets.
+
+### The maker's poses
+
+- The maker's list is a folder, `custom/customscenelist/`, of one bundle per DLC: 71 poses, the first `Stand_D_00`.
+
+### Story mode
+
+- Story mode's NSFW states are KK's plus `Masturbation3_idle` and `Masturbation10` to `Masturbation13` (with `Masturbation11_idle`).
+
+### Cards
+
+- A KKS card's mark is `【KoiKatuCharaSun】`. KKS's own loader turns a KK card's outfits after the first back to their defaults, and HF Patch's plugins move the rest, so the Built-in Cards for KKS were made once in the game from KK's, outfits copied back as they were.
 
 ## SVS
 

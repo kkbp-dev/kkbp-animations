@@ -11,7 +11,8 @@
   (HIPS_FROM_BONE: the joint's height over the head's, and how far forward of the joint the head is, as
   a share of its height; measured on the heights above and KKBP's KK sample, which differs by 0.1%).
 
-Measured on Blender 5.2.2 and the snap's build, which agree.
+Measured on Blender 5.2.2 and the snap's build, which agree. KKS's body is KK's: its heights, its male's
+(at 0.6 on the female's rows) and its hips bone measure the same to 0.1 mm.
 """
 
 from __future__ import annotations
@@ -19,8 +20,10 @@ from __future__ import annotations
 HIPS_HEIGHTS: dict[str, dict[str, list[tuple[float, float]] | None]] = {
     "KK": {"female": [(0.0, 0.9537), (0.25, 0.9991), (0.5, 1.0445), (0.8, 1.099), (1.0, 1.1353)], "male": None},
 }
-HIPS_BONE = {"KK": "cf_j_hips"}
+HIPS_HEIGHTS["KKS"] = HIPS_HEIGHTS["KK"]
+HIPS_BONE = {"KK": "cf_j_hips", "KKS": "cf_j_hips"}
 HIPS_FROM_BONE = {"KK": (1 / 0.87646, 0.01668)}
+HIPS_FROM_BONE["KKS"] = HIPS_FROM_BONE["KK"]
 
 
 def hips_from_bone(game: str | None, head) -> tuple | None:

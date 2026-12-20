@@ -4,6 +4,7 @@ Usage (any Python 3.11 or later; run it in the background, it takes a while):
 
     python3 tools/product_check.py                       # min then latest, both kinds
     python3 tools/product_check.py --blender min --kind pose --no-package --no-extract
+    python3 tools/product_check.py --game KKS                # KKS, and KKS beside KK's library
 
 For each Blender build, in a throwaway profile under tests/.work/product/<build>/ (never your own):
 
@@ -21,13 +22,18 @@ For each Blender build, in a throwaway profile under tests/.work/product/<build>
 4. A Build of every catalog of both kinds: the libraries match the Golden library snapshot, their keyed
    values the developer build's (tools/build_golden.py) within its tolerance. Set Up again keeps every
    built asset and makes nothing again.
-5. Both libraries are added to the asset libraries (an entry of the same name pointing elsewhere stays), a
+5. The libraries' folder is added to the asset libraries as KKBP Animations (an entry of that name pointing
+   elsewhere stays), a
    Pose and an Animation are applied to a Reference Character, and with KKBP turned off the panel says so.
-6. Unless --no-extract: Set Up on the whole KK install with NSFW, timed, then a Build of the Hands catalog
+6. For a Game other than KK: KK's Golden Clips set up with NSFW, then the Game's, in one output with "Leave
+   Out What Other Games Have" on (ADR 0027): every catalog of the catalog file is under the one root
+   catalog, both Games' libraries are in it, and the Game's libraries leave out assets for KK, the rest
+   Stand-ins with drawn thumbnails.
+7. Unless --no-extract: Set Up on the Game's whole install with NSFW, timed, then a Build of the Hands catalog
    of the Pose Library: the installed Extractor on the shipped wheels and Clip Listing, a Bundle Folder
    that passes the deep check, and only the Hands files built.
 
-With --full (after every build's checks, on the first Blender build): full KK Builds with NSFW, both
+With --full (after every build's checks, on the first Blender build): full Builds with NSFW, both
 libraries of the whole-install Set Up built whole, from the installed extension in the same throwaway
 profile, into tests/.work/product/full/ (game content, ignored by git). Each step's time and peak memory,
 and the disk, go to full.json there, for the release checklist and the driver's estimates. Hours long.
@@ -59,23 +65,26 @@ from kkbp_animations.jobs.memory import BUILD, EXTRACT, run_watched  # noqa: E40
 WORK = REPO / "tests" / ".work" / "product"   # under home: the snap can't see /tmp
 PROBE = REPO / "tools" / "blender" / "product_probe.py"
 KKBP = REPO.parent / "kkbp" / "importer" / "kkbp"
-GAME = REPO.parent / "games" / "Koikatsu"
+GAMES = {"KK": REPO.parent / "games" / "Koikatsu", "KKS": REPO.parent / "games" / "Koikatsu Sunshine"}
 BYSTANDER = "kkbp_check_bystander"   # an extension, and its wheel's distribution, that isn't ours
 PLATFORM = {"linux": "linux_x64", "win32": "windows_x64", "darwin": "macos_arm64"}[sys.platform]
 
 
 def main(argv) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--game", default="KK", choices=sorted(GAMES))
     parser.add_argument("--blender", action="append", choices=sorted(build_library.BLENDERS))
     parser.add_argument("--kind", action="append", choices=("pose", "animation"))
     parser.add_argument("--no-package", action="store_true", help="use the zip already in dist/")
     parser.add_argument("--no-extract", action="store_true", help="leave out the full SFW extraction")
-    parser.add_argument("--full", action="store_true", help="then full KK Builds with NSFW (hours)")
+    parser.add_argument("--full", action="store_true", help="then full Builds with NSFW (hours)")
     args = parser.parse_args(argv)
-    golden = REPO / "golden" / "KK" / "golden"
-    if not (golden / "manifest.json").is_file():
-        print(f"{golden} has no Golden Clips: run tools/golden.py first")
-        return 1
+    game = args.game
+    needed = {game, "KK"}   # KK's Golden Clips too, to set up beside it
+    for g in sorted(needed):
+        if not (golden_of(g) / "manifest.json").is_file():
+            print(f"{golden_of(g)} has no Golden Clips: run tools/golden.py first")
+            return 1
     if not args.no_package and subprocess.run([sys.executable, str(REPO / "tools" / "package.py"), "--offline"]).returncode:
         print("packaging failed (run tools/package.py without --offline once to download the wheels)")
         return 1
@@ -84,15 +93,23 @@ def main(argv) -> int:
     builds = args.blender or ["min", "latest"]
     # each build's check has its own output: both libraries, one Bundle Folder
     for build in builds:   # one Blender at a time
-        failures += [f"{build}: {f}" for f in check(build, zip_path, golden, args.kind or ["pose", "animation"],
+        failures += [f"{build}: {f}" for f in check(build, zip_path, game, args.kind or ["pose", "animation"],
                                                     extract=not args.no_extract)]
     if args.full:   # after every build's checks, in the first build's profile
-        failures += [f"{builds[0]} full: {f}" for f in full(builds[0])]
+        failures += [f"{builds[0]} full: {f}" for f in full(builds[0], game)]
     print("\n" + ("PASSED" if not failures else "FAILED:\n  " + "\n  ".join(failures)))
     return 1 if failures else 0
 
 
-def check(build: str, zip_path: Path, golden: Path, kinds: list[str], *, extract: bool) -> list[str]:
+def golden_of(game: str) -> Path:
+    return REPO / "golden" / game / "golden"
+
+
+def library_name(game: str, kind: str) -> str:
+    return f"{game} {'Poses' if kind == 'pose' else 'Animations'}"
+
+
+def check(build: str, zip_path: Path, game: str, kinds: list[str], *, extract: bool) -> list[str]:
     blender = str(build_library.BLENDERS[build])
     work = WORK / build
     shutil.rmtree(work, ignore_errors=True)
@@ -137,8 +154,9 @@ def check(build: str, zip_path: Path, golden: Path, kinds: list[str], *, extract
     say(f"installed {zip_path.name} and KKBP into {profile}")
 
     # 2. Set Up from the panel's code, on the Golden Clips
-    shutil.copytree(golden, out / "Clip Bundles" / "KK")
-    r = probe("setup", "setup", str(GAME), str(out), "1", "1", *build_golden.LANGUAGES)
+    bundle = out / "Clip Bundles" / game
+    shutil.copytree(golden_of(game), bundle)
+    r = probe("setup", "setup", str(GAMES[game]), str(out), "1", "1", *build_golden.LANGUAGES)
     if r["problems"] or r["kkbp_problem"] or r["unitypy_loaded"] or not r["panel"] or r["leaves_by_default"]:
         fails.append(f"in Blender: problems {r['problems']}, KKBP {r['kkbp_problem']}, UnityPy loaded "
                      f"{r['unitypy_loaded']}, panel {r['panel']}, ticked by default {r['leaves_by_default']}")
@@ -150,7 +168,7 @@ def check(build: str, zip_path: Path, golden: Path, kinds: list[str], *, extract
     say(f"Set Up {outcome['status']} in {seconds:.0f} s")
     if outcome["status"] != "done":
         return fails + [f"Set Up {outcome['status']}: {outcome.get('message')}"]
-    libraries = {k: out / f"KK {'Poses' if k == 'pose' else 'Animations'}" for k in ("pose", "animation")}
+    libraries = {k: out / "KKBP Animations" / library_name(game, k) for k in ("pose", "animation")}
     for kind, library in libraries.items():
         got = summarize(build, library, work, f"{kind}-stand-ins", env)
         assets = [a for f in got["files"].values() for a in f["assets"].values()]
@@ -163,7 +181,7 @@ def check(build: str, zip_path: Path, golden: Path, kinds: list[str], *, extract
     if _sha(prefs) != before:
         fails.append("Set Up changed the profile's userpref.blend")
     # 3. Apply on a Stand-in
-    a = probe("apply-stand-in", "apply-stand-in", str(out / "Clip Bundles" / "KK"), str(out))
+    a = probe("apply-stand-in", "apply-stand-in", str(bundle), str(out))
     say(f"Apply on the Stand-in {a['asset']}: built in {a['seconds']} s, then applied as {a['action']}")
     if not a["refused_as_stand_in"] or not ok_applied(a):
         fails.append(f"Apply on a Stand-in: {a}")
@@ -176,7 +194,7 @@ def check(build: str, zip_path: Path, golden: Path, kinds: list[str], *, extract
         if outcome["status"] != "done":
             fails.append(f"{kind}: the Build {outcome['status']}: {outcome.get('message')}")
             continue
-        fails += [f"{kind}: {d}" for d in compare(build, kind, libraries[kind], work, env)]
+        fails += [f"{kind}: {d}" for d in compare(build, game, kind, libraries[kind], work, env)]
     item = enqueue(r, builds, {"type": "setup"})
     outcome, seconds = drive(r, builds, env, item)
     state = json.loads((builds / "state.json").read_text(encoding="utf-8"))
@@ -188,14 +206,12 @@ def check(build: str, zip_path: Path, golden: Path, kinds: list[str], *, extract
     if outcome["status"] != "done" or redone or any(outcome.get("kept", {}).get(k) != n for k, n in built.items()):
         fails.append(f"Set Up again made {redone} again and kept {outcome.get('kept')} of {built}")
     # 5. the asset libraries, Apply on built assets, KKBP off
-    for kind in kinds:
-        library = libraries[kind]
-        reg = probe(f"register-{kind}", "register", str(library), kind)
-        root = "KKBP Poses" if kind == "pose" else "KKBP Animations"
-        if reg["entries"].get(f"{root} (KK)") != str(library) or reg["entries"].get(root) != str(library.parent):
-            fails.append(f"{kind}: registering gave {reg['entries']}")
-        say(f"{kind}: {reg['said']}")
-    applied = probe("apply", "apply", str(out / "Clip Bundles" / "KK"), *(str(libraries[k]) for k in kinds))
+    root = libraries[kinds[0]].parent
+    reg = probe("register", "register", str(root))
+    if reg["entries"].get("KKBP Animations 2") != str(root) or reg["entries"].get("KKBP Animations") != str(root.parent):
+        fails.append(f"registering gave {reg['entries']}")
+    say(reg["said"])
+    applied = probe("apply", "apply", str(bundle), *(str(libraries[k]) for k in kinds))
     for name, a in applied.items():
         if not ok_applied(a):
             fails.append(f"Apply from {name}: {a}")
@@ -204,10 +220,67 @@ def check(build: str, zip_path: Path, golden: Path, kinds: list[str], *, extract
     if not off["problem"] or off["build_possible"]:
         fails.append(f"without KKBP: {off}")
     say(f"without KKBP the panel says: {off['problem']}")
-    # 6. the installed Extractor on the shipped wheels and Clip Listing
+    # 6. beside KK's library, leaving out what it has
+    if game != "KK":
+        fails += together(build, work, game, builds, probe, say, env)
+    # 7. the installed Extractor on the shipped wheels and Clip Listing
     if extract:
-        fails += extraction(work, probe, say, env)
+        fails += extraction(work, game, probe, say, env)
     return fails
+
+
+def together(build: str, work: Path, game: str, alone: Path, probe, say, env: dict) -> list[str]:
+    """KK's Golden Clips set up with NSFW, then the Game's, in one output with leave-out on (ADR 0027). `alone`:
+    the builds folder of the Game's Set Up by itself."""
+    output, fails = work / "together", []
+    for g in ("KK", game):
+        shutil.copytree(golden_of(g), output / "Clip Bundles" / g)
+        r = probe(f"setup-together-{g}", "setup", str(GAMES[g]), str(output), "1", "1", *build_golden.LANGUAGES)
+        outcome, seconds = drive(r, Path(r["builds"]), env, r["item"])
+        say(f"beside KK: {g} Set Up {outcome['status']} in {seconds:.0f} s")
+        if outcome["status"] != "done":
+            return [f"beside KK: {g} Set Up {outcome['status']}: {outcome.get('message')}"]
+    builds = Path(r["builds"])
+    root = output / "KKBP Animations"
+    for kind in ("pose", "animation"):
+        p = json.loads((builds / kind / "plan.json").read_text(encoding="utf-8"))
+        left = p["counts"]["left_out"]
+        problem = left_out_problem(json.loads((alone / kind / "plan.json").read_text(encoding="utf-8")), p)
+        library = root / library_name(game, kind)
+        got = summarize(build, library, work, f"together-{kind}", env)
+        assets = [a for f in got["files"].values() for a in f["assets"].values()]
+        bad = [a for a in assets if not a["meta"].get("stand_in") or not a["preview_drawn"]]
+        say(f"beside KK: {kind}: {len(assets)} Stand-ins, {left['assets']} left out for {left['for']} with their "
+            f"Hand Shapes; {len(bad)} without the mark or thumbnail")
+        if left["for"] != ["KK"] or not left["assets"] or len(assets) != len(p["assets"]) or bad or problem:
+            fails.append(f"beside KK: {kind}: {len(assets)} Stand-ins of {len(p['assets'])} planned, {len(bad)} "
+                         f"unmarked, left out {left}; {problem}")
+    lines = [ln for ln in (root / "blender_assets.cats.txt").read_text(encoding="utf-8").splitlines()
+             if ln.count(":") >= 2 and not ln.startswith(("#", "VERSION"))]
+    paths = [ln.split(":")[1] for ln in lines]
+    top = "KKBP Animations"
+    outside = [x for x in paths if x != top and not x.startswith(f"{top}/")]
+    libraries = sorted({x.split("/")[1] for x in paths if x.count("/") >= 1})
+    want = sorted(library_name(g, k) for g in ("KK", game) for k in ("pose", "animation"))
+    say(f"beside KK: the catalog file has {len(paths)} catalogs under {top}, for {libraries}")
+    if outside or paths.count(top) != 1 or libraries != want:
+        fails.append(f"beside KK: the catalog file: {len(outside)} outside {top} ({outside[:3]}), "
+                     f"root {paths.count(top)} times, libraries {libraries}")
+    return fails
+
+
+def left_out_problem(alone: dict, beside: dict) -> str:
+    """What is wrong with the plan `beside` another Game's library against the plan `alone`, or "": it holds
+    only assets the plan alone has, and drops the ones its count says it left out plus Hand Shapes, which go
+    with them (ADR 0027)."""
+    keys = {a["key"] for a in beside["assets"]}
+    extra = keys - {a["key"] for a in alone["assets"]}
+    gone = [a for a in alone["assets"] if a["key"] not in keys]
+    counted = [a for a in gone if not a.get("shape")]
+    if extra or len(counted) != beside["counts"]["left_out"]["assets"]:
+        return (f"{len(extra)} assets it doesn't have alone; {len(gone)} gone, {len(counted)} of them not Hand Shapes, "
+                f"against {beside['counts']['left_out']['assets']} left out")
+    return ""
 
 
 def enqueue(r: dict, builds: Path, item: dict) -> str:
@@ -278,7 +351,7 @@ def _leaves(builds: Path, kind: str) -> list[str]:
     return sorted({a["leaf"] for a in json.loads((builds / kind / "plan.json").read_text(encoding="utf-8"))["assets"]})
 
 
-def full(build: str) -> list[str]:
+def full(build: str, game: str) -> list[str]:
     """Both libraries of the whole-install Set Up of `build`'s check built whole, through its driver."""
     work = WORK / build
     profile = work / "profile"
@@ -296,7 +369,7 @@ def full(build: str) -> list[str]:
         outcome, seconds = drive(r, builds, env, item)
         state = json.loads((builds / "state.json").read_text(encoding="utf-8"))
         library = Path(json.loads((builds / "settings.json").read_text(encoding="utf-8"))["output"]) / \
-            f"KK {'Poses' if kind == 'pose' else 'Animations'}"
+            library_name(game, kind)
         results[kind] = {"status": outcome["status"], "message": outcome.get("message"),
                          "minutes": round(seconds / 60, 1), "steps": state["steps"],
                          "built": len(outcome.get("built", [])), "failed": len(outcome.get("failed", {})),
@@ -324,13 +397,13 @@ def summarize(build: str, library: Path, work: Path, name: str, env: dict) -> di
     return json.loads(summary.read_text(encoding="utf-8"))
 
 
-def compare(build: str, kind: str, library: Path, work: Path, env: dict) -> list[str]:
+def compare(build: str, game: str, kind: str, library: Path, work: Path, env: dict) -> list[str]:
     got = summarize(build, library, work, kind, env)
     got["unknown_names"] = len(json.loads((library / "build-report.json").read_text(encoding="utf-8"))["unknown"])
-    snapshot = json.loads((build_golden.SNAPSHOTS / "KK.json").read_text(encoding="utf-8")).get(kind)
+    snapshot = json.loads((build_golden.SNAPSHOTS / f"{game}.json").read_text(encoding="utf-8")).get(kind)
     diff = build_golden._diff(snapshot, got)
     out = [f"the library differs from the snapshot: {d}" for d in diff[:10]]
-    developer = REPO / "golden" / "KK" / "libraries" / build / f"{kind}.values.json"
+    developer = REPO / "golden" / game / "libraries" / build / f"{kind}.values.json"
     if developer.is_file():
         worst = build_golden._motion(developer, work / f"{kind}.values.json")
         print(f"  {kind}: keyed values against the developer build: largest difference {worst[0]:.2e}")
@@ -341,14 +414,15 @@ def compare(build: str, kind: str, library: Path, work: Path, env: dict) -> list
     return out
 
 
-def extraction(work: Path, probe, say, env: dict) -> list[str]:
-    """Set Up on the whole install with NSFW, as the panel queues it, timed: the installed Extractor on the
+def extraction(work: Path, game: str, probe, say, env: dict) -> list[str]:
+    """Set Up on the Game's whole install with NSFW, as the panel queues it, timed: the installed Extractor on the
     shipped wheels and Clip Listing. Then a Build of the Pose Library's Hands catalog only."""
-    if not (GAME / "abdata").is_dir():
-        say(f"no KK install in {GAME}: the whole-install Set Up is left out")
+    install = GAMES[game]
+    if not (install / "abdata").is_dir():
+        say(f"no {game} install in {install}: the whole-install Set Up is left out")
         return []
     output = work / "whole"
-    w = probe("setup-whole", "setup", str(GAME), str(output), "1", "0")
+    w = probe("setup-whole", "setup", str(install), str(output), "1", "0")
     builds = Path(w["builds"])
     outcome, seconds = drive(w, builds, env, w["item"])
     state = json.loads((builds / "state.json").read_text(encoding="utf-8"))
@@ -366,7 +440,7 @@ def extraction(work: Path, probe, say, env: dict) -> list[str]:
     say(f"whole install: the Hands catalog built: {outcome['status']} in {seconds:.0f} s, files {files}")
     if outcome["status"] != "done" or not files or any(not f.startswith("SFW/Hands/") for f in files):
         fails.append(f"whole install: the Hands Build {outcome['status']} built {files}")
-    check = subprocess.run([sys.executable, str(REPO / "tools" / "check_bundle.py"), str(output / "Clip Bundles" / "KK")],
+    check = subprocess.run([sys.executable, str(REPO / "tools" / "check_bundle.py"), str(output / "Clip Bundles" / game)],
                            capture_output=True, text=True)
     say(f"deep check: {check.stdout.strip().splitlines()[-1] if check.stdout.strip() else check.returncode}")
     if check.returncode:

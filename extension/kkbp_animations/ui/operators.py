@@ -1,6 +1,6 @@
 """The N-panel's and the Asset Browser's operators (D15, D21): Set Up, Build Catalogs, Build Poses on the
-selected Stand-ins, Cancel and Resume, opening a Build Report and the log, adding the libraries to the
-asset libraries, and deleting a Game's Clip Bundles."""
+selected Stand-ins, Cancel and Resume, opening a Build Report and the log, adding the libraries' folder to
+the asset libraries, and deleting a Game's Clip Bundles."""
 
 from __future__ import annotations
 
@@ -28,7 +28,15 @@ def output_folder(context) -> Path | None:
 
 def builds_folder(context) -> Path | None:
     s, out = session(), output_folder(context)
-    return driver.builds_folder(out, s.install.game.id) if out and s.install else None
+    if not out or not s.install:
+        return None
+    s.move_old_libraries(out)
+    return driver.builds_folder(out, s.install.game.id)
+
+
+def libraries_folder(context) -> Path | None:
+    out = output_folder(context)
+    return driver.libraries_folder(out) if out else None
 
 
 def library_folder(context, kind: str) -> Path | None:
@@ -53,11 +61,17 @@ def set_up(context) -> driver.Settings | None:
     return settings_in(folder)
 
 
+def _game() -> str:
+    """The detected Game's id, KK until one is detected."""
+    install = session().install
+    return install.game.id if install else "KK"
+
+
 def ticked_leaves(context) -> list[str]:
     """The ticked catalog leaves Build Catalogs would build: the NSFW ones only when Set Up had NSFW on."""
     prefs, r = preferences(context), set_up(context)
     nsfw = bool(r and r.nsfw)
-    return [leaf for leaf, _, _, leaf_nsfw in leaf_items() if leaf in prefs.leaves and (nsfw or not leaf_nsfw)]
+    return [leaf for leaf, _, _, leaf_nsfw in leaf_items(_game()) if leaf in prefs.leaves and (nsfw or not leaf_nsfw)]
 
 
 def catalog_work(context, kind: str, leaves) -> tuple[int, int]:
@@ -105,7 +119,8 @@ class KKBP_ANIMATIONS_OT_set_up(bpy.types.Operator):
     def execute(self, context):
         prefs = preferences(context)
         old = any(driver.library_state(library_folder(context, k)).get("old") for k in driver.KINDS)
-        settings = settings_for(session().install, str(output_folder(context)), prefs.nsfw, prefs.languages)
+        settings = settings_for(session().install, str(output_folder(context)), prefs.nsfw, prefs.languages,
+                                prefs.leave_out)
         session().queue_item(settings, driver.Item("setup", replace_old=old, parent_pid=settings.parent_pid))
         self.report({"INFO"}, f"Setting up {settings.game} in {settings.output}")
         return {"FINISHED"}
@@ -209,8 +224,8 @@ class KKBP_ANIMATIONS_OT_build_selected(bpy.types.Operator):
         found = [asset_key(context, a) for a in selected_stand_ins(context)]
         keys = sorted({key for kind, key in filter(None, found) if kind == self.kind})
         if not keys:
-            self.report({"ERROR"}, "These Stand-ins aren't in the libraries of the output folder in the KKBP "
-                                   "Animations panel: pick that folder, or run Set Up")
+            self.report({"ERROR"}, "These Stand-ins aren't in the libraries of the Game and output folder in the "
+                                   "KKBP Animations panel: pick that install and folder, or run Set Up")
             return {"CANCELLED"}
         if queue_build(context, self.kind, keys=keys) is None:
             self.report({"ERROR"}, "Run Set Up first")
@@ -226,7 +241,11 @@ def build_menu(self, context):
     if not stand_ins:
         return
     first = asset_key(context, stand_ins[0])
-    kind = first[0] if first else ("animation" if "Animations" in (stand_ins[0].full_library_path or "") else "pose")
+    if first:
+        kind = first[0]
+    else:   # a Stand-in of another output folder or Game: its library's folder says its kind
+        parts = Path(stand_ins[0].full_library_path or "").parts
+        kind = "animation" if any(p.endswith(" Animations") and p != driver.LIBRARIES for p in parts) else "pose"
     words = {"pose": "Build Poses", "animation": "Build Animations"}[kind]
     if len(stand_ins) > 1:
         words += f" ({len(stand_ins)})"
@@ -243,7 +262,7 @@ class KKBP_ANIMATIONS_OT_tick_leaves(bpy.types.Operator):
 
     def execute(self, context):
         prefs, r = preferences(context), set_up(context)
-        shown = {leaf for leaf, _, _, nsfw in leaf_items() if (r and r.nsfw) or not nsfw}
+        shown = {leaf for leaf, _, _, nsfw in leaf_items(_game()) if (r and r.nsfw) or not nsfw}
         prefs.leaves = (set(prefs.leaves) | shown) if self.tick else (set(prefs.leaves) - shown)
         return {"FINISHED"}
 
@@ -310,40 +329,35 @@ class KKBP_ANIMATIONS_OT_open_report(bpy.types.Operator):
         return {"FINISHED"}
 
 
-def unregistered_libraries(context) -> list[tuple[str, Path]]:
-    """(kind, folder) of the libraries Set Up wrote that aren't in the asset libraries yet."""
-    out = []
-    for kind in driver.KINDS:
-        folder = library_folder(context, kind)
-        if folder is not None and (folder / catalogs.FILE_NAME).is_file() and library.registered(folder) is None:
-            out.append((kind, folder))
-    return out
+def unregistered_library(context) -> Path | None:
+    """The libraries' folder, when Set Up wrote its catalog file and it isn't in the asset libraries yet."""
+    folder = libraries_folder(context)
+    if folder is not None and (folder / catalogs.FILE_NAME).is_file() and library.registered(folder) is None:
+        return folder
+    return None
 
 
 class KKBP_ANIMATIONS_OT_register_library(bpy.types.Operator):
     bl_idname = "kkbp_animations.register_library"
     bl_label = "Add to Asset Libraries"
-    bl_description = "Add both libraries to Blender's asset libraries, so the Asset Browser and the KKBP shelf show them"
+    bl_description = ("Add the libraries to Blender's asset libraries as one, KKBP Animations, so the Asset Browser "
+                      "and the KKBP shelf show them")
 
     @classmethod
     def poll(cls, context):
-        return bool(unregistered_libraries(context))
+        return unregistered_library(context) is not None
 
     def invoke(self, context, event):
-        game, lines = session().install.game.id, []
-        for kind, folder in unregistered_libraries(context):
-            name, other = library.name_for(catalogs.ROOTS[kind], game, folder)
-            line = f"'{name}' ({folder})"
-            if other:
-                line += f"; another library is called {name.rsplit(' (', 1)[0]} already ({other}) and stays as it is"
-            lines.append(line)
+        folder = unregistered_library(context)
+        name, other = library.name_for(driver.LIBRARIES, folder)
+        message = f"Adds '{name}' ({folder})"
+        if other:
+            message += f"; another library is called {driver.LIBRARIES} already ({other}) and stays as it is"
         return context.window_manager.invoke_confirm(self, event, title="Add to Asset Libraries?",
-                                                     message="Adds " + ", and ".join(lines), confirm_text="Add")
+                                                     message=message, confirm_text="Add")
 
     def execute(self, context):
-        game = session().install.game.id
-        for kind, folder in unregistered_libraries(context):
-            self.report({"INFO"}, library.register_library(catalogs.ROOTS[kind], game, folder))
+        self.report({"INFO"}, library.register_library(driver.LIBRARIES, unregistered_library(context)))
         return {"FINISHED"}
 
 

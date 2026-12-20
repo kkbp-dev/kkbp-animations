@@ -110,6 +110,10 @@ _Avoid_: cache, work folder
 The list that ships with the extension for each Game, of every game Clip the Source Lists name and which Clip it is merged into, so Set Up need not compare Clips it already knows.
 _Avoid_: index, manifest, dedupe list
 
+**Game Overlap**:
+The list that ships with the extension of a Game's Clips that another Game has too, such as KK's poses KKS also has, so a library can leave out what the other Game's library beside it already holds.
+_Avoid_: duplicates list, shared Clips
+
 **Name Tables**:
 The curated English names, tag words in every language, Posture corrections, catalogs, sub-catalogs and camera angles that give assets their names, catalogs and tags.
 _Avoid_: translations, dictionary
